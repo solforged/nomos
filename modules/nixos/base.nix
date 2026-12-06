@@ -79,6 +79,10 @@ in
 
     security.sudo.wheelNeedsPassword = lib.mkDefault true;
 
+    # Firmware updates (UEFI, NVMe, peripherals) via LVFS: `fwupdmgr refresh
+    # && fwupdmgr get-updates`, then `fwupdmgr update`.
+    services.fwupd.enable = lib.mkDefault true;
+
     users.users.${host.user} = {
       isNormalUser = true;
       shell = lib.mkIf config.nomos.shell.enable pkgs.zsh;
