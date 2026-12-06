@@ -39,6 +39,36 @@ let
     ${lib.getExe pkgs.libnotify} "Screenshot saved" "$file"
   '';
 
+  # Toggle: the first run records a slurp region until a second run sends
+  # SIGINT. The "Recording" notification persists so a forgotten recording
+  # stays visible, then is replaced by "saved" in place.
+  screenrecordScript = pkgs.writeShellApplication {
+    name = "nomos-screenrecord";
+    runtimeInputs = [
+      pkgs.libnotify
+      pkgs.procps
+      pkgs.slurp
+      pkgs.wf-recorder
+    ];
+    text = ''
+      if pgrep -x wf-recorder >/dev/null; then
+        pkill -INT -x wf-recorder
+        exit 0
+      fi
+
+      geom="$(slurp)" || exit 0
+      dir="''${XDG_VIDEOS_DIR:-$HOME/Videos}/recordings"
+      mkdir -p "$dir"
+      file="$dir/$(date +%Y-%m-%d_%H-%M-%S).mp4"
+
+      id="$(notify-send --print-id --expire-time=0 "Recording" "Run again (SUPER + SHIFT + R) to stop")"
+      wf-recorder --geometry "$geom" --codec ${
+        if isNvidia then "h264_nvenc" else "libx264"
+      } --framerate 60 --file "$file" || true
+      notify-send --replace-id="$id" "Recording saved" "$file"
+    '';
+  };
+
   # Walker is the launcher UI; Elephant (a user service) supplies its
   # providers: apps, calc, clipboard, symbols, files, and the menus below.
   # Menu actions run as children of elephant.service, so anything long-lived
@@ -88,6 +118,7 @@ let
 
     capture.entries = [
       (action "Screenshot region" "applets-screenshooter" (app "${screenshotScript}"))
+      (action "Record region (start/stop)" "media-record" (app (lib.getExe screenrecordScript)))
       (action "Colour picker" "color-picker" (app "hyprpicker --autocopy"))
     ];
 
@@ -313,6 +344,7 @@ let
     hl.bind(mod .. " + B", hl.dsp.exec_cmd("brave"), { description = "Browser" })
     hl.bind(mod .. " + Escape", hl.dsp.exec_cmd("hyprlock"), { description = "Lock screen" })
     hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("${screenshotScript}"), { description = "Screenshot region" })
+    hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("uwsm app -- ${lib.getExe screenrecordScript}"), { description = "Record region (start/stop)" })
     hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"), { description = "Log out" })
 
     -- Window management
