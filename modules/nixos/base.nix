@@ -122,6 +122,10 @@ in
     # && fwupdmgr get-updates`, then `fwupdmgr update`.
     services.fwupd.enable = lib.mkDefault true;
 
+    # Creates users and groups from a systemd unit instead of the Perl
+    # activation script; it keeps existing entries while users stay mutable.
+    services.userborn.enable = true;
+
     users.users.${host.user} = {
       isNormalUser = true;
       shell = lib.mkIf config.nomos.shell.enable pkgs.zsh;
