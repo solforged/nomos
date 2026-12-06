@@ -578,6 +578,14 @@ in
       };
 
       blueman.enable = true;
+
+      # Enroll with `fprintd-enroll`. The PAM hook stays off: it would add
+      # fingerprint auth to every service, including sudo and polkit.
+      # hyprlock talks to fprintd directly instead.
+      fprintd = {
+        enable = true;
+        enablePam = false;
+      };
     };
 
     hardware.bluetooth = {
@@ -791,6 +799,9 @@ in
           enable = true;
           settings = {
             general.hide_cursor = true;
+            # Runs alongside the password field; a no-op without a reader
+            # or enrolled finger.
+            auth."fingerprint:enabled" = true;
             background = [
               {
                 monitor = "";
