@@ -10,6 +10,7 @@
     };
     agents.antigravity.enable = true;
     cli.enable = true;
+    containers.enable = true;
     editor.enable = true;
     herdr = {
       enable = true;
