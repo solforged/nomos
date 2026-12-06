@@ -17,7 +17,11 @@
       sudo.enable = true;
       workstation.enable = true;
     };
-    agents.antigravity.enable = true;
+    agents = {
+      antigravity.enable = true;
+      claudeCode.enable = true;
+      codex.enable = true;
+    };
     cli.enable = true;
     containers.enable = true;
     editor.enable = true;
