@@ -10,6 +10,7 @@ let
   cfg = config.nomos.memoryWiki;
   agentsCfg = config.nomos.agents;
   isDarwin = host.platform == "darwin";
+  launchdDomain = if config.nomos.role == "headless" then "user" else "gui";
   wikiPkg = inputs.memory-wiki.packages.${host.system}.default;
   wikiBin = lib.getExe wikiPkg;
 
@@ -179,6 +180,7 @@ in
         launchd.agents = lib.mkIf isDarwin {
           memory-wiki-sync = lib.mkIf cfg.sync.enable {
             enable = true;
+            domain = launchdDomain;
             config = {
               ProgramArguments = [
                 "${wikiPkg}/libexec/io.sowilo.memory-wiki.sync"
@@ -202,6 +204,7 @@ in
 
           memory-wiki-dream = lib.mkIf cfg.dream.enable {
             enable = true;
+            domain = launchdDomain;
             config = {
               ProgramArguments = [
                 "${wikiPkg}/libexec/io.sowilo.memory-wiki.dream"

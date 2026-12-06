@@ -97,11 +97,22 @@ in
       nomos = {
         containers.enable = lib.mkDefault true;
         editor.enable = lib.mkDefault true;
+        herdr = {
+          enable = lib.mkDefault true;
+          desktop = lib.mkDefault false;
+        };
         memoryWiki.enable = lib.mkDefault true;
+        ssh.githubIdentityFile = lib.mkDefault "~/.ssh/id_ed25519_github";
         tailscale.mode = lib.mkDefault "daemon";
       }
       // lib.optionalAttrs isDarwin {
-        darwin.sudo.enable = lib.mkDefault true;
+        darwin = {
+          headless.enable = lib.mkDefault true;
+          homebrew = {
+            enable = lib.mkDefault true;
+            cleanup = lib.mkDefault "uninstall";
+          };
+        };
       };
     })
     (lib.mkIf (role == "server") {
