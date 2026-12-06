@@ -32,10 +32,19 @@ in
           home = {
             packages = [ pkgs.openssh ] ++ lib.optional cfg.yubikey pkgs.yubikey-manager;
 
-            sessionVariables = lib.mkIf isDarwin {
-              SSH_ASKPASS = "${askpassPkg}/bin/ssh-askpass-keychain";
-              SSH_ASKPASS_REQUIRE = "force";
-            };
+            sessionVariables =
+              if isDarwin then
+                {
+                  SSH_ASKPASS = "${askpassPkg}/bin/ssh-askpass-keychain";
+                  SSH_ASKPASS_REQUIRE = "force";
+                }
+              # A graphical prompt for key passphrases and YubiKey PINs when
+              # there's no terminal (`!` commands, agents, git-sign); with
+              # one, ssh still prompts in the terminal. GTK4, Wayland-native.
+              else
+                lib.optionalAttrs config.nomos.nixos.workstation.enable {
+                  SSH_ASKPASS = "${pkgs.gcr_4}/libexec/gcr4-ssh-askpass";
+                };
           };
 
           services.ssh-agent.enable = true;
