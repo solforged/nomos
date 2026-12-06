@@ -27,10 +27,17 @@
     enableRedistributableFirmware = lib.mkDefault true;
   };
 
-  services.btrfs.autoScrub = {
-    enable = true;
-    interval = "monthly";
-    fileSystems = [ "/" ];
+  services = {
+    btrfs.autoScrub = {
+      enable = true;
+      interval = "monthly";
+      fileSystems = [ "/" ];
+    };
+
+    # WebHID access for Keychron Q6 Max (3434:*) so Keychron Launcher / VIA work
+    # in Brave without opening other hidraw devices (such as YubiKeys), and
+    # clears the bogus joystick tag that breaks Steam controller indexing.
+    udev.packages = [ pkgs.keychron-udev-rules ];
   };
 
   nomos = {

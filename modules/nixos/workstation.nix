@@ -712,6 +712,7 @@ let
       input = {
         kb_layout = "us",
         follow_mouse = 1,
+        numlock_by_default = true,
         -- Match the Macs (modules/darwin/workstation.nix), which count in 15 ms
         -- ticks: InitialKeyRepeat = 10 -> 150 ms, KeyRepeat = 1 -> ~67/s.
         repeat_delay = 150,
@@ -877,15 +878,28 @@ let
       end
     end, { description = "Terminal (inherit CWD)" })
     hl.bind(mod .. " + B", hl.dsp.exec_cmd("brave"), { description = "Browser" })
+    hl.bind(mod .. " + E", hl.dsp.exec_cmd("walker -m files"), { description = "Files" })
     hl.bind(mod .. " + Escape", hl.dsp.exec_cmd("loginctl lock-session"), { description = "Lock screen" })
     hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("${lib.getExe screenshotScript}"), { description = "Screenshot region" })
     hl.bind(mod .. " + SHIFT + A", hl.dsp.exec_cmd("${app "${lib.getExe screenshotScript} --annotate"}"), { description = "Annotate screenshot" })
     hl.bind(mod .. " + SHIFT + T", hl.dsp.exec_cmd("${lib.getExe screenshotScript} --ocr"), { description = "Extract text (OCR)" })
     hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("${app (lib.getExe screenrecordScript)}"), { description = "Record region (start/stop)" })
     hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("${app "hyprpicker --autocopy"}"), { description = "Colour picker" })
+    hl.bind("Print", hl.dsp.exec_cmd("${lib.getExe screenshotScript}"), { description = "Screenshot region" })
+    hl.bind("SHIFT + Print", hl.dsp.exec_cmd("${app "${lib.getExe screenshotScript} --annotate"}"), { description = "Annotate screenshot" })
+    hl.bind("CTRL + Print", hl.dsp.exec_cmd("${lib.getExe screenshotScript} --ocr"), { description = "Extract text (OCR)" })
+    hl.bind("ALT + Print", hl.dsp.exec_cmd("${app (lib.getExe screenrecordScript)}"), { description = "Record region (start/stop)" })
+    hl.bind(mod .. " + Print", hl.dsp.exec_cmd("${app "hyprpicker --autocopy"}"), { description = "Colour picker" })
     hl.bind(mod .. " + CTRL + I", hl.dsp.exec_cmd("${lib.getExe idleScript} toggle"), { description = "Toggle stay awake" })
     hl.bind(mod .. " + CTRL + N", hl.dsp.exec_cmd("${lib.getExe nightlightScript} toggle"), { description = "Toggle night light" })
     hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"), { description = "Log out" })
+
+    -- Dedicated extra keys (XKB evdev maps F13-F16 to XF86Tools/Launch5-7)
+    hl.bind("XF86Calculator", hl.dsp.exec_cmd("walker -m calc"), { description = "Calculator" })
+    hl.bind("XF86Tools", hl.dsp.exec_cmd("walker -m calc"), { description = "Calculator (F13)" })
+    hl.bind("XF86Launch5", hl.dsp.exec_cmd("${lib.getExe audioSwitchScript}"), { locked = true, description = "Switch audio output (F14)" })
+    hl.bind("XF86Launch6", hl.dsp.exec_cmd("swayosd-client --input-volume mute-toggle"), { locked = true, description = "Mute microphone (F15)" })
+    hl.bind("XF86Launch7", hl.dsp.exec_cmd("loginctl lock-session"), { description = "Lock screen (F16)" })
 
     -- Window management
     hl.bind(mod .. " + Q", hl.dsp.window.close(), { description = "Close window" })
