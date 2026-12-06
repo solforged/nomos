@@ -1,0 +1,5 @@
+{
+  nomos = {
+    role = "workstation";
+  };
+}
