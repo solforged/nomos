@@ -186,7 +186,7 @@ verify_host_in_flake() {
     config_attr="$2"
     host="$3"
 
-    if ! "$nix_bin" eval --json "${REPO_DIR}#${config_attr}.${host}.config.system.stateVersion" >/dev/null 2>&1; then
+    if ! "$nix_bin" --extra-experimental-features 'nix-command flakes' eval --json "${REPO_DIR}#${config_attr}.${host}.config.system.stateVersion" >/dev/null 2>&1; then
         die "host '${host}' is not defined under ${config_attr} in ${REPO_DIR}/hosts/default.nix"
     fi
 }
@@ -199,7 +199,7 @@ check_flake() {
     verify_host_in_flake "$nix_bin" "$config_attr" "$host"
     printf 'ok: host %s found in %s\n' "$host" "$config_attr"
 
-    "$nix_bin" flake check "$REPO_DIR"
+    "$nix_bin" --extra-experimental-features 'nix-command flakes' flake check "$REPO_DIR"
     printf 'ok: flake check passed for %s\n' "$REPO_DIR"
 }
 
@@ -214,7 +214,7 @@ activate_darwin() {
         run_as_root "$darwin_rebuild" switch --flake "${REPO_DIR}#${host}"
     else
         printf 'Bootstrapping nix-darwin for %s (first activation)...\n' "$host"
-        run_as_root "$nix_bin" run nix-darwin/master#darwin-rebuild -- switch --flake "${REPO_DIR}#${host}"
+        run_as_root "$nix_bin" --extra-experimental-features 'nix-command flakes' run nix-darwin/master#darwin-rebuild -- switch --flake "${REPO_DIR}#${host}"
     fi
 }
 
@@ -226,7 +226,7 @@ activate_nixos() {
     command -v nixos-rebuild >/dev/null 2>&1 || die "nixos-rebuild was not found on PATH"
 
     printf 'Switching NixOS configuration for %s...\n' "$host"
-    run_as_root nixos-rebuild switch --flake "${REPO_DIR}#${host}"
+    run_as_root env NIX_CONFIG="experimental-features = nix-command flakes" nixos-rebuild switch --flake "${REPO_DIR}#${host}"
 }
 
 main() {

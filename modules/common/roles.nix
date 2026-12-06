@@ -7,6 +7,14 @@
 let
   role = config.nomos.role;
   isDarwin = host.platform == "darwin";
+  isNixos = host.platform == "nixos";
+
+  # Hardware-backed YubiKey FIDO2 SSH public keys (single owner for Git
+  # allowedSigners and NixOS authorizedKeys).
+  yubikeySshKeys = [
+    "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIBzJPCh5Imo7llseHXUIl7+dYEW74juyN0KOtwqqO+znAAAABHNzaDo= yubikey-primary-signing"
+    "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIHhYuYLvaiZ3yDfAd14B3j5n9MxiN/SEabke4hWBDd1ZAAAABHNzaDo= yubikey-backup-signing"
+  ];
 in
 {
   options.nomos.role = lib.mkOption {
@@ -29,13 +37,15 @@ in
   config = lib.mkMerge [
     {
       # Shared fleet identity defaults (one owner across all hosts).
-      nomos.git = {
-        userName = lib.mkDefault "solforged";
-        userEmail = lib.mkDefault "sol@sowilo.io";
-        allowedSigners = lib.mkDefault [
-          "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIBzJPCh5Imo7llseHXUIl7+dYEW74juyN0KOtwqqO+znAAAABHNzaDo= yubikey-primary-signing"
-          "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIHhYuYLvaiZ3yDfAd14B3j5n9MxiN/SEabke4hWBDd1ZAAAABHNzaDo= yubikey-backup-signing"
-        ];
+      nomos = {
+        git = {
+          userName = lib.mkDefault "solforged";
+          userEmail = lib.mkDefault "sol@sowilo.io";
+          allowedSigners = lib.mkDefault yubikeySshKeys;
+        };
+      }
+      // lib.optionalAttrs isNixos {
+        nixos.authorizedKeys = lib.mkDefault yubikeySshKeys;
       };
     }
     (lib.mkIf (role != "none") {

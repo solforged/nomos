@@ -19,6 +19,16 @@ in
   };
 
   config = {
+    boot.loader = {
+      systemd-boot = {
+        enable = lib.mkDefault true;
+        configurationLimit = lib.mkDefault 10;
+      };
+      efi.canTouchEfiVariables = lib.mkDefault true;
+    };
+
+    zramSwap.enable = lib.mkDefault true;
+
     nix = {
       settings = {
         experimental-features = [
@@ -32,15 +42,16 @@ in
         ];
       };
       gc = {
-        automatic = true;
-        dates = "weekly";
-        options = "--delete-older-than 14d";
+        automatic = lib.mkDefault true;
+        dates = lib.mkDefault "weekly";
+        options = lib.mkDefault "--delete-older-than 14d";
       };
     };
 
     networking = {
       hostName = host.name;
       networkmanager.enable = lib.mkDefault true;
+      nftables.enable = lib.mkDefault true;
       firewall = {
         enable = true;
         trustedInterfaces = lib.optional (config.nomos.tailscale.mode == "daemon") "tailscale0";

@@ -26,7 +26,7 @@ in
       '';
     };
 
-    ssh = lib.mkEnableOption "Tailscale SSH server support on NixOS (passes --ssh via extraUpFlags)";
+    ssh = lib.mkEnableOption "Tailscale SSH server support on NixOS (passes --ssh via extraSetFlags)";
   };
 
   config = lib.mkMerge [
@@ -48,7 +48,7 @@ in
       }
       // lib.optionalAttrs isNixos {
         openFirewall = true;
-        extraUpFlags = lib.optional cfg.ssh "--ssh";
+        extraSetFlags = lib.optional cfg.ssh "--ssh";
       };
     })
     (lib.optionalAttrs isDarwin (
