@@ -7,6 +7,7 @@
 let
   cfg = config.nomos.tailscale;
   isDarwin = host.platform == "darwin";
+  isNixos = host.platform == "nixos";
 in
 {
   options.nomos.tailscale = {
@@ -24,6 +25,8 @@ in
         - "app": macOS Tailscale menu bar app via Homebrew cask (tailscale-app)
       '';
     };
+
+    ssh = lib.mkEnableOption "Tailscale SSH server support on NixOS (passes --ssh via extraUpFlags)";
   };
 
   config = lib.mkMerge [
@@ -33,10 +36,20 @@ in
           assertion = cfg.mode != "app" || isDarwin;
           message = "nomos.tailscale.mode = \"app\" is only supported on macOS (use \"daemon\" on NixOS).";
         }
+        {
+          assertion = !cfg.ssh || (isNixos && cfg.mode == "daemon");
+          message = "nomos.tailscale.ssh requires NixOS with nomos.tailscale.mode = \"daemon\".";
+        }
       ];
     }
     (lib.mkIf (cfg.mode == "daemon") {
-      services.tailscale.enable = true;
+      services.tailscale = {
+        enable = true;
+      }
+      // lib.optionalAttrs isNixos {
+        openFirewall = true;
+        extraUpFlags = lib.optional cfg.ssh "--ssh";
+      };
     })
     (lib.optionalAttrs isDarwin (
       lib.mkIf (cfg.mode == "app") {
