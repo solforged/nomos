@@ -23,12 +23,12 @@ let
 in
 {
   options.nomos.herdr = {
-    enable = lib.mkEnableOption "Herdr core runtime (hc) and optional macOS desktop app";
+    enable = lib.mkEnableOption "Herdr core runtime (hc) and optional desktop app";
 
     desktop = lib.mkOption {
       type = lib.types.bool;
-      default = host.platform == "darwin";
-      description = "Install Herdr.app via Homebrew on macOS.";
+      default = true;
+      description = "Install the Herdr desktop app (Homebrew cask on macOS, nixpkgs herdr-desktop on NixOS).";
     };
 
     settings = lib.mkOption {
@@ -44,7 +44,7 @@ in
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
       (lib.mkIf (themeCfg.enable && cfg.desktop) {
-        # Leave `appearance` unset so Herdr follows macOS Dark/Light mode
+        # Leave `appearance` unset so Herdr follows the system Dark/Light mode
         # and emits Mode 2031 / OSC 11 updates to running terminals.
         nomos.herdr.settings = {
           font = lib.mkDefault themeCfg.font.mono.name;
@@ -66,7 +66,10 @@ in
             };
 
             home = {
-              packages = [ pkgs.herdr-core ];
+              packages = [
+                pkgs.herdr-core
+              ]
+              ++ lib.optional (cfg.desktop && host.platform != "darwin") pkgs.herdr-desktop;
 
               activation.herdrAppSettings = lib.mkIf (cfg.settings != { }) (
                 lib.hm.dag.entryAfter [ "linkGeneration" ] (
