@@ -13,7 +13,11 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    programs.zsh.enable = true;
+    programs.zsh = {
+      enable = true;
+      enableGlobalCompInit = false;
+      promptInit = "";
+    };
 
     home-manager.users.${host.user} =
       { config, ... }:
