@@ -16,6 +16,10 @@
       userName = "solforged";
       userEmail = "sol@sowilo.io";
       signingKey = "~/.ssh/id_ed25519_sk_signing.pub";
+      allowedSigners = [
+        "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIBzJPCh5Imo7llseHXUIl7+dYEW74juyN0KOtwqqO+znAAAABHNzaDo= yubikey-primary-signing"
+        "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIHhYuYLvaiZ3yDfAd14B3j5n9MxiN/SEabke4hWBDd1ZAAAABHNzaDo= yubikey-backup-signing"
+      ];
     };
   };
 }

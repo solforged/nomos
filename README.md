@@ -51,3 +51,4 @@ nix develop
 - `hosts/default.nix` — fleet inventory (`platform`, `system`, `user`, state versions).
 - `hosts/<name>/default.nix` — per-host module toggles.
 - `modules/{common,darwin,nixos,home}/` — small, option-driven modules (`nomos.*`).
+- `docs/yubikey.md` — YubiKey provisioning and recovery runbook.
