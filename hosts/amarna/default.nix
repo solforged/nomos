@@ -10,6 +10,18 @@
   # RTX PRO 6000 Blackwell.
   boot.kernelPackages = pkgs.linuxPackages_latest;
 
+  # The boot menu and the disk unlock prompt draw through the GPU's UEFI
+  # driver (GOP), not NVIDIA's Linux one. "max" asks it for the panel's
+  # native mode, which the kernel's simpledrm console inherits until
+  # nvidia-drm takes over; Terminus 16x32 keeps text readable at 4K.
+  # Lanzaboote reads consoleMode from systemd-boot's option.
+  boot.loader.systemd-boot.consoleMode = "max";
+  console = {
+    earlySetup = true;
+    font = "ter-v32n";
+    packages = [ pkgs.terminus_font ];
+  };
+
   hardware = {
     cpu.amd.updateMicrocode = lib.mkDefault true;
     enableRedistributableFirmware = lib.mkDefault true;
