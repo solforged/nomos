@@ -20,19 +20,37 @@ Install Determinate Nix (safe to re-run; exits cleanly if already installed):
 
 Open a new shell after installation so `nix` is on `PATH` (or source `/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh`).
 
-### Rollback
+**Rollback Stage 0 (macOS):** `sudo /nix/nix-installer uninstall`
 
-Determinate Nix records every change in `/nix/receipt.json`. To revert Stage 0 completely on macOS:
+## Stage 1: Evaluate and Activate a Host
+
+Verify the flake without modifying the machine:
 
 ```sh
-sudo /nix/nix-installer uninstall
+nix flake check
+nix build .#darwinConfigurations.hyperion.system --no-link
 ```
 
-## Planned Architecture
+First-time activation on macOS (before `darwin-rebuild` is on `PATH`):
 
-Once Nix is present on the host, subsequent commits layer in the flake and module tree incrementally:
+```sh
+sudo nix run nix-darwin/master#darwin-rebuild -- switch --flake .#hyperion
+```
 
-- **Plain flake + option-driven modules:** small, single-concern modules under `modules/{common,nixos,darwin,home}` declaring typed `nomos.*` options.
-- **Single host registry and builder:** `hosts/default.nix` + `lib/mkSystem.nix` derive both `darwinConfigurations` and `nixosConfigurations` from one source of truth.
-- **Integrated Home Manager:** wired into system rebuilds across all hosts from the start.
-- **Determinate Nix on macOS:** managed cleanly alongside `nix-darwin` via `determinate.darwinModules.default`.
+*(On an existing Mac, `nix-darwin` safely aborts if unmanaged files like `/etc/bashrc`, `/etc/zshrc`, `/etc/zshenv`, `/etc/nix/nix.custom.conf`, or `/etc/pam.d/sudo_local` exist; review and rename each to `*.before-nix-darwin`, then re-run.)*
+
+Subsequent rebuilds:
+
+```sh
+sudo darwin-rebuild switch --flake .#hyperion
+```
+
+**Rollback Stage 1 (macOS):** `sudo darwin-rebuild switch --rollback`
+
+## Layout
+
+- `flake.nix` — thin entry point declaring inputs and wiring host outputs.
+- `lib/mkSystem.nix` — single builder for both `darwinConfigurations` and `nixosConfigurations`.
+- `hosts/default.nix` — fleet inventory (`platform`, `system`, `user`, state versions).
+- `hosts/<name>/default.nix` — per-host module toggles.
+- `modules/{common,darwin,nixos,home}/` — small, option-driven modules (`nomos.*`).
