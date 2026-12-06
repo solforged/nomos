@@ -16,16 +16,13 @@
   boot.kernelPackages = pkgs.linuxPackages_latest;
 
   # The boot menu and the disk unlock prompt draw through the GPU's UEFI
-  # driver (GOP), not NVIDIA's Linux one. "max" asks it for the panel's
-  # native mode, which the kernel's simpledrm console inherits until
-  # nvidia-drm takes over; Terminus 16x32 keeps text readable at 4K.
+  # driver (GOP), not NVIDIA's Linux one. "max" asks it for its highest
+  # mode, which the kernel's simpledrm console inherits until nvidia-drm
+  # takes over at 4K. The GOP tops out at 1920x1080, so leave the console
+  # font to the kernel: it picks 8x16 there and 16x32 at 4K, where a fixed
+  # 16x32 font would double in size on the unlock prompt.
   # Lanzaboote reads consoleMode from systemd-boot's option.
   boot.loader.systemd-boot.consoleMode = "max";
-  console = {
-    earlySetup = true;
-    font = "ter-v32n";
-    packages = [ pkgs.terminus_font ];
-  };
 
   hardware = {
     cpu.amd.updateMicrocode = lib.mkDefault true;
