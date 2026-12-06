@@ -17,6 +17,7 @@ if host.platform == "darwin" then
       inputs.home-manager.darwinModules.home-manager
       ../modules/common
       ../modules/darwin
+      ../modules/home
       ../hosts/${name}
     ];
   }
@@ -27,6 +28,7 @@ else if host.platform == "nixos" then
       inputs.home-manager.nixosModules.home-manager
       ../modules/common
       ../modules/nixos
+      ../modules/home
       ../hosts/${name}
     ];
   }
