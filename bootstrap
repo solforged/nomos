@@ -1,0 +1,179 @@
+#!/bin/sh
+# Stage 0 bootstrap for nomos: idempotently ensure Nix is installed.
+# Assumes only stock macOS (/bin/sh, curl) or an existing NixOS host.
+set -eu
+
+INSTALLER_URL="https://install.determinate.systems/nix"
+NIX_DEFAULT_BIN="/nix/var/nix/profiles/default/bin/nix"
+NIX_DAEMON_PROFILE="/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh"
+DETERMINATE_RECEIPT="/nix/receipt.json"
+DETERMINATE_INSTALLER="/nix/nix-installer"
+DETERMINATE_DAEMON="/usr/local/bin/determinate-nixd"
+
+tmp_dir=""
+
+usage() {
+    cat <<'EOF'
+Usage: ./bootstrap [--check] [-h|--help]
+
+Idempotently ensures Nix is installed so nomos can bootstrap this host.
+
+Options:
+  --check     Report current Nix installation state without making changes.
+  -h, --help  Show this help message.
+
+Rollback on macOS (Determinate Nix):
+  sudo /nix/nix-installer uninstall
+EOF
+}
+
+die() {
+    printf 'error: %s\n' "$*" >&2
+    exit 1
+}
+
+cleanup() {
+    if [ -n "$tmp_dir" ] && [ -d "$tmp_dir" ]; then
+        rm -rf "$tmp_dir"
+    fi
+}
+
+find_nix_bin() {
+    if command -v nix >/dev/null 2>&1; then
+        command -v nix
+    elif [ -x "$NIX_DEFAULT_BIN" ]; then
+        printf '%s\n' "$NIX_DEFAULT_BIN"
+    else
+        return 1
+    fi
+}
+
+has_determinate_marker() {
+    [ -f "$DETERMINATE_RECEIPT" ] || [ -x "$DETERMINATE_DAEMON" ]
+}
+
+# Classifies macOS host state into: ready, non_determinate, partial, absent.
+darwin_nix_state() {
+    if find_nix_bin >/dev/null 2>&1; then
+        if has_determinate_marker; then
+            printf '%s\n' "ready"
+        else
+            printf '%s\n' "non_determinate"
+        fi
+    elif [ -f "$DETERMINATE_RECEIPT" ] || [ -x "$DETERMINATE_INSTALLER" ]; then
+        printf '%s\n' "partial"
+    else
+        printf '%s\n' "absent"
+    fi
+}
+
+print_path_hint_if_needed() {
+    if ! command -v nix >/dev/null 2>&1; then
+        printf 'note: nix is not on PATH in this shell yet.\n'
+        printf '      open a new shell, or run:\n'
+        printf '        . %s\n' "$NIX_DAEMON_PROFILE"
+    fi
+}
+
+install_determinate_nix() {
+    command -v curl >/dev/null 2>&1 || die "curl is required to download the Determinate Nix installer"
+
+    tmp_base="${TMPDIR:-/tmp}"
+    tmp_dir="$(mktemp -d "${tmp_base%/}/nomos-bootstrap.XXXXXX")"
+    trap cleanup EXIT
+    trap 'cleanup; exit 130' INT
+    trap 'cleanup; exit 143' TERM
+
+    installer="$tmp_dir/install-nix.sh"
+
+    printf 'Downloading Determinate Nix installer from %s...\n' "$INSTALLER_URL"
+    curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+        "$INSTALLER_URL" -o "$installer"
+
+    printf 'Running Determinate Nix installer (review the plan when prompted)...\n'
+    sh "$installer" install
+
+    cleanup
+    tmp_dir=""
+    trap - EXIT INT TERM
+
+    nix_bin="$(find_nix_bin)" || die "installer exited cleanly, but no nix binary was found"
+    printf 'Installed: %s\n' "$("$nix_bin" --version)"
+    print_path_hint_if_needed
+}
+
+handle_darwin() {
+    mode="$1"
+    state="$(darwin_nix_state)"
+
+    case "$state" in
+        ready)
+            nix_bin="$(find_nix_bin)"
+            printf 'ok: Determinate Nix already installed (%s)\n' "$("$nix_bin" --version)"
+            print_path_hint_if_needed
+            ;;
+        absent)
+            if [ "$mode" = "check" ]; then
+                printf 'not installed: Determinate Nix is not present on this Mac\n'
+                exit 1
+            fi
+            install_determinate_nix
+            ;;
+        non_determinate)
+            nix_bin="$(find_nix_bin)"
+            die "found Nix at $nix_bin without a Determinate Nix receipt or daemon; nomos expects Determinate Nix on macOS"
+            ;;
+        partial)
+            die "found Determinate Nix artifacts without a working nix binary; inspect or run: sudo $DETERMINATE_INSTALLER uninstall"
+            ;;
+        *)
+            die "unexpected host state: $state"
+            ;;
+    esac
+}
+
+handle_linux() {
+    if [ -f /etc/NIXOS ]; then
+        nix_bin="$(find_nix_bin)" || die "NixOS detected, but nix binary was not found on PATH"
+        printf 'ok: NixOS manages Nix directly (%s)\n' "$("$nix_bin" --version)"
+    else
+        die "unsupported Linux distribution; nomos manages macOS (nix-darwin) and NixOS hosts"
+    fi
+}
+
+main() {
+    mode="apply"
+
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --check)
+                mode="check"
+                ;;
+            -h | --help)
+                usage
+                exit 0
+                ;;
+            *)
+                printf 'error: unknown argument: %s\n\n' "$1" >&2
+                usage >&2
+                exit 2
+                ;;
+        esac
+        shift
+    done
+
+    os="$(uname -s)"
+    case "$os" in
+        Darwin)
+            handle_darwin "$mode"
+            ;;
+        Linux)
+            handle_linux
+            ;;
+        *)
+            die "unsupported OS: $os (nomos supports macOS and NixOS)"
+            ;;
+    esac
+}
+
+main "$@"
