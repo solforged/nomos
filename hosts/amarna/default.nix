@@ -28,6 +28,7 @@
       gaming.enable = true;
       media.enable = true;
       nvidia.enable = true;
+      secureBoot.enable = true;
       # 32" 4K panel: 1.25 gives a 3072x1728 logical desktop.
       workstation.monitorScale = 1.25;
     };

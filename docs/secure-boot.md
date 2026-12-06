@@ -7,7 +7,7 @@ The order matters. Secure Boot only proves the bootloader and kernel are yours; 
 The config lives in two places:
 
 - `nomos.nixos.secureBoot.enable` (in `modules/nixos/base.nix`), which enables Lanzaboote with automatic key generation and enrollment.
-- The `amarna-luks` branch, which turns that option on and wraps the root in LUKS2 in `hosts/amarna/disko.nix`. It stays off the main line until the reinstall, because switching the current, unencrypted install to it would leave it unbootable.
+- `hosts/amarna`, which turns that option on and wraps the root in LUKS2 (`disko.nix`). Only a reinstall can apply it: switching an unencrypted install to this config would leave it unbootable.
 
 ## Runbook
 
@@ -29,7 +29,7 @@ On the current system, with a USB drive formatted as ext4 or exFAT (FAT32 can't 
 nix run ~/src/nomos#provision -- backup /run/media/admin/usb
 ```
 
-This archives `/home/admin` (without caches, Steam and container images), `/var/lib/tailscale` (keeping the node's identity) and the sops-nix key, if there is one. Then sign and push the main branch and `amarna-luks`, rebasing `amarna-luks` first if signing rewrote the main branch. Push the memory-wiki clone too.
+This archives `/home/admin` (without caches, Steam and container images), `/var/lib/tailscale` (keeping the node's identity) and the sops-nix key, if there is one. Make sure `main` is signed and pushed, since the installer pulls from GitHub, and push the memory-wiki clone too.
 
 ### 3. Install from the NixOS ISO
 
@@ -38,7 +38,7 @@ Boot the minimal ISO over wired Ethernet. Mount the USB drive anywhere except `/
 ```sh
 sudo mkdir /run/usb && sudo mount /dev/sdX1 /run/usb
 sudo nix --extra-experimental-features 'nix-command flakes' \
-  run github:solforged/nomos/amarna-luks#provision -- install /run/usb
+  run github:solforged/nomos#provision -- install /run/usb
 ```
 
 After checking the firmware, TPM and backup, it asks you to type the host name to confirm, and asks for the LUKS passphrase once. Then it:
@@ -61,8 +61,6 @@ Remove the USB drive and reboot. Unlock with the passphrase or a YubiKey each ti
    ```
 
    It checks that Secure Boot is enforcing, shows `sbctl verify`, and enrolls TPM2. From the next boot the disk unlocks without a prompt, as long as the Secure Boot state is unchanged.
-
-Finally, in `~/src/nomos` (restored from the backup), merge `amarna-luks` into the main branch. From here on it's the real layout.
 
 ## How it works
 
