@@ -13,6 +13,11 @@ let
   launchdDomain = if config.nomos.role == "headless" then "user" else "gui";
   wikiPkg = inputs.memory-wiki.packages.${host.system}.default;
   wikiBin = lib.getExe wikiPkg;
+  # Register the wiki as a vault wherever this host installs Obsidian.
+  hasObsidian =
+    isDarwin
+    && config.nomos.darwin.homebrew.enable
+    && lib.elem "obsidian" config.nomos.darwin.homebrew.casks;
 
   jobPath = lib.concatStringsSep ":" [
     (lib.makeBinPath [
@@ -134,16 +139,39 @@ in
         localConfig = "${wikiDirRule}/.memory-wiki.local.yml";
         privatePaths = privateDirs ++ [ localConfig ];
         privateRules = map (p: "${p}/**") privateDirs ++ [ localConfig ];
+        obsidianVault = (pkgs.formats.json { }).generate "obsidian-memory-wiki-vault.json" {
+          # Obsidian keys vaults by a 16-hex-digit id; this one spells "memorywi".
+          vaults."6d656d6f72797769" = {
+            path = wikiDataDir;
+            open = true;
+          };
+        };
       in
       {
         home = {
           packages = [ wikiPkg ];
 
-          activation.memoryWikiCacheDirs = lib.mkIf (isDarwin && (cfg.sync.enable || cfg.dream.enable)) (
-            lib.hm.dag.entryBefore [ "setupLaunchAgents" ] ''
-              run mkdir -p ${lib.escapeShellArg "${wikiCacheDir}/sync"} ${lib.escapeShellArg "${wikiCacheDir}/dream"}
-            ''
-          );
+          activation = {
+            memoryWikiCacheDirs = lib.mkIf (isDarwin && (cfg.sync.enable || cfg.dream.enable)) (
+              lib.hm.dag.entryBefore [ "setupLaunchAgents" ] ''
+                run mkdir -p ${lib.escapeShellArg "${wikiCacheDir}/sync"} ${lib.escapeShellArg "${wikiCacheDir}/dream"}
+              ''
+            );
+
+            memoryWikiObsidianVault = lib.mkIf hasObsidian (
+              lib.hm.dag.entryAfter [ "linkGeneration" ] (
+                lib.hm.generators.mkImpureConfigMerger {
+                  inherit pkgs;
+                  format = "json";
+                  empty = "{}";
+                  jqOperation = "$dynamic * $static";
+                  path = "${config.home.homeDirectory}/Library/Application Support/obsidian/obsidian.json";
+                  staticSettings = obsidianVault;
+                  mode = "600";
+                }
+              )
+            );
+          };
         };
 
         programs.claude-code = lib.mkIf agentsCfg.claudeCode.enable {
