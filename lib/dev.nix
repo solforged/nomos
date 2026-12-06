@@ -89,5 +89,19 @@ in
       ${pkgs.nodejs}/bin/node --test ${self}/modules/home/terminal-browser/herdr-bridge.test.mjs
       touch "$out"
     '';
+
+    prompt =
+      pkgs.runCommand "check-prompt"
+        {
+          nativeBuildInputs = [
+            pkgs.zsh
+            pkgs.git
+            pkgs.jujutsu
+          ];
+        }
+        ''
+          ${pkgs.zsh}/bin/zsh -f ${self}/modules/home/shell/prompt.test.zsh
+          touch "$out"
+        '';
   };
 }
