@@ -1,6 +1,10 @@
 {
   nomos = {
     darwin = {
+      homebrew = {
+        enable = true;
+        casks = [ "tailscale-app" ];
+      };
       sudo.enable = true;
       workstation.enable = true;
     };
