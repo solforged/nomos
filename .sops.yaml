@@ -1,0 +1,10 @@
+keys:
+  - &admin_primary age1yubikey1q2xxhz6gm9v3jvk2k4ud94fpa9p0l6rvg6fushf0zcpdcpdmdzgf5hn7pla
+  - &admin_backup age1yubikey1qvjk8kdulzd5kxq7sxc2f85zw7lgkfa2v68suxrsfx5k7rpfzc0ry0tragc
+
+creation_rules:
+  - path_regex: ^secrets/[^/]+\.(ya?ml|json|env|ini)$
+    key_groups:
+      - age:
+          - *admin_primary
+          - *admin_backup
