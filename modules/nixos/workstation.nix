@@ -436,6 +436,14 @@ in
       };
 
       xdg.configFile = {
+        # UWSM sources this before starting Hyprland and exports the result
+        # to systemd, so home.sessionVariables reach every graphical app
+        # rather than only login shells.
+        "uwsm/env".text = ''
+          . "${
+            config.home-manager.users.${host.user}.home.sessionVariablesPackage
+          }/etc/profile.d/hm-session-vars.sh"
+        '';
         "elephant/menus/nomos.toml".source = systemMenu;
         "elephant/menus/keybinds.lua".text = keybindsMenu;
         "walker/themes/nomos/style.css" = lib.mkIf themeCfg.enable { source = walkerStyle; };
