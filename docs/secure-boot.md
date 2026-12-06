@@ -48,6 +48,15 @@ After checking the firmware, TPM and backup, it asks you to type the host name t
 3. Installs with `nixos-install` and asks for your login password.
 4. Enrolls each YubiKey you insert (FIDO2) and prints a recovery key. Store it offline or in Proton Pass.
 
+If it stops after `nixos-install` (a failed YubiKey enrollment, a mistyped password), don't reinstall. From the same ISO, finish the remaining steps on the installed disk:
+
+```sh
+sudo nix --extra-experimental-features 'nix-command flakes' \
+  run github:solforged/nomos#provision -- enroll
+```
+
+It asks for the LUKS passphrase, mounts the disk, then repeats the YubiKey, recovery key and password steps. The first YubiKey you enroll and the new recovery key replace any from an earlier run.
+
 ### 4. First boots
 
 Remove the USB drive and reboot. Unlock with the passphrase or a YubiKey each time until the last step.

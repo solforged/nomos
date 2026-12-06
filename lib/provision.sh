@@ -9,6 +9,8 @@ usage() {
 Usage:
   provision backup <dir>           On the old system: archive home and service state to <dir>.
   provision install <dir> [host]   From the NixOS ISO, as root: erase, encrypt, restore, install.
+  provision enroll [host]          From the NixOS ISO, as root: redo the end of an install (login
+                                   password, YubiKeys, recovery key) on the installed disk.
   provision finish                 On the new system, once Secure Boot enforces: bind the TPM.
 
 <dir> is a mounted USB drive (ext4 or exFAT); [host] defaults to amarna.
@@ -30,6 +32,54 @@ efi_var() {
 luks_dev=/dev/disk/by-partlabel/disk-main-root
 pcr15_zero=0000000000000000000000000000000000000000000000000000000000000000
 keyfile=/tmp/luks-passphrase
+
+# disko's passwordFile for amarna; on the installer's tmpfs, shredded on exit.
+write_keyfile() {
+  trap 'shred -u "$keyfile" 2>/dev/null || true' EXIT
+  (umask 077 && printf '%s' "$1" >"$keyfile")
+}
+
+# The end of an install, on the system mounted at /mnt: disk unlock methods
+# first (they need $keyfile), then users and the login password. Safe to
+# rerun: the first YubiKey and the recovery key replace earlier ones.
+configure_target() {
+  local host=$1 user=$2 reply cmd vars
+  local wipe=(--wipe-slot=fido2)
+  while read -rp "Enroll a YubiKey for disk unlock? Insert it and press Enter, or type n: " reply &&
+    [ "$reply" != n ]; do
+    if systemd-cryptenroll --unlock-key-file="$keyfile" --fido2-device=auto "${wipe[@]}" "$luks_dev"; then
+      wipe=()
+    else
+      echo "Not enrolled; try again."
+    fi
+  done
+  echo "Recovery key: store it offline or in Proton Pass."
+  systemd-cryptenroll --unlock-key-file="$keyfile" --recovery-key --wipe-slot=recovery "$luks_dev"
+  read -rp "Press Enter once the recovery key is recorded."
+
+  # userborn creates users from a unit at boot, and nixos-enter runs no
+  # units, so run it once here; otherwise passwd finds no users at all.
+  local cfg="$FLAKE#nixosConfigurations.$host.config"
+  if [ "$(nix eval "$cfg.services.userborn.enable")" = true ]; then
+    read -ra cmd <<<"$(nix eval --raw "$cfg.systemd.services.userborn.serviceConfig.ExecStart")"
+    # The unit's PATH would hide the installer's own tools from nixos-enter.
+    mapfile -t vars < <(nix eval --json "$cfg.systemd.services.userborn.environment" |
+      jq -r 'to_entries[] | select(.key != "PATH") | "\(.key)=\(.value)"')
+    mkdir -p /mnt/var/lib/userborn
+    env "${vars[@]}" nixos-enter --root /mnt -- "${cmd[@]}"
+  fi
+  echo "Set the login password for $user:"
+  until nixos-enter --root /mnt -c "passwd $user"; do echo "Try again."; done
+
+  cat <<EOF
+
+Installed. Remove the USB drive and reboot. Then:
+  1. Unlock with the passphrase or a YubiKey. On this first boot the system
+     creates its Secure Boot keys and reboots by itself; systemd-boot then
+     enrolls them, and the firmware may reboot once more.
+  2. Log in and run: nix run ~/src/nomos#provision -- finish
+EOF
+}
 
 cmd_backup() {
   local dir=$1 user archive
@@ -81,9 +131,7 @@ cmd_install() {
   if [ -z "$pass1" ] || [ "$pass1" != "$pass2" ]; then
     die "passphrases are empty or differ"
   fi
-  # disko's passwordFile for amarna; on the installer's tmpfs, shredded on exit.
-  trap 'shred -u "$keyfile" 2>/dev/null || true' EXIT
-  (umask 077 && printf '%s' "$pass1" >"$keyfile")
+  write_keyfile "$pass1"
   unset pass1 pass2
 
   # Cryptographic erase discards the drive's media key, so remapped flash
@@ -100,24 +148,24 @@ cmd_install() {
 
   # Unsigned on this boot; Lanzaboote generates and enrolls keys on the next.
   nixos-install --flake "$FLAKE#$host" --no-root-passwd --no-channel-copy
-  echo "Set the login password for $user:"
-  nixos-enter --root /mnt -c "passwd $user"
+  configure_target "$host" "$user"
+}
 
-  while read -rp "Enroll a YubiKey for disk unlock? Insert it and press Enter, or type n: " reply &&
-    [ "$reply" != n ]; do
-    systemd-cryptenroll --unlock-key-file="$keyfile" --fido2-device=auto "$luks_dev"
-  done
-  echo "Recovery key: store it offline or in Proton Pass."
-  systemd-cryptenroll --unlock-key-file="$keyfile" --recovery-key "$luks_dev"
-
-  cat <<EOF
-
-Installed. Remove the USB drive and reboot. Then:
-  1. Unlock with the passphrase or a YubiKey. On this first boot the system
-     creates its Secure Boot keys and reboots by itself; systemd-boot then
-     enrolls them, and the firmware may reboot once more.
-  2. Log in and run: nix run ~/src/nomos#provision -- finish
-EOF
+cmd_enroll() {
+  local host=$1 user pass
+  [ "$(id -u)" -eq 0 ] || die "run as root from the NixOS installer"
+  user=$(nix eval --raw --file "$FLAKE/hosts" "$host.user")
+  read -rsp "LUKS passphrase: " pass
+  echo
+  write_keyfile "$pass"
+  unset pass
+  cryptsetup open --test-passphrase --key-file="$keyfile" "$luks_dev" ||
+    die "the passphrase doesn't unlock $luks_dev"
+  # Opens and mounts only what isn't already.
+  disko --mode mount --flake "$FLAKE#$host"
+  [ -e /mnt/nix/var/nix/profiles/system ] ||
+    die "no installed system on $luks_dev; run 'provision install'"
+  configure_target "$host" "$user"
 }
 
 cmd_finish() {
@@ -139,6 +187,7 @@ bad_usage() {
 case "${1:-}" in
   backup) [ $# -eq 2 ] || bad_usage; cmd_backup "$2" ;;
   install) [ $# -ge 2 ] && [ $# -le 3 ] || bad_usage; cmd_install "$2" "${3:-amarna}" ;;
+  enroll) [ $# -le 2 ] || bad_usage; cmd_enroll "${2:-amarna}" ;;
   finish) [ $# -eq 1 ] || bad_usage; cmd_finish ;;
   -h | --help) usage ;;
   *) bad_usage ;;
