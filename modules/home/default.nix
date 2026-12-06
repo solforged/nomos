@@ -7,6 +7,7 @@
     ./editor
     ./git
     ./herdr
+    ./passwords
     ./shell
     ./ssh
   ];

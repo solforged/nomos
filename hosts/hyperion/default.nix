@@ -37,6 +37,7 @@
         layouts.main.pane_gaps = "off";
       };
     };
+    passwords.enable = true;
     shell.enable = true;
     ssh = {
       enable = true;
