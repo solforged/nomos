@@ -1,5 +1,6 @@
 {
   nomos = {
+    agents.antigravity.enable = true;
     shell.enable = true;
     git = {
       enable = true;
