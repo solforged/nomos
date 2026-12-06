@@ -10,7 +10,6 @@
           "obsidian"
           "signal"
           "steam"
-          "tailscale-app"
           "tinycast"
         ];
       };
@@ -45,6 +44,7 @@
       yubikey = true;
       githubIdentityFile = "~/.ssh/id_ed25519_github";
     };
+    tailscale.mode = "app";
     git = {
       enable = true;
       userName = "solforged";

@@ -5,5 +5,6 @@
     ./fonts.nix
     ./home-manager.nix
     ./secrets.nix
+    ./tailscale.nix
   ];
 }
