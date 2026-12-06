@@ -4,5 +4,6 @@
     ./base.nix
     ./git
     ./shell
+    ./ssh
   ];
 }
