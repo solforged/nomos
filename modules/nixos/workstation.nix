@@ -226,7 +226,7 @@ let
       mkdir -p "$dir"
       file="$dir/$(date +%Y-%m-%d_%H-%M-%S).mp4"
 
-      id="$(notify-send --print-id --expire-time=0 "Recording" "Run again (SUPER + SHIFT + R) to stop")"
+      id="$(notify-send --print-id --expire-time=0 "Recording" "Run again (ALT + Print) to stop")"
       wf-recorder --geometry "$geom" --codec ${
         if isNvidia then "h264_nvenc" else "libx264"
       } --framerate 60 --file "$file" || true
@@ -489,16 +489,32 @@ let
   tui = terminal "";
   # One-shot commands keep the window open so output (and sudo) stay readable.
   inTerminal = terminal "--wait-after-command";
-  action = text: icon: cmd: {
-    inherit text icon;
-    actions.run = cmd;
+  # A menu row is the single owner of its command: `withKeys` also binds it
+  # in Hyprland (menuActionBinds) and shows the shortcut under the row.
+  action = text: icon: run: {
+    inherit text icon run;
+    keys = [ ];
   };
+  withKeys = keys: entry: entry // { inherit keys; };
   submenu = text: icon: menu: {
     inherit text icon;
     submenu = menu;
   };
 
-  # Omarchy-style nested system menu on SUPER + ALT + space: one Elephant
+  toLua = lib.generators.toLua { multiline = false; };
+  # XKB evdev maps F13-F16 to these keysyms.
+  keyLabel =
+    lib.replaceStrings
+      [ "XF86Tools" "XF86Launch5" "XF86Launch6" "XF86Launch7" "XF86AudioMute" ]
+      [
+        "F13"
+        "F14"
+        "F15"
+        "F16"
+        "Mute"
+      ];
+
+  # Omarchy-style nested system menu on SUPER + space: one Elephant
   # menu per level, linked by `submenu`; Escape returns to `parent`.
   systemMenus = {
     nomos = {
@@ -523,32 +539,57 @@ let
       ))
     ];
 
+    # Capture lives on the Print key family, like Omarchy.
     capture.entries = [
-      (action "Screenshot" "applets-screenshooter" (app (lib.getExe screenshotScript)))
-      (action "Annotate screenshot" "edit-select" (app "${lib.getExe screenshotScript} --annotate"))
-      (action "Extract text (OCR)" "edit-find-replace" (app "${lib.getExe screenshotScript} --ocr"))
-      (action "Record screen (start/stop)" "media-record" (app (lib.getExe screenrecordScript)))
-      (action "Colour picker" "color-picker" (app "hyprpicker --autocopy"))
+      (withKeys [ "Print" ] (action "Screenshot" "applets-screenshooter" (lib.getExe screenshotScript)))
+      (withKeys [ "SHIFT + Print" ] (
+        action "Annotate screenshot" "edit-select" (app "${lib.getExe screenshotScript} --annotate")
+      ))
+      (withKeys [ "CTRL + Print" ] (
+        action "Extract text (OCR)" "edit-find-replace" "${lib.getExe screenshotScript} --ocr"
+      ))
+      (withKeys [ "ALT + Print" ] (
+        action "Record screen (start/stop)" "media-record" (app (lib.getExe screenrecordScript))
+      ))
+      (withKeys [ "SUPER + Print" ] (action "Colour picker" "color-picker" (app "hyprpicker --autocopy")))
     ];
 
     toggle.entries = [
-      (action "Top bar" "preferences-desktop-display"
-        "systemctl --user kill --signal=SIGUSR1 waybar.service"
-      )
-      (action "Do not disturb" "notification-disabled" (lib.getExe dndScript))
-      (action "Night light" "redshift" "${lib.getExe nightlightScript} toggle")
-      (action "Stay awake" "preferences-desktop-screensaver" "${lib.getExe idleScript} toggle")
-      (action "Single-window aspect cap" "video-display" (lib.getExe aspectToggleScript))
+      (withKeys [ "SUPER + SHIFT + space" ] (
+        action "Top bar" "preferences-desktop-display"
+          "systemctl --user kill --signal=SIGUSR1 waybar.service"
+      ))
+      (withKeys [ "SUPER + CTRL + ALT + comma" ] (
+        action "Do not disturb" "notification-disabled" (lib.getExe dndScript)
+      ))
+      (withKeys [ "SUPER + CTRL + N" ] (
+        action "Night light" "redshift" "${lib.getExe nightlightScript} toggle"
+      ))
+      (withKeys [ "SUPER + CTRL + I" ] (
+        action "Stay awake" "preferences-desktop-screensaver" "${lib.getExe idleScript} toggle"
+      ))
+      (withKeys [ "SUPER + CTRL + BackSpace" ] (
+        action "Single-window aspect cap" "video-display" (lib.getExe aspectToggleScript)
+      ))
     ];
 
     setup.entries = [
-      (action "Audio" "audio-volume-high"
-        "${lib.getExe focusOrLaunchScript} '^org\\.pulseaudio\\.pavucontrol$' pavucontrol"
+      (withKeys [ "SUPER + CTRL + A" ] (
+        action "Audio" "audio-volume-high"
+          "${lib.getExe focusOrLaunchScript} '^org\\.pulseaudio\\.pavucontrol$' pavucontrol"
+      ))
+      (
+        withKeys [ "XF86Launch5" "SHIFT + XF86AudioMute" ] (
+          action "Switch audio output" "audio-speakers" (lib.getExe audioSwitchScript)
+        )
+        // {
+          locked = true;
+        }
       )
-      (action "Switch audio output" "audio-speakers" (lib.getExe audioSwitchScript))
-      (action "Bluetooth" "bluetooth"
-        "${lib.getExe focusOrLaunchScript} '^\\.blueman-manager-wrapped$' blueman-manager"
-      )
+      (withKeys [ "SUPER + CTRL + B" ] (
+        action "Bluetooth" "bluetooth"
+          "${lib.getExe focusOrLaunchScript} '^\\.blueman-manager-wrapped$' blueman-manager"
+      ))
       (action "Network" "network-wireless" (tui "nmtui"))
       (action "Edit configuration" "accessories-text-editor" (tui "${editor} ."))
     ];
@@ -561,15 +602,45 @@ let
       (action "Clean old generations" "edit-clear-all" (inTerminal "nh clean all"))
     ];
 
+    # Opened directly by SUPER + Escape; Lock stays first so Escape, Enter locks.
+    power.name_pretty = "System";
     power.entries = [
-      (action "Activity monitor" "utilities-system-monitor" (tui "btop"))
-      (action "Lock" "system-lock-screen" "loginctl lock-session")
+      (withKeys [ "SUPER + CTRL + L" "XF86Launch7" ] (
+        action "Lock" "system-lock-screen" "loginctl lock-session"
+      ))
       (action "Log out" "system-log-out" "uwsm stop")
       (action "Suspend" "system-suspend" "systemctl suspend")
       (action "Reboot" "system-reboot" "systemctl reboot")
       (action "Shut down" "system-shutdown" "systemctl poweroff")
+      (withKeys [ "SUPER + SHIFT + T" ] (
+        action "Activity monitor" "utilities-system-monitor" (tui "btop")
+      ))
     ];
   };
+
+  menuEntry =
+    entry:
+    if entry ? submenu then
+      entry
+    else
+      {
+        inherit (entry) text icon;
+        actions.run = entry.run;
+      }
+      // lib.optionalAttrs (entry.keys != [ ]) {
+        subtext = lib.concatMapStringsSep "  or  " keyLabel entry.keys;
+      };
+
+  menuActionBinds = lib.concatMapStrings (
+    entry:
+    lib.concatMapStrings (key: ''
+      hl.bind(${toLua key}, hl.dsp.exec_cmd(${toLua entry.run}), ${
+        toLua (
+          { description = entry.text; } // lib.optionalAttrs (entry.locked or false) { locked = true; }
+        )
+      })
+    '') entry.keys
+  ) (lib.concatMap (menu: lib.filter (entry: entry ? run) menu.entries) (lib.attrValues systemMenus));
 
   mkSystemMenu =
     name: menu:
@@ -584,6 +655,9 @@ let
         hide_from_providerlist = true;
       }
       // menu
+      // {
+        entries = map menuEntry menu.entries;
+      }
     );
 
   # Lists every bind that carries a `description`, so labelling a bind in
@@ -938,12 +1012,21 @@ let
 
     -- Every bind carries a description: the Keybindings menu (SUPER + /) lists them.
 
+    -- Omarchy's modifier layers: SUPER + CTRL opens menus and settings,
+    -- SUPER + SHIFT launches apps, and the Print key family captures.
+
     -- Discovery (Walker; type ; in the launcher to list every provider)
-    hl.bind(mod .. " + space", hl.dsp.exec_cmd("walker"), { description = "Launcher" })
-    hl.bind(mod .. " + ALT + space", hl.dsp.exec_cmd("walker -m menus:nomos"), { description = "System menu" })
+    hl.bind(mod .. " + space", hl.dsp.exec_cmd("walker -m menus:nomos"), { description = "Menu" })
+    hl.bind(mod .. " + ALT + space", hl.dsp.exec_cmd("walker"), { description = "Launcher" })
+    hl.bind(mod .. " + Escape", hl.dsp.exec_cmd("walker -m menus:power"), { description = "System menu" })
+    hl.bind(mod .. " + CTRL + C", hl.dsp.exec_cmd("walker -m menus:capture"), { description = "Capture menu" })
+    hl.bind(mod .. " + CTRL + O", hl.dsp.exec_cmd("walker -m menus:toggle"), { description = "Toggle menu" })
     hl.bind(mod .. " + slash", hl.dsp.exec_cmd("walker -m menus:keybinds"), { description = "Keybinding cheatsheet" })
     hl.bind(mod .. " + CTRL + V", hl.dsp.exec_cmd("walker -m clipboard"), { description = "Clipboard history" })
     hl.bind(mod .. " + CTRL + E", hl.dsp.exec_cmd("walker -m symbols"), { description = "Emoji & symbols" })
+
+    -- Menu actions with shortcuts (generated from systemMenus)
+    ${menuActionBinds}
 
     -- Universal clipboard (Ctrl+Shift in terminals, Ctrl elsewhere)
     hl.bind(mod .. " + C", clipboard_key("C"), { description = "Copy" })
@@ -951,7 +1034,7 @@ let
     hl.bind(mod .. " + X", send_shortcut("CTRL", "X"), { description = "Cut" })
     hl.bind(mod .. " + A", send_shortcut("CTRL", "A"), { description = "Select all" })
 
-    -- Apps, capture & session controls
+    -- Apps
     hl.bind(mod .. " + Return", function()
       local win = hl.get_active_window()
       if win and win.pid and win.pid > 0 and has_tag(win, "terminal") then
@@ -960,31 +1043,18 @@ let
         hl.exec_cmd("${lib.getExe terminalScript}")
       end
     end, { description = "Terminal (inherit CWD)" })
-    hl.bind(mod .. " + B", hl.dsp.exec_cmd("brave"), { description = "Browser" })
-    hl.bind(mod .. " + E", hl.dsp.exec_cmd("walker -m files"), { description = "Files" })
-    hl.bind(mod .. " + Escape", hl.dsp.exec_cmd("loginctl lock-session"), { description = "Lock screen" })
-    hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("${lib.getExe screenshotScript}"), { description = "Screenshot" })
-    hl.bind(mod .. " + SHIFT + A", hl.dsp.exec_cmd("${app "${lib.getExe screenshotScript} --annotate"}"), { description = "Annotate screenshot" })
-    hl.bind(mod .. " + SHIFT + T", hl.dsp.exec_cmd("${lib.getExe screenshotScript} --ocr"), { description = "Extract text (OCR)" })
-    hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("${app (lib.getExe screenrecordScript)}"), { description = "Record screen (start/stop)" })
-    hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("${app "hyprpicker --autocopy"}"), { description = "Colour picker" })
-    hl.bind("Print", hl.dsp.exec_cmd("${lib.getExe screenshotScript}"), { description = "Screenshot" })
-    hl.bind("SHIFT + Print", hl.dsp.exec_cmd("${app "${lib.getExe screenshotScript} --annotate"}"), { description = "Annotate screenshot" })
-    hl.bind("CTRL + Print", hl.dsp.exec_cmd("${lib.getExe screenshotScript} --ocr"), { description = "Extract text (OCR)" })
-    hl.bind("ALT + Print", hl.dsp.exec_cmd("${app (lib.getExe screenrecordScript)}"), { description = "Record screen (start/stop)" })
-    hl.bind(mod .. " + Print", hl.dsp.exec_cmd("${app "hyprpicker --autocopy"}"), { description = "Colour picker" })
-    hl.bind(mod .. " + CTRL + I", hl.dsp.exec_cmd("${lib.getExe idleScript} toggle"), { description = "Toggle stay awake" })
-    hl.bind(mod .. " + CTRL + N", hl.dsp.exec_cmd("${lib.getExe nightlightScript} toggle"), { description = "Toggle night light" })
-    hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"), { description = "Log out" })
+    hl.bind(mod .. " + SHIFT + Return", hl.dsp.exec_cmd("${app "brave"}"), { description = "Browser" })
+    hl.bind(mod .. " + SHIFT + B", hl.dsp.exec_cmd("${app "brave"}"), { description = "Browser" })
+    hl.bind(mod .. " + SHIFT + F", hl.dsp.exec_cmd("walker -m files"), { description = "Files" })
+    hl.bind(mod .. " + SHIFT + N", hl.dsp.exec_cmd("${app "ghostty -e ${editor}"}"), { description = "Editor" })
 
     -- Dedicated extra keys (XKB evdev maps F13-F16 to XF86Tools/Launch5-7)
     hl.bind("XF86Calculator", hl.dsp.exec_cmd("walker -m calc"), { description = "Calculator" })
     hl.bind("XF86Tools", hl.dsp.exec_cmd("walker -m calc"), { description = "Calculator (F13)" })
-    hl.bind("XF86Launch5", hl.dsp.exec_cmd("${lib.getExe audioSwitchScript}"), { locked = true, description = "Switch audio output (F14)" })
     hl.bind("XF86Launch6", hl.dsp.exec_cmd("swayosd-client --input-volume mute-toggle"), { locked = true, description = "Mute microphone (F15)" })
-    hl.bind("XF86Launch7", hl.dsp.exec_cmd("loginctl lock-session"), { description = "Lock screen (F16)" })
 
     -- Window management
+    hl.bind(mod .. " + W", hl.dsp.window.close(), { description = "Close window" })
     hl.bind(mod .. " + Q", hl.dsp.window.close(), { description = "Close window" })
     hl.bind(mod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }), { description = "Toggle fullscreen" })
     hl.bind(mod .. " + ALT + F", hl.dsp.window.fullscreen({ mode = "maximized" }), { description = "Toggle maximize" })
@@ -1003,7 +1073,6 @@ let
       local label = next_layout == "scrolling" and "Scrolling layout" or "Dwindle layout"
       hl.exec_cmd("swayosd-client --custom-message '" .. label .. "' --custom-icon " .. icon)
     end, { description = "Toggle workspace layout (dwindle/scrolling)" })
-    hl.bind(mod .. " + CTRL + BackSpace", hl.dsp.exec_cmd("${lib.getExe aspectToggleScript}"), { description = "Toggle single-window aspect cap" })
 
     -- Focus, swap, and group moves (Vim keys + arrows)
     local dirs = {
@@ -1042,7 +1111,11 @@ let
     hl.bind(mod .. " + bracketright", hl.dsp.group.next(), { description = "Next window in group" })
     hl.bind(mod .. " + bracketleft", hl.dsp.group.prev(), { description = "Previous window in group" })
 
-    -- Keyboard resizing (100 px steps; ALT for 25 px fine steps)
+    -- Keyboard resizing (100 px steps; ALT for 25 px fine steps, CTRL for 300 px)
+    hl.bind(mod .. " + CTRL + minus", hl.dsp.window.resize({ x = -300, y = 0, relative = true }), { repeating = true, description = "Shrink window width (large)" })
+    hl.bind(mod .. " + CTRL + equal", hl.dsp.window.resize({ x = 300, y = 0, relative = true }), { repeating = true, description = "Expand window width (large)" })
+    hl.bind(mod .. " + CTRL + SHIFT + minus", hl.dsp.window.resize({ x = 0, y = -300, relative = true }), { repeating = true, description = "Shrink window height (large)" })
+    hl.bind(mod .. " + CTRL + SHIFT + equal", hl.dsp.window.resize({ x = 0, y = 300, relative = true }), { repeating = true, description = "Expand window height (large)" })
     hl.bind(mod .. " + minus", hl.dsp.window.resize({ x = -100, y = 0, relative = true }), { repeating = true, description = "Shrink window width" })
     hl.bind(mod .. " + equal", hl.dsp.window.resize({ x = 100, y = 0, relative = true }), { repeating = true, description = "Expand window width" })
     hl.bind(mod .. " + SHIFT + minus", hl.dsp.window.resize({ x = 0, y = -100, relative = true }), { repeating = true, description = "Shrink window height" })
@@ -1062,6 +1135,8 @@ let
     hl.bind(mod .. " + Tab", hl.dsp.focus({ workspace = "m+1" }), { description = "Next workspace" })
     hl.bind(mod .. " + SHIFT + Tab", hl.dsp.focus({ workspace = "m-1" }), { description = "Previous workspace" })
     hl.bind(mod .. " + CTRL + Tab", hl.dsp.focus({ workspace = "previous_per_monitor" }), { description = "Former workspace" })
+    hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "m+1" }), { description = "Next workspace (scroll)" })
+    hl.bind(mod .. " + mouse_up", hl.dsp.focus({ workspace = "m-1" }), { description = "Previous workspace (scroll)" })
 
     -- Scratchpad special workspace
     hl.bind(mod .. " + S", hl.dsp.workspace.toggle_special("scratchpad"), { description = "Toggle scratchpad" })
@@ -1081,7 +1156,6 @@ let
     hl.bind(mod .. " + SHIFT + comma", hl.dsp.exec_cmd("makoctl dismiss --all"), { description = "Dismiss all notifications" })
     hl.bind(mod .. " + ALT + comma", hl.dsp.exec_cmd("makoctl restore"), { description = "Restore last notification" })
     hl.bind(mod .. " + CTRL + comma", hl.dsp.exec_cmd("makoctl invoke"), { description = "Invoke notification action" })
-    hl.bind(mod .. " + CTRL + ALT + comma", hl.dsp.exec_cmd("${lib.getExe dndScript}"), { description = "Toggle do not disturb" })
 
     -- Mouse move/resize
     hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true, description = "Drag window" })
@@ -1093,7 +1167,6 @@ let
     hl.bind("ALT + XF86AudioRaiseVolume", hl.dsp.exec_cmd("swayosd-client --output-volume +1 --max-volume 100"), { locked = true, repeating = true, description = "Volume up (fine)" })
     hl.bind("ALT + XF86AudioLowerVolume", hl.dsp.exec_cmd("swayosd-client --output-volume -1"), { locked = true, repeating = true, description = "Volume down (fine)" })
     hl.bind("XF86AudioMute", hl.dsp.exec_cmd("swayosd-client --output-volume mute-toggle"), { locked = true, description = "Mute output" })
-    hl.bind("SHIFT + XF86AudioMute", hl.dsp.exec_cmd("${lib.getExe audioSwitchScript}"), { locked = true, description = "Switch audio output" })
     hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("swayosd-client --input-volume mute-toggle"), { locked = true, description = "Mute microphone" })
     hl.bind("XF86AudioNext", hl.dsp.exec_cmd("swayosd-client --playerctl next"), { locked = true, description = "Next track" })
     hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("swayosd-client --playerctl prev"), { locked = true, description = "Previous track" })
@@ -1457,7 +1530,7 @@ in
             # numbers live in tooltips, and cpu/memory recolour under load.
             "custom/menu" = {
               format = ""; # nf-linux-nixos
-              tooltip-format = "System menu (SUPER + ALT + space)";
+              tooltip-format = "Menu (SUPER + space)";
               on-click = "walker -m menus:nomos";
             };
             "custom/idle" = {
