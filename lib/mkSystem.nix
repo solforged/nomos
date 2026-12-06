@@ -16,6 +16,7 @@ if host.platform == "darwin" then
       inputs.determinate.darwinModules.default
       inputs.nix-homebrew.darwinModules.nix-homebrew
       inputs.home-manager.darwinModules.home-manager
+      inputs.sops-nix.darwinModules.sops
       ../modules/common
       ../modules/darwin
       ../modules/home
@@ -27,6 +28,7 @@ else if host.platform == "nixos" then
     inherit specialArgs;
     modules = [
       inputs.home-manager.nixosModules.home-manager
+      inputs.sops-nix.nixosModules.sops
       ../modules/common
       ../modules/nixos
       ../modules/home

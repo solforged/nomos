@@ -16,11 +16,7 @@ in
   config = lib.mkIf cfg.enable {
     home-manager.users.${host.user} = {
       home = {
-        packages = [
-          pkgs.age
-          pkgs.moor
-          pkgs.sops
-        ];
+        packages = [ pkgs.moor ];
 
         sessionVariables = {
           PAGER = "moor";

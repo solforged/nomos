@@ -3,7 +3,7 @@
 `nomos` uses two YubiKeys (primary + backup) strictly for high-trust boundaries:
 
 - **FIDO2:** Resident `ed25519-sk` SSH keys for Git/Jujutsu commit signing, plus account 2FA / passkeys (GitHub, Tailscale/IdP, etc.).
-- **PIV:** Reserved (clean reset) for `age-plugin-yubikey` when `sops-nix` is added.
+- **PIV:** `age-plugin-yubikey` identities for `sops-nix` fleet secrets administration.
 - **OTP & OpenPGP:** Disabled / unused.
 
 Routine fleet SSH and GitHub pushes stay tap-free via per-device keys (or Tailscale SSH on NixOS).
@@ -109,4 +109,34 @@ To sign temporarily with the backup YubiKey instead of the primary:
 
 ```sh
 git -c user.signingkey=~/.ssh/id_ed25519_sk_signing_backup.pub commit -S
+```
+
+## 7. Provisioning PIV `age` keys for `sops-nix`
+
+With `nomos.secrets.enable = true` (and `yubikeyAdmin = true`), `age`, `sops`, and `age-plugin-yubikey` are installed and `SOPS_AGE_KEY_FILE` points to `~/.config/sops/age/keys.txt` on both macOS and Linux.
+
+Generate one `age` identity on each YubiKey's PIV applet (one key plugged in at a time; touch policy `always` or `cached`, PIN policy `once`):
+
+```sh
+age-plugin-yubikey
+```
+
+Export the non-secret identity stubs for both YubiKeys into `~/.config/sops/age/keys.txt` (plug each key in once and append):
+
+```sh
+mkdir -p ~/.config/sops/age && chmod 700 ~/.config/sops/age
+age-plugin-yubikey --identity >> ~/.config/sops/age/keys.txt
+chmod 600 ~/.config/sops/age/keys.txt
+```
+
+List each YubiKey's `age1yubikey1...` recipient to record in `.sops.yaml`:
+
+```sh
+age-plugin-yubikey --list
+```
+
+Each host managed by `nomos.secrets` uses a dedicated machine key at `/var/lib/sops-nix/key.txt` (`generateKey = true`). To enroll a host in `.sops.yaml`, print its public `age1...` recipient:
+
+```sh
+sudo age-keygen -y /var/lib/sops-nix/key.txt
 ```
