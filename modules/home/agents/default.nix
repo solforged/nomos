@@ -20,6 +20,18 @@ let
     exec ${lib.getExe pkgs.nodejs} ${./hooks/statusline.mjs} "$@"
   '';
   agyHooksJson = jsonFormat.generate "antigravity-hooks.json" cfg.antigravity.hooks;
+
+  # Credentials kept out of Claude's Read tool and sandboxed Bash.
+  secretFiles = [ "~/.config/git/github-readonly-token" ];
+  secretDirs = [
+    "~/.config/gh"
+    "~/.config/git/guard"
+    "~/.config/sops/age"
+  ]
+  ++ lib.optionals (host.platform == "darwin") [
+    "~/Library/Application Support/Proton Pass"
+    "~/Library/Application Support/BraveSoftware"
+  ];
 in
 {
   options.nomos.agents = {
@@ -106,6 +118,13 @@ in
         context = lib.mkIf hasInstructions cfg.instructions;
         inherit (cfg) skills;
         settings = {
+          attribution = {
+            commit = "";
+            pr = "";
+          };
+          autoMemoryEnabled = false;
+          skipDangerousModePermissionPrompt = true;
+          worktree.baseRef = "fresh";
           statusLine = {
             type = "command";
             command = "${statusLineBin} --harness claude";
@@ -113,6 +132,12 @@ in
           };
           permissions = {
             defaultMode = "bypassPermissions";
+            deny = map (p: "Read(${p})") secretFiles ++ map (p: "Read(${p}/**)") secretDirs;
+          };
+          sandbox = {
+            enabled = true;
+            autoAllowBashIfSandboxed = true;
+            filesystem.denyRead = secretFiles ++ secretDirs;
           };
           hooks.Stop = [
             {

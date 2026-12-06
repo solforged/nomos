@@ -122,6 +122,18 @@ in
           MEMORY_WIKI_DEFAULT_ONLY = "1";
           GIT_TERMINAL_PROMPT = "0";
         };
+        # Encrypted areas and local config: agents may write the default
+        # space only. Claude reads a leading "/" as settings-relative, so
+        # spell these from ~/.
+        wikiDirRule = "~/${lib.removePrefix "${config.home.homeDirectory}/" wikiDataDir}";
+        privateDirs = map (name: "${wikiDirRule}/${name}") [
+          ".vaults"
+          "personal"
+          "work"
+        ];
+        localConfig = "${wikiDirRule}/.memory-wiki.local.yml";
+        privatePaths = privateDirs ++ [ localConfig ];
+        privateRules = map (p: "${p}/**") privateDirs ++ [ localConfig ];
       in
       {
         home = {
@@ -138,6 +150,12 @@ in
           mutableSettings = true;
           settings = {
             env.MEMORY_WIKI_DEFAULT_ONLY = "1";
+            permissions.deny = map (p: "Read(${p})") privateRules ++ map (p: "Edit(${p})") privateRules;
+            sandbox.filesystem = {
+              allowWrite = [ wikiDirRule ];
+              denyRead = privatePaths;
+              denyWrite = privatePaths;
+            };
             hooks = {
               SessionStart = [
                 {
