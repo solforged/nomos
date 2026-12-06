@@ -19,6 +19,10 @@ let
   statusLineBin = pkgs.writeShellScript "nomos-agent-statusline" ''
     exec ${lib.getExe pkgs.nodejs} ${./hooks/statusline.mjs} "$@"
   '';
+  valePostEditBin = pkgs.writeShellScript "nomos-vale-post-edit" ''
+    exec ${lib.getExe pkgs.nodejs} ${./hooks/vale-post-edit.mjs} \
+      --vale ${lib.getExe (import ../../../lib/vale.nix { inherit pkgs; }).vale} "$@"
+  '';
   agyHooksJson = jsonFormat.generate "antigravity-hooks.json" cfg.antigravity.hooks;
 
   # Credentials kept out of Claude's Read tool and sandboxed Bash.
@@ -152,17 +156,32 @@ in
             autoAllowBashIfSandboxed = true;
             filesystem.denyRead = secretFiles ++ secretDirs;
           };
-          hooks.Stop = [
-            {
-              hooks = [
-                {
-                  type = "command";
-                  command = "${diffBudgetBin} --harness claude";
-                  timeout = 5;
-                }
-              ];
-            }
-          ];
+          hooks = {
+            Stop = [
+              {
+                hooks = [
+                  {
+                    type = "command";
+                    command = "${diffBudgetBin} --harness claude";
+                    timeout = 5;
+                  }
+                ];
+              }
+            ];
+            # Opt-in per repo: silent unless the edited file's repo has a .vale.ini.
+            PostToolUse = [
+              {
+                matcher = "Write|Edit|MultiEdit";
+                hooks = [
+                  {
+                    type = "command";
+                    command = "${valePostEditBin}";
+                    timeout = 20;
+                  }
+                ];
+              }
+            ];
+          };
         };
       };
     })
