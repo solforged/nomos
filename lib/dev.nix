@@ -3,6 +3,7 @@
   devShell = pkgs.mkShellNoCC {
     packages = [
       pkgs.deadnix
+      pkgs.gitleaks
       pkgs.nixd
       pkgs.nixfmt
       pkgs.nixfmt-tree
@@ -25,6 +26,11 @@
 
     deadnix = pkgs.runCommand "check-deadnix" { } ''
       ${pkgs.deadnix}/bin/deadnix --fail ${self}
+      touch "$out"
+    '';
+
+    secrets = pkgs.runCommand "check-secrets" { } ''
+      ${pkgs.gitleaks}/bin/gitleaks dir --no-banner --redact --verbose --log-level=warn ${self}
       touch "$out"
     '';
 

@@ -10,6 +10,7 @@ let
   sshKeygen = lib.getExe' pkgs.openssh "ssh-keygen";
   sshAgent = lib.getExe' pkgs.openssh "ssh-agent";
   sshAdd = lib.getExe' pkgs.openssh "ssh-add";
+  gitleaks = lib.getExe pkgs.gitleaks;
   gitSignPkg = pkgs.runCommand "git-sign" { } ''
     mkdir -p "$out/bin"
     sed \
@@ -17,6 +18,10 @@ let
       -e "s|@sshAdd@|${sshAdd}|g" \
       ${./git-sign} > "$out/bin/git-sign"
     chmod +x "$out/bin/git-sign"
+  '';
+  prePushHook = pkgs.runCommand "git-pre-push" { } ''
+    sed "s|@gitleaks@|${gitleaks}|g" ${./pre-push} > "$out"
+    chmod +x "$out"
   '';
 in
 {
@@ -68,7 +73,10 @@ in
         hasAllowedSigners = cfg.allowedSigners != [ ];
       in
       {
-        home.packages = [ gitSignPkg ];
+        home.packages = [
+          gitSignPkg
+          pkgs.gitleaks
+        ];
 
         xdg.configFile."git/allowed_signers" = lib.mkIf hasAllowedSigners {
           text = lib.concatMapStringsSep "\n" (key: "${cfg.userEmail} ${key}") cfg.allowedSigners + "\n";
@@ -138,7 +146,7 @@ in
             ];
 
             hooks = lib.mkIf cfg.requireSignedPush {
-              pre-push = ./pre-push;
+              pre-push = prePushHook;
             };
           };
 
