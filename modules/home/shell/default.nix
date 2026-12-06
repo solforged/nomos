@@ -20,7 +20,7 @@ in
     };
 
     home-manager.users.${host.user} =
-      { config, ... }:
+      { config, lib, ... }:
       {
         xdg.enable = true;
 
@@ -37,26 +37,71 @@ in
             enableCompletion = true;
             completionInit = ''
               mkdir -p "${config.xdg.cacheHome}/zsh"
+              zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}' 'r:|[._-]=* r:|=*' 'l:|=* r:|=*'
+              zstyle ':completion:*' use-cache on
+              zstyle ':completion:*' cache-path "${config.xdg.cacheHome}/zsh/zcompcache"
+              zstyle ':completion:*' menu select
+              zstyle ':completion:*' group-name ""
+              zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
               autoload -Uz compinit
-              compinit -d "${config.xdg.cacheHome}/zsh/zcompdump"
+              compinit -i -d "${config.xdg.cacheHome}/zsh/zcompdump"
             '';
 
             history = {
               path = "${config.xdg.stateHome}/zsh/history";
-              size = 50000;
-              save = 50000;
+              size = 120000;
+              save = 100000;
               append = true;
               share = false;
               ignoreAllDups = true;
+              expireDuplicatesFirst = true;
               ignoreSpace = true;
               extended = true;
             };
 
-            autosuggestion.enable = true;
-            syntaxHighlighting.enable = true;
-            initContent = ''
-              source ${./prompt.zsh}
-            '';
+            initContent = lib.mkMerge [
+              (lib.mkOrder 550 ''
+                setopt AUTO_CD AUTO_PUSHD PUSHD_IGNORE_DUPS PUSHD_SILENT
+                setopt INTERACTIVE_COMMENTS HIST_REDUCE_BLANKS HIST_VERIFY
+
+                # Emacs keys even when EDITOR names vi; ^W and Alt-Backspace stop at / and =.
+                bindkey -e
+                WORDCHARS=''${WORDCHARS//[\/=]/}
+
+                # Up and Down search history for lines starting with what is typed.
+                autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+                zle -N up-line-or-beginning-search
+                zle -N down-line-or-beginning-search
+                bindkey '^[[A' up-line-or-beginning-search '^[OA' up-line-or-beginning-search
+                bindkey '^[[B' down-line-or-beginning-search '^[OB' down-line-or-beginning-search
+
+                # Alt-E / ^X^E edits the command line in $EDITOR; Alt-H opens run-help.
+                autoload -Uz edit-command-line
+                zle -N edit-command-line
+                bindkey '^X^E' edit-command-line '^[e' edit-command-line
+                alias run-help >/dev/null && unalias run-help
+                autoload -Uz run-help
+
+                source ${./abbr.zsh}
+                abbr g=git gg=lazygit gs='git status -sb' gd='git diff' gl='git log --oneline --graph'
+                abbr gb='git branch' gw='git switch' ga='git add' gf='git fetch'
+                abbr mk='mkdir -p' sz='du -sh'
+                abbr e='ms'
+                abbr cdn='cd ~/src/nomos'
+                abbr --set-cursor gm='git commit -m "%"'
+              '')
+
+              ''
+                source ${./prompt.zsh}
+              ''
+
+              # Load custom Fish-style suggestions and syntax highlighting last so
+              # accept widgets wrap everything registered above (fzf, atuin, abbr).
+              (lib.mkAfter ''
+                source ${./autosuggest.zsh}
+                source ${./highlighting.zsh}
+              '')
+            ];
           };
 
           direnv = {

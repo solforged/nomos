@@ -34,7 +34,9 @@
         ${pkgs.shellcheck}/bin/shellcheck -s sh "$script"
         ${pkgs.shfmt}/bin/shfmt -i 4 -ci -d "$script"
       done
-      ${pkgs.zsh}/bin/zsh -n ${self}/modules/home/shell/prompt.zsh
+      for zsh_file in ${self}/modules/home/shell/*.zsh; do
+        ${pkgs.zsh}/bin/zsh -n "$zsh_file"
+      done
       touch "$out"
     '';
   };
