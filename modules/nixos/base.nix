@@ -42,7 +42,7 @@ in
         ];
       };
       gc = {
-        automatic = lib.mkDefault true;
+        automatic = lib.mkDefault (!config.nomos.nh.enable);
         dates = lib.mkDefault "weekly";
         options = lib.mkDefault "--delete-older-than 14d";
       };

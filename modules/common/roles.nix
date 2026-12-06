@@ -52,6 +52,7 @@ in
       nomos = {
         cli.enable = lib.mkDefault true;
         git.enable = lib.mkDefault true;
+        nh.enable = lib.mkDefault true;
         secrets.enable = lib.mkDefault true;
         shell.enable = lib.mkDefault true;
         ssh.enable = lib.mkDefault true;

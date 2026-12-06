@@ -33,6 +33,12 @@ in
       programs = {
         bat.enable = true;
 
+        btop = {
+          enable = true;
+          package =
+            if host.platform == "nixos" && config.nomos.nixos.nvidia.enable then pkgs.btop-cuda else pkgs.btop;
+        };
+
         eza = {
           enable = true;
           enableZshIntegration = true;
