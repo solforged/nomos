@@ -17,6 +17,11 @@
     determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/3";
 
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
+
+    mitos = {
+      url = "github:mitos-editor/mitos";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
