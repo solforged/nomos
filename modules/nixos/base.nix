@@ -86,7 +86,9 @@ in
       nftables.enable = lib.mkDefault true;
       firewall = {
         enable = true;
-        trustedInterfaces = lib.optional (config.nomos.tailscale.mode == "daemon") "tailscale0";
+        # Only SSH, not every port, so a compromised tailnet device can't
+        # reach dev servers or game ports listening on all interfaces.
+        interfaces.tailscale0.allowedTCPPorts = lib.mkIf (config.nomos.tailscale.mode == "daemon") [ 22 ];
       };
     };
 
@@ -95,8 +97,8 @@ in
 
     services.openssh = {
       enable = true;
-      # tailscale0 is a trusted interface in daemon mode, so sshd stays
-      # reachable over the tailnet; keep port 22 open elsewhere only when
+      # In daemon mode the firewall opens port 22 on tailscale0, so sshd
+      # stays reachable over the tailnet; keep it open elsewhere only when
       # there is no tailnet path in.
       openFirewall = lib.mkDefault (config.nomos.tailscale.mode != "daemon");
       settings = {
