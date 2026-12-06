@@ -66,6 +66,10 @@ in
 
     services.openssh = {
       enable = true;
+      # tailscale0 is a trusted interface in daemon mode, so sshd stays
+      # reachable over the tailnet; keep port 22 open elsewhere only when
+      # there is no tailnet path in.
+      openFirewall = lib.mkDefault (config.nomos.tailscale.mode != "daemon");
       settings = {
         PasswordAuthentication = false;
         KbdInteractiveAuthentication = false;
