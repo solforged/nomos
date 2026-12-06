@@ -3,7 +3,16 @@
     darwin = {
       homebrew = {
         enable = true;
-        casks = [ "tailscale-app" ];
+        cleanup = "uninstall";
+        casks = [
+          "brave-browser"
+          "calibre"
+          "obsidian"
+          "signal"
+          "steam"
+          "tailscale-app"
+          "tinycast"
+        ];
       };
       sudo.enable = true;
       workstation.enable = true;
