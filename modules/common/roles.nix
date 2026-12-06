@@ -87,6 +87,7 @@ in
           githubIdentityFile = lib.mkDefault "~/.ssh/id_ed25519_github";
         };
         tailscale.mode = lib.mkDefault (if isDarwin then "app" else "daemon");
+        terminalBrowser.enable = lib.mkDefault isDarwin;
       }
       // lib.optionalAttrs isDarwin {
         darwin = {

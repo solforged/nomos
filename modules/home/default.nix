@@ -11,5 +11,6 @@
     ./passwords
     ./shell
     ./ssh
+    ./terminal-browser
   ];
 }

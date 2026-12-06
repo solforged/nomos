@@ -51,5 +51,10 @@
       done
       touch "$out"
     '';
+
+    herdr-bridge = pkgs.runCommand "check-herdr-bridge" { } ''
+      ${pkgs.nodejs}/bin/node --test ${self}/modules/home/terminal-browser/herdr-bridge.test.mjs
+      touch "$out"
+    '';
   };
 }
