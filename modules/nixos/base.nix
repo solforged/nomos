@@ -23,6 +23,9 @@ in
       systemd-boot = {
         enable = lib.mkDefault true;
         configurationLimit = lib.mkDefault 10;
+        # The editor allows init=/bin/sh at the console, a root shell
+        # with no password.
+        editor = false;
       };
       efi.canTouchEfiVariables = lib.mkDefault true;
     };
