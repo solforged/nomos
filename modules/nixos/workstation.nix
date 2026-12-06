@@ -198,7 +198,7 @@ let
 
     power.entries = [
       (action "Activity monitor" "utilities-system-monitor" (tui "btop"))
-      (action "Lock" "system-lock-screen" (app "hyprlock"))
+      (action "Lock" "system-lock-screen" "loginctl lock-session")
       (action "Log out" "system-log-out" "uwsm stop")
       (action "Suspend" "system-suspend" "systemctl suspend")
       (action "Reboot" "system-reboot" "systemctl reboot")
@@ -394,7 +394,7 @@ let
     -- Apps & session controls
     hl.bind(mod .. " + Return", hl.dsp.exec_cmd("ghostty"), { description = "Terminal" })
     hl.bind(mod .. " + B", hl.dsp.exec_cmd("brave"), { description = "Browser" })
-    hl.bind(mod .. " + Escape", hl.dsp.exec_cmd("hyprlock"), { description = "Lock screen" })
+    hl.bind(mod .. " + Escape", hl.dsp.exec_cmd("loginctl lock-session"), { description = "Lock screen" })
     hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("${screenshotScript}"), { description = "Screenshot region" })
     hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("${app (lib.getExe screenrecordScript)}"), { description = "Record region (start/stop)" })
     hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"), { description = "Log out" })
@@ -902,6 +902,29 @@ in
             ];
           }
           // lib.optionalAttrs themeCfg.enable { theme = "nomos"; };
+        };
+        # Every lock path (idle, sleep, SUPER+Escape, the menu) goes through
+        # `loginctl lock-session`, so hypridle alone starts hyprlock.
+        hypridle = {
+          enable = true;
+          settings = {
+            general = {
+              lock_cmd = "pidof hyprlock || ${app "hyprlock"}";
+              before_sleep_cmd = "loginctl lock-session";
+              after_sleep_cmd = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'";
+            };
+            listener = [
+              {
+                timeout = 300;
+                on-timeout = "loginctl lock-session";
+              }
+              {
+                timeout = 600;
+                on-timeout = "hyprctl dispatch 'hl.dsp.dpms({ action = \"off\" })'";
+                on-resume = "hyprctl dispatch 'hl.dsp.dpms({ action = \"on\" })'";
+              }
+            ];
+          };
         };
         # Idles at identity; nomos-nightlight toggles the temperature over IPC.
         hyprsunset = {
