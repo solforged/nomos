@@ -514,9 +514,27 @@ let
       padding: 0 10px;
     }
 
+    #pulseaudio,
+    #network,
+    #cpu,
+    #memory,
+    #custom-menu {
+      font-size: ${toString (mono.size + 3)}px;
+    }
+
     #pulseaudio.muted,
     #network.disconnected {
       color: ${dark.dim};
+    }
+
+    #cpu.warning,
+    #memory.warning {
+      color: ${ansi dark 3};
+    }
+
+    #cpu.critical,
+    #memory.critical {
+      color: ${ansi dark 1};
     }
   '';
 in
@@ -705,25 +723,65 @@ in
               "tray"
             ];
 
+            # Icons only (Symbols Nerd Font glyphs, nf-* names in comments);
+            # numbers live in tooltips, and cpu/memory recolour under load.
             "custom/menu" = {
-              format = "nomos";
+              format = ""; # nf-linux-nixos
               tooltip-format = "System menu (SUPER + ALT + space)";
               on-click = "walker -m menus:nomos";
             };
-            clock.format = "{:%a %b %d  %H:%M}";
+            clock = {
+              format = "{:%a %b %d  %H:%M}";
+              tooltip-format = "<tt>{calendar}</tt>";
+            };
             pulseaudio = {
-              format = "vol {volume}%";
-              format-muted = "muted";
+              format = "{icon}";
+              format-muted = "󰝟"; # nf-md-volume_mute
+              # nf-md-volume_low, volume_medium, volume_high
+              format-icons.default = [
+                "󰕿"
+                "󰖀"
+                "󰕾"
+              ];
+              tooltip-format = "Volume {volume}% · {desc}";
               on-click = "pavucontrol";
+              on-click-right = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
             };
             network = {
-              format-wifi = "wifi {essid}";
-              format-ethernet = "eth {ifname}";
-              format-disconnected = "offline";
-              tooltip-format = "{ifname}: {ipaddr}/{cidr}";
+              format-wifi = "{icon}";
+              # nf-md-wifi_strength_outline, wifi_strength_1 .. wifi_strength_4
+              format-icons = [
+                "󰤯"
+                "󰤟"
+                "󰤢"
+                "󰤥"
+                "󰤨"
+              ];
+              format-ethernet = "󰈀"; # nf-md-ethernet
+              format-disconnected = "󰤮"; # nf-md-wifi_strength_off_outline
+              tooltip-format-wifi = "{essid} ({signalStrength}%)\n{ipaddr}/{cidr}";
+              tooltip-format-ethernet = "{ifname}: {ipaddr}/{cidr}";
+              tooltip-format-disconnected = "Offline";
+              on-click = tui "nmtui";
             };
-            cpu.format = "cpu {usage}%";
-            memory.format = "mem {percentage}%";
+            cpu = {
+              format = "󰻠"; # nf-md-cpu_64_bit
+              tooltip-format = "CPU {usage}%";
+              states = {
+                warning = 70;
+                critical = 90;
+              };
+              on-click = tui "btop";
+            };
+            memory = {
+              format = "󰍛"; # nf-md-memory
+              tooltip-format = "Memory {used:0.1f} / {total:0.1f} GiB ({percentage}%)";
+              states = {
+                warning = 70;
+                critical = 90;
+              };
+              on-click = tui "btop";
+            };
             tray.spacing = 8;
           };
           style = waybarCss;
@@ -782,10 +840,12 @@ in
               );
           in
           {
-            # Both read their config only at startup; referencing the files in
-            # the unit makes a rebuild that changes them restart the unit.
+            # These read their config only at startup (and HM's systemd-managed
+            # Waybar has no reload hook); referencing the files in the unit
+            # makes a rebuild that changes them restart the unit.
             elephant.Unit.X-Restart-Triggers = triggersFor "elephant/";
             walker.Unit.X-Restart-Triggers = triggersFor "walker/";
+            waybar.Unit.X-Restart-Triggers = triggersFor "waybar/";
 
             # Applies the schedule at login and whenever the timer fires.
             # hyprctl exits non-zero until hyprsunset's socket is up, so retry.
