@@ -4,51 +4,37 @@ Clean-slate Nix fleet configuration for macOS (`nix-darwin`) and NixOS hosts.
 
 `nomos` is built in idempotent, rollbackable stages—every commit is a working snapshot starting from a bare Mac with no preinstalled developer tools.
 
-## Stage 0: Bootstrap Nix
+## Usage
 
-Check current state without modifying the machine:
+Verify Nix, host registration, and the flake without making changes:
 
 ```sh
 ./bootstrap --check
 ```
 
-Install Determinate Nix (safe to re-run; exits cleanly if already installed):
+Install Nix (if absent on macOS) and activate this host's configuration (safe to re-run):
 
 ```sh
 ./bootstrap
 ```
 
-Open a new shell after installation so `nix` is on `PATH` (or source `/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh`).
-
-**Rollback Stage 0 (macOS):** `sudo /nix/nix-installer uninstall`
-
-## Stage 1: Evaluate and Activate a Host
-
-Verify the flake without modifying the machine:
+Target a specific host from `hosts/default.nix` instead of auto-detecting from hostname:
 
 ```sh
-nix flake check
-nix build .#darwinConfigurations.hyperion.system --no-link
+./bootstrap --host hyperion
 ```
 
-First-time activation on macOS (before `darwin-rebuild` is on `PATH`):
+*(On an existing Mac's first `nix-darwin` activation, `nix-darwin` safely aborts if unmanaged files such as `/etc/bashrc`, `/etc/zshrc`, `/etc/zshenv`, `/etc/nix/nix.custom.conf`, or `/etc/pam.d/sudo_local` exist; review and rename each to `*.before-nix-darwin`, then re-run `./bootstrap`.)*
 
-```sh
-sudo nix run nix-darwin/master#darwin-rebuild -- switch --flake .#hyperion
-```
+### Rollback
 
-*(On an existing Mac, `nix-darwin` safely aborts if unmanaged files like `/etc/bashrc`, `/etc/zshrc`, `/etc/zshenv`, `/etc/nix/nix.custom.conf`, or `/etc/pam.d/sudo_local` exist; review and rename each to `*.before-nix-darwin`, then re-run.)*
-
-Subsequent rebuilds:
-
-```sh
-sudo darwin-rebuild switch --flake .#hyperion
-```
-
-**Rollback Stage 1 (macOS):** `sudo darwin-rebuild switch --rollback`
+- **macOS generation:** `sudo darwin-rebuild switch --rollback`
+- **NixOS generation:** `sudo nixos-rebuild switch --rollback`
+- **Determinate Nix (macOS):** `sudo /nix/nix-installer uninstall`
 
 ## Layout
 
+- `bootstrap` — idempotent POSIX entry point (Stage 0 Nix install + host activation).
 - `flake.nix` — thin entry point declaring inputs and wiring host outputs.
 - `lib/mkSystem.nix` — single builder for both `darwinConfigurations` and `nixosConfigurations`.
 - `hosts/default.nix` — fleet inventory (`platform`, `system`, `user`, state versions).

@@ -1,11 +1,16 @@
 #!/bin/sh
-# Stage 0 bootstrap for nomos: idempotently ensure Nix is installed.
+# Idempotent bootstrap for nomos:
+#   Stage 0: ensure Nix is installed (Determinate Nix on macOS, native on NixOS).
+#   Stage 1: evaluate and activate this host's flake configuration.
 # Assumes only stock macOS (/bin/sh, curl) or an existing NixOS host.
 set -eu
+
+REPO_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
 
 INSTALLER_URL="https://install.determinate.systems/nix"
 NIX_DEFAULT_BIN="/nix/var/nix/profiles/default/bin/nix"
 NIX_DAEMON_PROFILE="/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh"
+DARWIN_REBUILD_DEFAULT="/run/current-system/sw/bin/darwin-rebuild"
 DETERMINATE_RECEIPT="/nix/receipt.json"
 DETERMINATE_INSTALLER="/nix/nix-installer"
 DETERMINATE_DAEMON="/usr/local/bin/determinate-nixd"
@@ -14,16 +19,19 @@ tmp_dir=""
 
 usage() {
     cat <<'EOF'
-Usage: ./bootstrap [--check] [-h|--help]
+Usage: ./bootstrap [--check] [--host <name>] [-h|--help]
 
-Idempotently ensures Nix is installed so nomos can bootstrap this host.
+Idempotently ensures Nix is installed and activates this host's nomos flake.
 
 Options:
-  --check     Report current Nix installation state without making changes.
-  -h, --help  Show this help message.
+  --check        Verify Nix state, host entry, and flake without making changes.
+  --host <name>  Target a specific host from hosts/default.nix instead of auto-detecting.
+  -h, --help     Show this help message.
 
-Rollback on macOS (Determinate Nix):
-  sudo /nix/nix-installer uninstall
+Rollback:
+  macOS generation:   sudo darwin-rebuild switch --rollback
+  NixOS generation:   sudo nixos-rebuild switch --rollback
+  Determinate Nix:    sudo /nix/nix-installer uninstall
 EOF
 }
 
@@ -38,11 +46,29 @@ cleanup() {
     fi
 }
 
+run_as_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    else
+        sudo "$@"
+    fi
+}
+
 find_nix_bin() {
     if command -v nix >/dev/null 2>&1; then
         command -v nix
     elif [ -x "$NIX_DEFAULT_BIN" ]; then
         printf '%s\n' "$NIX_DEFAULT_BIN"
+    else
+        return 1
+    fi
+}
+
+find_darwin_rebuild() {
+    if command -v darwin-rebuild >/dev/null 2>&1; then
+        command -v darwin-rebuild
+    elif [ -x "$DARWIN_REBUILD_DEFAULT" ]; then
+        printf '%s\n' "$DARWIN_REBUILD_DEFAULT"
     else
         return 1
     fi
@@ -75,6 +101,24 @@ print_path_hint_if_needed() {
     fi
 }
 
+validate_host_name() {
+    case "$1" in
+        '' | *[!A-Za-z0-9._-]*)
+            die "invalid host name: '$1'"
+            ;;
+    esac
+}
+
+detect_host() {
+    os="$1"
+    if [ "$os" = "Darwin" ] && command -v scutil >/dev/null 2>&1; then
+        scutil --get LocalHostName
+    else
+        node="$(uname -n)"
+        printf '%s\n' "${node%%.*}"
+    fi
+}
+
 install_determinate_nix() {
     command -v curl >/dev/null 2>&1 || die "curl is required to download the Determinate Nix installer"
 
@@ -102,15 +146,14 @@ install_determinate_nix() {
     print_path_hint_if_needed
 }
 
-handle_darwin() {
+ensure_darwin_nix() {
     mode="$1"
     state="$(darwin_nix_state)"
 
     case "$state" in
         ready)
             nix_bin="$(find_nix_bin)"
-            printf 'ok: Determinate Nix already installed (%s)\n' "$("$nix_bin" --version)"
-            print_path_hint_if_needed
+            printf 'ok: Determinate Nix installed (%s)\n' "$("$nix_bin" --version)"
             ;;
         absent)
             if [ "$mode" = "check" ]; then
@@ -132,22 +175,80 @@ handle_darwin() {
     esac
 }
 
-handle_linux() {
-    if [ -f /etc/NIXOS ]; then
-        nix_bin="$(find_nix_bin)" || die "NixOS detected, but nix binary was not found on PATH"
-        printf 'ok: NixOS manages Nix directly (%s)\n' "$("$nix_bin" --version)"
-    else
-        die "unsupported Linux distribution; nomos manages macOS (nix-darwin) and NixOS hosts"
+ensure_nixos_nix() {
+    [ -f /etc/NIXOS ] || die "unsupported Linux distribution; nomos manages macOS (nix-darwin) and NixOS hosts"
+    nix_bin="$(find_nix_bin)" || die "NixOS detected, but nix binary was not found on PATH"
+    printf 'ok: NixOS manages Nix directly (%s)\n' "$("$nix_bin" --version)"
+}
+
+verify_host_in_flake() {
+    nix_bin="$1"
+    config_attr="$2"
+    host="$3"
+
+    if ! "$nix_bin" eval --json "${REPO_DIR}#${config_attr}.${host}.config.system.stateVersion" >/dev/null 2>&1; then
+        die "host '${host}' is not defined under ${config_attr} in ${REPO_DIR}/hosts/default.nix"
     fi
+}
+
+check_flake() {
+    nix_bin="$1"
+    config_attr="$2"
+    host="$3"
+
+    verify_host_in_flake "$nix_bin" "$config_attr" "$host"
+    printf 'ok: host %s found in %s\n' "$host" "$config_attr"
+
+    "$nix_bin" flake check "$REPO_DIR"
+    printf 'ok: flake check passed for %s\n' "$REPO_DIR"
+}
+
+activate_darwin() {
+    nix_bin="$1"
+    host="$2"
+
+    verify_host_in_flake "$nix_bin" "darwinConfigurations" "$host"
+
+    if darwin_rebuild="$(find_darwin_rebuild)"; then
+        printf 'Switching nix-darwin configuration for %s...\n' "$host"
+        run_as_root "$darwin_rebuild" switch --flake "${REPO_DIR}#${host}"
+    else
+        printf 'Bootstrapping nix-darwin for %s (first activation)...\n' "$host"
+        run_as_root "$nix_bin" run nix-darwin/master#darwin-rebuild -- switch --flake "${REPO_DIR}#${host}"
+    fi
+}
+
+activate_nixos() {
+    nix_bin="$1"
+    host="$2"
+
+    verify_host_in_flake "$nix_bin" "nixosConfigurations" "$host"
+    command -v nixos-rebuild >/dev/null 2>&1 || die "nixos-rebuild was not found on PATH"
+
+    printf 'Switching NixOS configuration for %s...\n' "$host"
+    run_as_root nixos-rebuild switch --flake "${REPO_DIR}#${host}"
 }
 
 main() {
     mode="apply"
+    host=""
 
     while [ "$#" -gt 0 ]; do
         case "$1" in
             --check)
                 mode="check"
+                ;;
+            --host)
+                shift
+                [ "$#" -gt 0 ] || {
+                    printf 'error: --host requires a value\n\n' >&2
+                    usage >&2
+                    exit 2
+                }
+                host="$1"
+                ;;
+            --host=*)
+                host="${1#--host=}"
                 ;;
             -h | --help)
                 usage
@@ -165,15 +266,43 @@ main() {
     os="$(uname -s)"
     case "$os" in
         Darwin)
-            handle_darwin "$mode"
+            ensure_darwin_nix "$mode"
+            config_attr="darwinConfigurations"
             ;;
         Linux)
-            handle_linux
+            ensure_nixos_nix
+            config_attr="nixosConfigurations"
             ;;
         *)
             die "unsupported OS: $os (nomos supports macOS and NixOS)"
             ;;
     esac
+
+    [ -f "$REPO_DIR/flake.nix" ] || exit 0
+
+    if [ -z "$host" ]; then
+        host="$(detect_host "$os")"
+    fi
+    validate_host_name "$host"
+
+    nix_bin="$(find_nix_bin)"
+
+    if [ "$mode" = "check" ]; then
+        check_flake "$nix_bin" "$config_attr" "$host"
+        print_path_hint_if_needed
+        exit 0
+    fi
+
+    case "$os" in
+        Darwin)
+            activate_darwin "$nix_bin" "$host"
+            ;;
+        Linux)
+            activate_nixos "$nix_bin" "$host"
+            ;;
+    esac
+
+    print_path_hint_if_needed
 }
 
 main "$@"
