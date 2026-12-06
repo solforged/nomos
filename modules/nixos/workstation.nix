@@ -69,6 +69,25 @@ let
     '';
   };
 
+  nightTemperature = 4000;
+
+  # hyprsunset starts at identity each session. Its IPC keeps reporting the
+  # last temperature after `identity`, so the on/off state lives in a runtime
+  # marker, which is cleared at logout just as hyprsunset resets.
+  nightlightScript = pkgs.writeShellApplication {
+    name = "nomos-nightlight";
+    text = ''
+      state="$XDG_RUNTIME_DIR/nomos-nightlight"
+      if [ -e "$state" ]; then
+        hyprctl hyprsunset identity >/dev/null
+        rm -f "$state"
+      else
+        hyprctl hyprsunset temperature ${toString nightTemperature} >/dev/null
+        touch "$state"
+      fi
+    '';
+  };
+
   # Walker is the launcher UI; Elephant (a user service) supplies its
   # providers: apps, calc, clipboard, symbols, files, and the menus below.
   # Menu actions run as children of elephant.service, so anything long-lived
@@ -127,6 +146,7 @@ let
         "systemctl --user kill --signal=SIGUSR1 waybar.service"
       )
       (action "Do not disturb" "notification-disabled" "makoctl mode -t do-not-disturb")
+      (action "Night light" "redshift" (lib.getExe nightlightScript))
     ];
 
     setup.entries = [
@@ -753,6 +773,11 @@ in
             ];
           }
           // lib.optionalAttrs themeCfg.enable { theme = "nomos"; };
+        };
+        # Idles at identity; nomos-nightlight toggles the temperature over IPC.
+        hyprsunset = {
+          enable = true;
+          extraArgs = [ "--identity" ];
         };
         mako = {
           enable = true;
