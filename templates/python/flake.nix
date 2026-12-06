@@ -20,6 +20,7 @@
           packages = [
             pkgs.python3
             pkgs.ruff
+            pkgs.ty
             pkgs.uv
           ];
 

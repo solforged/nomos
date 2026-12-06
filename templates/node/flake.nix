@@ -20,6 +20,7 @@
           packages = [
             pkgs.nodejs
             pkgs.pnpm
+            pkgs.typescript
           ];
         };
       });
