@@ -6,7 +6,7 @@ A playbook for turning on UEFI Secure Boot with [Lanzaboote](https://nix-communi
 
 Secure Boot only proves that the bootloader and kernel are yours. On its own it does not protect an **unencrypted disk**: anyone with the drive can still read it from another machine. Do the steps in this order:
 
-1. **Encrypt the disk (LUKS).** amarna's `disko.nix` is plain btrfs today, so this means reinstalling with a LUKS-wrapped btrfs. It is a separate job from this playbook.
+1. **Encrypt the disk (LUKS).** amarna's `disko.nix` is plain btrfs today, so this means reinstalling with a LUKS-wrapped btrfs: see [luks-reinstall.md](luks-reinstall.md).
 2. **Secure Boot** (this playbook).
 3. **Automatic unlock** bound to the Secure Boot state through the TPM, and/or a YubiKey (FIDO2).
 
@@ -87,19 +87,24 @@ NVIDIA's kernel modules still load: nixpkgs kernels don't turn on kernel lockdow
 
 ## 7. Automatic unlock (after LUKS exists)
 
-This part is standard systemd tooling, not covered by Lanzaboote's docs. NixOS's initrd is systemd-based (the scripted initrd was removed in 27.05), so `systemd-cryptenroll` tokens work without extra config. Enroll one or both of the following, replacing `/dev/nvme0n1p2` with the LUKS partition:
+This part is standard systemd tooling, not covered by Lanzaboote's docs. The encrypted layout comes from [luks-reinstall.md](luks-reinstall.md). NixOS's initrd is systemd-based, so enrolled tokens are tried automatically with no extra config. Enroll all three, in this order:
 
 ```sh
-# TPM2, released only when Secure Boot state matches (PCR 7)
-sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/nvme0n1p2
-# YubiKey (FIDO2): touch to unlock, works even if the TPM binding breaks
-sudo systemd-cryptenroll --fido2-device=auto /dev/nvme0n1p2
-# Printable recovery key; store it offline
-sudo systemd-cryptenroll --recovery-key /dev/nvme0n1p2
+dev=/dev/disk/by-partlabel/disk-main-root
+# TPM2: unlocks unattended, but only while the Secure Boot state (PCR 7)
+# matches and nothing has been unlocked yet this boot (PCR 15 still zero).
+sudo systemd-cryptenroll --tpm2-device=auto \
+  --tpm2-pcrs=7+15:sha256=0000000000000000000000000000000000000000000000000000000000000000 "$dev"
+# Each YubiKey (FIDO2), one at a time: touch to unlock when the TPM binding breaks.
+sudo systemd-cryptenroll --fido2-device=auto "$dev"
+# Printable recovery key; store it offline.
+sudo systemd-cryptenroll --recovery-key "$dev"
 ```
 
-- **PCR 7** covers the Secure Boot policy and keys, so changing them (or disabling Secure Boot) stops TPM unlock, and you fall back to the YubiKey, passphrase or recovery key.
+- **PCR 7** covers the Secure Boot policy and keys, so changing them (or disabling Secure Boot) stops TPM unlock, and you fall back to a YubiKey, the passphrase or the recovery key. Re-enroll afterwards with `--wipe-slot=tpm2` added to the first command.
+- **PCR 15** blocks a known attack on TPM-only unlock: swap the encrypted partition for one the attacker controls, let your initrd boot into it, then ask the TPM for the real key again, since PCR 7 still matches. amarna's crypttab sets `tpm2-measure-pcr=yes`, so the first unlock of any volume extends PCR 15, and a TPM policy that requires PCR 15 to be zero won't release the key a second time. Give the zero value literally, as above: on the running system PCR 15 is no longer zero.
 - Binding firmware PCRs (0, 2) as well is stricter, but breaks on every BIOS or option ROM update.
+- The 9950X's TPM is firmware inside the CPU, so the attacks that sniff a discrete TPM's bus don't apply.
 - Keep the original passphrase slot. TPMs can be brittle, and Lanzaboote's README recommends a backup passphrase or recovery key.
 
 ## Recovery
