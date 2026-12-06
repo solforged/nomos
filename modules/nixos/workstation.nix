@@ -45,49 +45,98 @@ let
   # goes through `uwsm app --` to get its own unit.
   tomlFormat = pkgs.formats.toml { };
 
-  systemMenu = tomlFormat.generate "nomos-menu.toml" {
-    name = "nomos";
-    name_pretty = "System";
-    icon = "preferences-system";
-    fixed_order = true;
-    entries = [
-      {
-        text = "Keybindings";
-        icon = "input-keyboard";
-        submenu = "keybinds";
-      }
-      {
-        text = "Screenshot region";
-        icon = "camera-photo";
-        actions.run = "${screenshotScript}";
-      }
-      {
-        text = "Lock";
-        icon = "system-lock-screen";
-        actions.run = "uwsm app -- hyprlock";
-      }
-      {
-        text = "Log out";
-        icon = "system-log-out";
-        actions.run = "uwsm stop";
-      }
-      {
-        text = "Suspend";
-        icon = "system-suspend";
-        actions.run = "systemctl suspend";
-      }
-      {
-        text = "Reboot";
-        icon = "system-reboot";
-        actions.run = "systemctl reboot";
-      }
-      {
-        text = "Shut down";
-        icon = "system-shutdown";
-        actions.run = "systemctl poweroff";
-      }
+  flakeDir = config.programs.nh.flake;
+  hmCfg = config.home-manager.users.${host.user};
+  editor = hmCfg.home.sessionVariables.EDITOR or "nano";
+
+  app = cmd: "uwsm app -- ${cmd}";
+  # Keeps the window open afterwards so output (and sudo prompts) stay readable.
+  inTerminal = cmd: app "ghostty --working-directory=${flakeDir} --wait-after-command -e ${cmd}";
+  action = text: icon: cmd: {
+    inherit text icon;
+    actions.run = cmd;
+  };
+  submenu = text: icon: menu: {
+    inherit text icon;
+    submenu = menu;
+  };
+
+  # Omarchy-style nested system menu on SUPER + ALT + space: one Elephant
+  # menu per level, linked by `submenu`; Escape returns to `parent`.
+  systemMenus = {
+    nomos = {
+      name_pretty = "Menu";
+      icon = "start-here";
+      entries = [
+        (submenu "Learn" "help-browser" "learn")
+        (submenu "Capture" "applets-screenshooter" "capture")
+        (submenu "Toggle" "preferences-desktop" "toggle")
+        (submenu "Setup" "preferences-system" "setup")
+        (submenu "Update" "system-software-update" "update")
+        (submenu "System" "system-shutdown" "power")
+      ];
+    };
+
+    learn.entries = [
+      (submenu "Keybindings" "input-keyboard" "keybinds")
+      (action "Hyprland wiki" "help-browser" (app "xdg-open https://wiki.hypr.land"))
+      (action "NixOS options" "nix-snowflake" (app "xdg-open https://search.nixos.org/options"))
+      (action "Home Manager options" "nix-snowflake" (
+        app "xdg-open https://home-manager-options.extranix.com"
+      ))
+    ];
+
+    capture.entries = [
+      (action "Screenshot region" "applets-screenshooter" (app "${screenshotScript}"))
+      (action "Colour picker" "color-picker" (app "hyprpicker --autocopy"))
+    ];
+
+    toggle.entries = [
+      (action "Top bar" "preferences-desktop-display"
+        "systemctl --user kill --signal=SIGUSR1 waybar.service"
+      )
+      (action "Do not disturb" "notification-disabled" "makoctl mode -t do-not-disturb")
+    ];
+
+    setup.entries = [
+      (action "Audio" "audio-volume-high" (app "pavucontrol"))
+      (action "Bluetooth" "bluetooth" (app "blueman-manager"))
+      (action "Network" "network-wireless" (inTerminal "nmtui"))
+      (action "Edit configuration" "accessories-text-editor" (inTerminal "${editor} ."))
+    ];
+
+    update.entries = [
+      (action "Rebuild system" "system-software-update" (inTerminal "nh os switch ${flakeDir}"))
+      (action "Update inputs & rebuild" "software-update-available" (
+        inTerminal "nh os switch --update ${flakeDir}"
+      ))
+      (action "Clean old generations" "edit-clear-all" (inTerminal "nh clean all"))
+    ];
+
+    power.entries = [
+      (action "Activity monitor" "utilities-system-monitor" (inTerminal "btop"))
+      (action "Lock" "system-lock-screen" (app "hyprlock"))
+      (action "Log out" "system-log-out" "uwsm stop")
+      (action "Suspend" "system-suspend" "systemctl suspend")
+      (action "Reboot" "system-reboot" "systemctl reboot")
+      (action "Shut down" "system-shutdown" "systemctl poweroff")
     ];
   };
+
+  mkSystemMenu =
+    name: menu:
+    tomlFormat.generate "elephant-menu-${name}.toml" (
+      {
+        inherit name;
+        name_pretty = lib.toSentenceCase name;
+        fixed_order = true;
+      }
+      // lib.optionalAttrs (name != "nomos") {
+        parent = "nomos";
+        hide_from_providerlist = true;
+      }
+      // menu
+    );
 
   # Lists every bind that carries a `description`, so labelling a bind in
   # hyprlandLua is what puts it in the cheatsheet.
@@ -445,6 +494,7 @@ in
           pkgs.grim
           # Elephant's clipboard provider shells out to `identify` for images.
           pkgs.imagemagick
+          pkgs.hyprpicker
           pkgs.libnotify
           pkgs.pavucontrol
           pkgs.playerctl
@@ -473,7 +523,15 @@ in
       };
 
       # Writes the GTK settings files and dconf keys pointerCursor.gtk targets.
-      gtk.enable = true;
+      gtk = {
+        enable = true;
+        # Covers the freedesktop names Walker's menus and app entries ask for;
+        # without a theme only bare hicolor app icons resolve.
+        iconTheme = {
+          name = "Papirus-Dark";
+          package = pkgs.papirus-icon-theme;
+        };
+      };
 
       xdg.mimeApps = {
         enable = true;
@@ -491,14 +549,14 @@ in
         # to systemd, so home.sessionVariables reach every graphical app
         # rather than only login shells.
         "uwsm/env".text = ''
-          . "${
-            config.home-manager.users.${host.user}.home.sessionVariablesPackage
-          }/etc/profile.d/hm-session-vars.sh"
+          . "${hmCfg.home.sessionVariablesPackage}/etc/profile.d/hm-session-vars.sh"
         '';
-        "elephant/menus/nomos.toml".source = systemMenu;
         "elephant/menus/keybinds.lua".text = keybindsMenu;
         "walker/themes/nomos/style.css" = lib.mkIf themeCfg.enable { source = walkerStyle; };
-      };
+      }
+      // lib.mapAttrs' (
+        name: menu: lib.nameValuePair "elephant/menus/${name}.toml" { source = mkSystemMenu name menu; }
+      ) systemMenus;
 
       dconf.settings."org/gnome/desktop/interface" = {
         color-scheme = "prefer-dark";
@@ -630,6 +688,21 @@ in
         };
       };
 
+      # Both services read their config only at startup; referencing the
+      # files in the unit makes a rebuild that changes them restart the unit.
+      systemd.user.services =
+        let
+          triggersFor =
+            prefix:
+            lib.mapAttrsToList (_: file: file.source) (
+              lib.filterAttrs (path: _: lib.hasPrefix prefix path) hmCfg.xdg.configFile
+            );
+        in
+        {
+          elephant.Unit.X-Restart-Triggers = triggersFor "elephant/";
+          walker.Unit.X-Restart-Triggers = triggersFor "walker/";
+        };
+
       services = {
         hyprpolkitagent.enable = true;
 
@@ -637,7 +710,17 @@ in
         walker = {
           enable = true;
           systemd.enable = true;
-          settings = lib.mkIf themeCfg.enable { theme = "nomos"; };
+          settings = {
+            # Upstream's defaults plus `menus`, so typing "reboot" on
+            # SUPER + space reaches the system menu's actions directly.
+            providers.default = [
+              "desktopapplications"
+              "calc"
+              "websearch"
+              "menus"
+            ];
+          }
+          // lib.optionalAttrs themeCfg.enable { theme = "nomos"; };
         };
         mako = {
           enable = true;
@@ -646,6 +729,8 @@ in
             default-timeout = 5000;
             border-radius = 6;
             border-size = 2;
+            # Toggled from the system menu (makoctl mode -t do-not-disturb).
+            "mode=do-not-disturb".invisible = 1;
             padding = "10";
           }
           // lib.optionalAttrs themeCfg.enable {
