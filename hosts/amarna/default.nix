@@ -50,6 +50,10 @@
     role = "workstation";
 
     nixos = {
+      # Herdr mobile app, added to the fleet YubiKey keys.
+      authorizedKeys = [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMVrCjLXeuTgLhOM0L/k2LeFEIMtdmh7WL07lSaRQU6U herdr-mobile"
+      ];
       gaming.enable = true;
       media.enable = true;
       nvidia.enable = true;

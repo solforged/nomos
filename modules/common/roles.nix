@@ -53,7 +53,7 @@ in
       }
       // lib.optionalAttrs isNixos {
         nixos = {
-          authorizedKeys = lib.mkDefault yubikeySshKeys;
+          authorizedKeys = yubikeySshKeys;
           u2fKeys = lib.mkDefault yubikeyU2fKeys;
         };
       };
