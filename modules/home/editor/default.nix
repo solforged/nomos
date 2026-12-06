@@ -8,10 +8,30 @@
 }:
 let
   cfg = config.nomos.editor;
+  herdrCfg = config.nomos.herdr;
   themeCfg = config.nomos.theme;
   tomlFormat = pkgs.formats.toml { };
   light = themeCfg.palette.light;
   c = builtins.elemAt light.ansi;
+
+  mitos = inputs.mitos.packages.${host.system}.mitos;
+
+  # Mitos probes image support at startup via ratatui-image, which stops
+  # reading at the DSR reply. herdr-core answers DSR before Herdr.app answers
+  # the Kitty graphics query, so the late `ESC _Gi=31;OK ESC \` lands in the
+  # editor as keystrokes. Detection already misses Kitty there, so skipping
+  # the probe loses nothing; KONSOLE_VERSION is ratatui-image's only switch
+  # that drops the Kitty/Sixel queries. HC_TERMINAL_SOCKET marks Herdr panes.
+  mitosHerdr = pkgs.symlinkJoin {
+    name = "mitos-herdr-${mitos.version}";
+    paths = [ mitos ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/ms \
+        --run 'if [ -n "''${HC_TERMINAL_SOCKET-}" ]; then export KONSOLE_VERSION=herdr; fi'
+    '';
+    inherit (mitos) meta;
+  };
 
   mitosConfig = tomlFormat.generate "mitos-config.toml" {
     theme = {
@@ -60,7 +80,7 @@ in
     home-manager.users.${host.user} = {
       home = {
         packages = [
-          inputs.mitos.packages.${host.system}.mitos
+          (if herdrCfg.enable && herdrCfg.desktop then mitosHerdr else mitos)
         ];
 
         sessionVariables = {
