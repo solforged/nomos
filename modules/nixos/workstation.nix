@@ -40,18 +40,101 @@ let
   # Restrict to English traineddata (~4 MiB) instead of bundling every language (~1 GiB).
   tesseractEng = pkgs.tesseract.override { enableLanguages = [ "eng" ]; };
 
-  # Sole owner of frozen-region capture: freezes the frame with hyprpicker
-  # while slurp selects a region, then saves/copies, annotates in satty, or
-  # runs English OCR to the clipboard.
+  # Smart region/window/monitor picker backed by slurp: feeds visible window
+  # and monitor boxes on stdin so hovering highlights windows, clicking snaps
+  # to the smallest box under the pointer (including minor drag jitter < 20 px²),
+  # and dragging selects any freeform region.
+  captureRegionScript = pkgs.writeShellApplication {
+    name = "nomos-capture-region";
+    runtimeInputs = [
+      config.programs.hyprland.package
+      pkgs.jq
+      pkgs.slurp
+    ];
+    text = ''
+      monitors="$(hyprctl monitors -j)"
+      clients="$(hyprctl clients -j)"
+
+      rects="$(jq -rn --argjson monitors "$monitors" --argjson clients "$clients" '
+        [ $monitors[]
+          | select((.mirrorOf // "none") == "none")
+        ] as $laid_out
+        | [ $laid_out[]
+            | .activeWorkspace.id,
+              (.specialWorkspace.id | select(. != null and . != 0))
+          ] as $visible_ws
+        | (
+            $laid_out[]
+            | (.width / .scale | floor) as $w
+            | (.height / .scale | floor) as $h
+            | if (.transform == 1 or .transform == 3) then
+                "\(.x),\(.y) \($h)x\($w)"
+              else
+                "\(.x),\(.y) \($w)x\($h)"
+              end
+          ),
+          (
+            [ $clients[]
+              | select(
+                  .mapped == true
+                  and .hidden != true
+                  and (.size[0] > 0) and (.size[1] > 0)
+                  and (.workspace.id as $id | ($visible_ws | index($id)) != null)
+                )
+              | "\(.at[0]),\(.at[1]) \(.size[0])x\(.size[1])"
+            ]
+            | unique[]
+          )
+      ')"
+
+      selection="$(printf '%s\n' "$rects" | slurp \
+        -b "#${hexLower dark.bg}66" \
+        -c "#${hexLower dark.accent}ff" \
+        -s "#${hexLower dark.accent}22" \
+        -B "#00000000" \
+        -w 2)" || exit 1
+
+      # Snap tiny micro-drags (< 20 px²) to the smallest box containing the
+      # click, matching slurp's own highlight precedence on overlapping boxes.
+      if [[ "$selection" =~ ^(-?[0-9]+),(-?[0-9]+)[[:space:]]([0-9]+)x([0-9]+)$ ]] \
+        && (( BASH_REMATCH[3] * BASH_REMATCH[4] < 20 )); then
+        cx=''${BASH_REMATCH[1]}
+        cy=''${BASH_REMATCH[2]}
+        best=""
+        best_area=0
+        while IFS= read -r rect; do
+          [[ "$rect" =~ ^(-?[0-9]+),(-?[0-9]+)[[:space:]]([0-9]+)x([0-9]+)$ ]] || continue
+          rx=''${BASH_REMATCH[1]}
+          ry=''${BASH_REMATCH[2]}
+          rw=''${BASH_REMATCH[3]}
+          rh=''${BASH_REMATCH[4]}
+          if (( cx >= rx && cx < rx + rw && cy >= ry && cy < ry + rh )); then
+            area=$(( rw * rh ))
+            if [ -z "$best" ] || (( area < best_area )); then
+              best="$rect"
+              best_area=$area
+            fi
+          fi
+        done <<< "$rects"
+        [ -n "$best" ] && selection="$best"
+      fi
+
+      printf '%s\n' "$selection"
+    '';
+  };
+
+  # Sole owner of frozen-frame capture: freezes the screen with hyprpicker
+  # while nomos-capture-region picks a window, monitor, or region, then
+  # saves/copies, annotates in satty, or runs English OCR to the clipboard.
   screenshotScript = pkgs.writeShellApplication {
     name = "nomos-screenshot";
     runtimeInputs = [
+      captureRegionScript
       pkgs.coreutils
       pkgs.grim
       pkgs.hyprpicker
       pkgs.libnotify
       pkgs.satty
-      pkgs.slurp
       tesseractEng
       pkgs.wl-clipboard
     ];
@@ -77,7 +160,7 @@ let
       freeze_pid=$!
       sleep 0.1
 
-      geom="$(slurp)" || exit 0
+      geom="$(nomos-capture-region)" || exit 0
 
       if [ "$mode" = "--ocr" ]; then
         img="$(mktemp --suffix=.png)"
@@ -121,15 +204,15 @@ let
     '';
   };
 
-  # Toggle: the first run records a slurp region until a second run sends
-  # SIGINT. The "Recording" notification persists so a forgotten recording
-  # stays visible, then is replaced by "saved" in place.
+  # Toggle: the first run records a selected window, monitor, or region until
+  # a second run sends SIGINT. The "Recording" notification persists so a
+  # forgotten recording stays visible, then is replaced by "saved" in place.
   screenrecordScript = pkgs.writeShellApplication {
     name = "nomos-screenrecord";
     runtimeInputs = [
+      captureRegionScript
       pkgs.libnotify
       pkgs.procps
-      pkgs.slurp
       pkgs.wf-recorder
     ];
     text = ''
@@ -138,7 +221,7 @@ let
         exit 0
       fi
 
-      geom="$(slurp)" || exit 0
+      geom="$(nomos-capture-region)" || exit 0
       dir="''${XDG_VIDEOS_DIR:-$HOME/Videos}/recordings"
       mkdir -p "$dir"
       file="$dir/$(date +%Y-%m-%d_%H-%M-%S).mp4"
@@ -441,10 +524,10 @@ let
     ];
 
     capture.entries = [
-      (action "Screenshot region" "applets-screenshooter" (app (lib.getExe screenshotScript)))
+      (action "Screenshot" "applets-screenshooter" (app (lib.getExe screenshotScript)))
       (action "Annotate screenshot" "edit-select" (app "${lib.getExe screenshotScript} --annotate"))
       (action "Extract text (OCR)" "edit-find-replace" (app "${lib.getExe screenshotScript} --ocr"))
-      (action "Record region (start/stop)" "media-record" (app (lib.getExe screenrecordScript)))
+      (action "Record screen (start/stop)" "media-record" (app (lib.getExe screenrecordScript)))
       (action "Colour picker" "color-picker" (app "hyprpicker --autocopy"))
     ];
 
@@ -880,15 +963,15 @@ let
     hl.bind(mod .. " + B", hl.dsp.exec_cmd("brave"), { description = "Browser" })
     hl.bind(mod .. " + E", hl.dsp.exec_cmd("walker -m files"), { description = "Files" })
     hl.bind(mod .. " + Escape", hl.dsp.exec_cmd("loginctl lock-session"), { description = "Lock screen" })
-    hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("${lib.getExe screenshotScript}"), { description = "Screenshot region" })
+    hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("${lib.getExe screenshotScript}"), { description = "Screenshot" })
     hl.bind(mod .. " + SHIFT + A", hl.dsp.exec_cmd("${app "${lib.getExe screenshotScript} --annotate"}"), { description = "Annotate screenshot" })
     hl.bind(mod .. " + SHIFT + T", hl.dsp.exec_cmd("${lib.getExe screenshotScript} --ocr"), { description = "Extract text (OCR)" })
-    hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("${app (lib.getExe screenrecordScript)}"), { description = "Record region (start/stop)" })
+    hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("${app (lib.getExe screenrecordScript)}"), { description = "Record screen (start/stop)" })
     hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("${app "hyprpicker --autocopy"}"), { description = "Colour picker" })
-    hl.bind("Print", hl.dsp.exec_cmd("${lib.getExe screenshotScript}"), { description = "Screenshot region" })
+    hl.bind("Print", hl.dsp.exec_cmd("${lib.getExe screenshotScript}"), { description = "Screenshot" })
     hl.bind("SHIFT + Print", hl.dsp.exec_cmd("${app "${lib.getExe screenshotScript} --annotate"}"), { description = "Annotate screenshot" })
     hl.bind("CTRL + Print", hl.dsp.exec_cmd("${lib.getExe screenshotScript} --ocr"), { description = "Extract text (OCR)" })
-    hl.bind("ALT + Print", hl.dsp.exec_cmd("${app (lib.getExe screenrecordScript)}"), { description = "Record region (start/stop)" })
+    hl.bind("ALT + Print", hl.dsp.exec_cmd("${app (lib.getExe screenrecordScript)}"), { description = "Record screen (start/stop)" })
     hl.bind(mod .. " + Print", hl.dsp.exec_cmd("${app "hyprpicker --autocopy"}"), { description = "Colour picker" })
     hl.bind(mod .. " + CTRL + I", hl.dsp.exec_cmd("${lib.getExe idleScript} toggle"), { description = "Toggle stay awake" })
     hl.bind(mod .. " + CTRL + N", hl.dsp.exec_cmd("${lib.getExe nightlightScript} toggle"), { description = "Toggle night light" })
