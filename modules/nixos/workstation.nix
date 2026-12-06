@@ -16,6 +16,14 @@ let
 
   cursorSize = 24;
 
+  # Omarchy's default Nord theme wallpaper (City View, 3840x2160 WebP), pinned
+  # to omacom/omarchy-themes-backgrounds v2026.12.01.
+  defaultWallpaper = pkgs.fetchurl {
+    name = "omarchy-nord-city-view.webp";
+    url = "https://raw.githubusercontent.com/omacom/omarchy-themes-backgrounds/9296ce85bd77913e15ec20176d72e6d57d698295/nord/0-city-view.webp";
+    hash = "sha256-tkm5CC3Ut1qyMsLUmBtO5vQt8rgieF28njqTnm6OKJQ=";
+  };
+
   hex = c: lib.removePrefix "#" c;
   hexLower = c: lib.toLower (hex c);
   ansi = p: idx: builtins.elemAt p.ansi idx;
@@ -548,6 +556,13 @@ in
       example = 1.25;
       description = "Hyprland output scale for the catch-all monitor rule; prefer factors that divide the panel resolution evenly.";
     };
+
+    wallpaper = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = if themeCfg.enable then defaultWallpaper else null;
+      defaultText = lib.literalExpression "Omarchy Nord default wallpaper when nomos.theme.enable";
+      description = "Desktop wallpaper rendered by hyprpaper across all monitors; set null for a solid Nord background.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -941,6 +956,21 @@ in
         hyprsunset = {
           enable = true;
           extraArgs = [ "--identity" ];
+        };
+        hyprpaper = lib.mkIf (cfg.wallpaper != null) {
+          enable = true;
+          settings = {
+            splash = false;
+            # "*" avoids hyprlang dropping empty-string keys from the
+            # wallpaper special category.
+            wallpaper = [
+              {
+                monitor = "*";
+                path = "${cfg.wallpaper}";
+                fit_mode = "cover";
+              }
+            ];
+          };
         };
         mako = {
           enable = true;
