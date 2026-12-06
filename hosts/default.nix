@@ -15,4 +15,12 @@
     darwinStateVersion = 6;
     homeStateVersion = "26.11";
   };
+
+  sigil = {
+    platform = "darwin";
+    system = "aarch64-darwin";
+    user = "admin";
+    darwinStateVersion = 6;
+    homeStateVersion = "26.11";
+  };
 }
