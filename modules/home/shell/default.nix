@@ -22,12 +22,12 @@ in
     home-manager.users.${host.user} =
       { config, lib, ... }:
       {
-        xdg.enable = true;
-
         home.sessionVariables = {
           EDITOR = lib.mkDefault "vi";
           VISUAL = lib.mkDefault "vi";
           PAGER = lib.mkDefault "less";
+          ATUIN_CONFIG_DIR = "${config.xdg.configHome}/atuin";
+          ATUIN_HOME = "${config.xdg.dataHome}/atuin";
         };
 
         programs = {

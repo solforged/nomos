@@ -36,6 +36,7 @@ in
           "flakes"
         ];
         auto-optimise-store = true;
+        use-xdg-base-directories = true;
         trusted-users = [
           "root"
           "@wheel"

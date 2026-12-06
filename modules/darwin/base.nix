@@ -1,6 +1,9 @@
 { inputs, host, ... }:
 {
-  determinateNix.enable = true;
+  determinateNix = {
+    enable = true;
+    customSettings.use-xdg-base-directories = true;
+  };
 
   system = {
     primaryUser = host.user;
