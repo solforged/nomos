@@ -163,7 +163,9 @@ cmd_enroll() {
     die "the passphrase doesn't unlock $luks_dev"
   # Opens and mounts only what isn't already.
   disko --mode mount --flake "$FLAKE#$host"
-  [ -e /mnt/nix/var/nix/profiles/system ] ||
+  # nixos-enter's own check; the system profile is a link into /mnt/nix/store,
+  # which doesn't resolve from outside the chroot.
+  [ -e /mnt/etc/NIXOS ] ||
     die "no installed system on $luks_dev; run 'provision install'"
   configure_target "$host" "$user"
 }
