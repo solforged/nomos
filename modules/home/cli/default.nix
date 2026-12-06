@@ -10,13 +10,19 @@ let
 in
 {
   options.nomos.cli = {
-    enable = lib.mkEnableOption "core cross-platform CLI utilities and moor pager";
+    enable = lib.mkEnableOption "core cross-platform CLI utilities, moor pager, and Python/uv scratch runtime";
   };
 
   config = lib.mkIf cfg.enable {
     home-manager.users.${host.user} = {
       home = {
-        packages = [ pkgs.moor ];
+        # python3 and uv are a scratch runtime for one-off scripts (uv run
+        # --with); project toolchains belong in each project's devShell.
+        packages = [
+          pkgs.moor
+          pkgs.python3
+          pkgs.uv
+        ];
 
         sessionVariables = {
           PAGER = "moor";
