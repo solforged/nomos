@@ -15,6 +15,13 @@ let
     "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIBzJPCh5Imo7llseHXUIl7+dYEW74juyN0KOtwqqO+znAAAABHNzaDo= yubikey-primary-signing"
     "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIHhYuYLvaiZ3yDfAd14B3j5n9MxiN/SEabke4hWBDd1ZAAAABHNzaDo= yubikey-backup-signing"
   ];
+
+  # The same two YubiKeys registered for pam_u2f (sudo and polkit on NixOS),
+  # from `pamu2fcfg -n -o pam://nomos -i pam://nomos`.
+  yubikeyU2fKeys = [
+    "xr3HqsplgAR64V5H20VZWcqNwTpMqgKXkKtKjgz3jNZwcS3zz5JxSxTUV922dn4h7pz+AImyJ+XdaTpRKvHnGA==,Ig+ZpvxSqgTQKRVxb9Ch1zwhVQeFp6MVShtsY7sUiG5fQlyQLtR66nNObsbXLkhX25f4UGWJEDccmKPUt/sBwA==,es256,+presence"
+    "MbsLWT7DYQsFK/Z734NEZ6ALRVITCqtdkItyd1eNj8tmHUQnBu68uUIN8ddDllwBqJ2Aim5wfYXdvjbTvJL6yw==,1dUr5dNGbyV9Q8GkN+LQejrp+Np3Ua1vslWM9KKTVU0ZEDpLsXQBeyWXbFxBm/2rYMmRw3kzET0GXPKtmX7f/Q==,es256,+presence"
+  ];
 in
 {
   options.nomos.role = lib.mkOption {
@@ -45,7 +52,10 @@ in
         };
       }
       // lib.optionalAttrs isNixos {
-        nixos.authorizedKeys = lib.mkDefault yubikeySshKeys;
+        nixos = {
+          authorizedKeys = lib.mkDefault yubikeySshKeys;
+          u2fKeys = lib.mkDefault yubikeyU2fKeys;
+        };
       };
     }
     (lib.mkIf (role != "none") {
