@@ -12,6 +12,7 @@
     cli.enable = true;
     containers.enable = true;
     editor.enable = true;
+    fonts.enable = true;
     herdr = {
       enable = true;
       settings = {
