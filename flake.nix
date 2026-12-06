@@ -59,5 +59,20 @@
         default = (import ./lib/dev.nix { inherit self pkgs; }).devShell;
       });
       checks = forAllSystems (pkgs: (import ./lib/dev.nix { inherit self pkgs; }).checks);
+
+      templates = {
+        python = {
+          path = ./templates/python;
+          description = "Python dev shell with uv on Nix Python";
+        };
+        node = {
+          path = ./templates/node;
+          description = "Node.js dev shell with pnpm";
+        };
+        rust = {
+          path = ./templates/rust;
+          description = "Rust dev shell with rust-analyzer";
+        };
+      };
     };
 }

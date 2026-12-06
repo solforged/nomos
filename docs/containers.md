@@ -55,4 +55,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 python3
 USER dev
 ```
 
-*(For trusted or macOS-native repos like `nomos` itself or Swift apps, plain Nix `devShells` via `direnv` work directly on the host.)*
+## Choosing Host or Sandbox
+
+Each project declares its toolchain once in its own `flake.nix` devShell; trust decides where it runs:
+
+| Tier | Runs on | Toolchain from |
+| --- | --- | --- |
+| Scratch scripts | Host | Global `python3` + `uv` (`uv run --with <pkg>`) |
+| Trusted repos (`nomos`, your own code, Swift apps) | Host | Project devShell via `direnv` |
+| Untrusted code or unattended agents | `devbox` | Project `Containerfile` |
+
+Start a project devShell from a template, then allow it:
+
+```sh
+nix flake init -t nomos#python   # or node, rust
+direnv allow
+```

@@ -111,6 +111,9 @@ in
             command = "${statusLineBin} --harness claude";
             refreshInterval = 10;
           };
+          permissions = {
+            defaultMode = "bypassPermissions";
+          };
           hooks.Stop = [
             {
               hooks = [

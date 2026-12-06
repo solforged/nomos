@@ -1,5 +1,6 @@
 {
   host,
+  inputs,
   lib,
   pkgs,
   ...
@@ -11,6 +12,10 @@
       homeDirectory = if host.platform == "darwin" then "/Users/${host.user}" else "/home/${host.user}";
       stateVersion = host.homeStateVersion;
     };
+
+    # Pin `nomos` in the user flake registry to this generation so
+    # `nix flake init -t nomos#<template>` works offline.
+    config.nix.registry.nomos.flake = inputs.self;
   }
   // lib.optionalAttrs (host.platform == "darwin") {
     # Show Home Manager launchd agents under recognizable nomos-<name> entries
