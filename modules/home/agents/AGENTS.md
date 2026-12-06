@@ -11,6 +11,12 @@ Follow the repository's own `AGENTS.md`, policy, and conventions first; otherwis
 - **Pure core, explicit errors:** Keep decision and transformation logic pure and push I/O to thin edges. Surface errors on paths that write, authorize, or enforce invariants instead of swallowing them or adding speculative fallbacks.
 - **Permission to narrow or drop:** If a change grows out of proportion to the problem it solves, say so before declaring done and recommend narrowing or discarding it instead of polishing sunk cost.
 
+## Toolchains
+
+- **Project tools come from the project:** In a repository with `flake.nix` or `.envrc`, run tools through `direnv exec . <cmd>` or `nix develop -c <cmd>`, since non-interactive shells do not load direnv. Add a missing tool to the project's devShell instead of installing it elsewhere.
+- **Scratch scripts use uv:** For one-off Python outside a project, use `uv run --with <pkg>` or a PEP 723 `# /// script` header. Do not install packages onto the host with `pip`, `npm -g`, `cargo install`, or `brew`.
+- **Missing devShell:** If a project needs a toolchain and has no `flake.nix`, propose one from a template (`nix flake init -t nomos#<python|node|rust>`) rather than relying on whatever is on the host `PATH`.
+
 ## Testing
 
 - **Minimal, high-signal tests:** Test observable invariants and distinct branches at boundaries or pure cores. Do not test guarantees the type system already enforces, mock what can be passed as values, or add a test case unless production code branches on the difference.
