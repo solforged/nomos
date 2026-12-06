@@ -28,7 +28,8 @@ signing key, skipping any already-signed prefix commits to minimize taps.
 Unlocks the SSH signing key once in an ephemeral ssh-agent for the duration of
 the run so passphrases are not prompted on every commit.
 
-  (no args)   Sign unsigned commits since the upstream tracking branch (@{u}).
+  (no args)   Sign unsigned commits since the upstream tracking branch (@{u}),
+              or, without one, commits not yet on any remote.
   <base-ref>  Sign unsigned commits in <base-ref>..HEAD.
   --root      Sign from the oldest unsigned commit back to the root commit.
 EOF
@@ -134,10 +135,12 @@ main() {
             commits="$(git rev-list --reverse "${base}..HEAD")"
             ;;
         upstream)
-            if ! git rev-parse --verify --quiet '@{u}' >/dev/null 2>&1; then
-                die "no upstream tracking branch for HEAD; pass <base-ref> or --root"
+            if git rev-parse --verify --quiet '@{u}' >/dev/null 2>&1; then
+                commits="$(git rev-list --reverse '@{u}..HEAD')"
+            else
+                # New branch: everything not on any remote, as pre-push checks.
+                commits="$(git rev-list --reverse HEAD --not --remotes)"
             fi
-            commits="$(git rev-list --reverse '@{u}..HEAD')"
             ;;
     esac
 

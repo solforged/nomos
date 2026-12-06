@@ -107,6 +107,8 @@ in
                 pruneTags = true;
               };
               push.autoSetupRemote = true;
+              # Sign outgoing commits, then push; arguments go to git push.
+              alias.sp = "!git sign && git push";
               merge.conflictStyle = "zdiff3";
               diff = {
                 algorithm = "histogram";
