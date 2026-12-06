@@ -70,6 +70,7 @@ ssh-keygen -t ed25519 -C "$(scutil --get LocalHostName 2>/dev/null || uname -n)-
 ## 4. Register on GitHub & wire into `nomos`
 
 In **GitHub → Settings → SSH and GPG keys**:
+
 1. Add `~/.ssh/id_ed25519_github.pub` as an **Authentication Key**.
 2. Add both `~/.ssh/id_ed25519_sk_signing.pub` and `~/.ssh/id_ed25519_sk_signing_backup.pub` as **Signing Keys** (separate key type from Authentication).
 3. Enroll both YubiKeys as FIDO2 security keys under **Password and authentication**.

@@ -28,7 +28,7 @@ Target a specific host from `hosts/default.nix` instead of auto-detecting from h
 
 ### Development
 
-Format Nix files, run all checks, or enter the repo dev shell (`nixfmt`, `nixd`, `statix`, `deadnix`, `shellcheck`, `shfmt`):
+Format Nix files, run all checks, or enter the repo dev shell (`nixfmt`, `nixd`, `statix`, `deadnix`, `gitleaks`, `rumdl`, `shellcheck`, `shfmt`):
 
 ```sh
 nix fmt

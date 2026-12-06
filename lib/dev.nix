@@ -7,6 +7,7 @@
       pkgs.nixd
       pkgs.nixfmt
       pkgs.nixfmt-tree
+      pkgs.rumdl
       pkgs.shellcheck
       pkgs.shfmt
       pkgs.statix
@@ -31,6 +32,11 @@
 
     secrets = pkgs.runCommand "check-secrets" { } ''
       ${pkgs.gitleaks}/bin/gitleaks dir --no-banner --redact --verbose --log-level=warn ${self}
+      touch "$out"
+    '';
+
+    markdown = pkgs.runCommand "check-markdown" { } ''
+      ${pkgs.rumdl}/bin/rumdl check --config ${self}/.rumdl.toml --no-cache ${self}
       touch "$out"
     '';
 
