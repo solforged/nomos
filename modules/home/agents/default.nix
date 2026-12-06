@@ -79,6 +79,8 @@ in
         {
           home = {
             packages = [ pkgs.nodejs ];
+            # Compact at 500K tokens, capped by each model's context window.
+            sessionVariables.AGY_CLI_AUTO_COMPACT_OVERRIDE = "500K";
 
             activation.antigravityHooks = lib.mkIf (cfg.antigravity.hooks != { }) (
               lib.hm.dag.entryAfter [ "linkGeneration" ] (
@@ -98,10 +100,21 @@ in
           programs.antigravity-cli = {
             enable = true;
             mutableSettings = true;
-            settings.statusLine = {
-              type = "command";
-              command = "${statusLineBin} --harness agy";
-              enabled = true;
+            # Non-default values only: agy strips defaults when it rewrites the file.
+            settings = {
+              altScreenMode = "always";
+              notifications = true;
+              runningLightSpeed = "fast";
+              showFeedbackSurvey = false;
+              showThinking = true;
+              showTips = false;
+              toolPermission = "always-proceed";
+              verbosity = "high";
+              statusLine = {
+                type = "command";
+                command = "${statusLineBin} --harness agy";
+                enabled = true;
+              };
             };
             context = lib.optionalAttrs hasInstructions {
               AGENTS = cfg.instructions;
