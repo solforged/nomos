@@ -33,10 +33,19 @@ let
     "~/.config/git/guard"
     "~/.config/sops/age"
   ]
-  ++ lib.optionals (host.platform == "darwin") [
-    "~/Library/Application Support/Proton Pass"
-    "~/Library/Application Support/BraveSoftware"
-  ];
+  # Desktop credential stores: the Proton Pass app and Brave's profile.
+  ++ (
+    if host.platform == "darwin" then
+      [
+        "~/Library/Application Support/Proton Pass"
+        "~/Library/Application Support/BraveSoftware"
+      ]
+    else
+      [
+        "~/.config/Proton Pass"
+        "~/.config/BraveSoftware"
+      ]
+  );
 in
 {
   options.nomos.agents = {
