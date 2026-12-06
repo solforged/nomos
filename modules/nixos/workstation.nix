@@ -170,7 +170,7 @@ let
       -- "preferred" picks 60 Hz on high-refresh panels; highrr takes the fastest mode.
       mode = "highrr",
       position = "auto",
-      scale = "auto",
+      scale = ${builtins.toJSON cfg.monitorScale},
     })
 
     hl.env("QT_QPA_PLATFORM", "wayland;xcb")
@@ -225,7 +225,28 @@ let
         disable_hyprland_logo = true,
         background_color = "rgb(${hexLower dark.bg})",
       },
+
+      -- Render XWayland clients at native resolution instead of upscaling
+      -- them blurrily on fractional-scale outputs.
+      xwayland = {
+        force_zero_scaling = true,
+      },
     })
+
+    -- Calm motion: one quick ease-out curve, no overshoot, 150-300 ms
+    -- (speed is in tenths of a second). Unset, everything inherits an
+    -- 800 ms global default.
+    hl.curve("out", { type = "bezier", points = { {0.23, 1}, {0.32, 1} } })
+    hl.animation({ leaf = "global",           enabled = true, speed = 3,   bezier = "out" })
+    hl.animation({ leaf = "windowsIn",        enabled = true, speed = 2.5, bezier = "out",    style = "popin 92%" })
+    hl.animation({ leaf = "windowsOut",       enabled = true, speed = 1.5, bezier = "linear", style = "popin 92%" })
+    hl.animation({ leaf = "windowsMove",      enabled = true, speed = 2.5, bezier = "out" })
+    hl.animation({ leaf = "border",           enabled = true, speed = 3,   bezier = "out" })
+    hl.animation({ leaf = "fade",             enabled = true, speed = 2,   bezier = "out" })
+    hl.animation({ leaf = "layersIn",         enabled = true, speed = 2,   bezier = "out",    style = "fade" })
+    hl.animation({ leaf = "layersOut",        enabled = true, speed = 1.2, bezier = "linear", style = "fade" })
+    hl.animation({ leaf = "workspaces",       enabled = true, speed = 3,   bezier = "out",    style = "slidefade 15%" })
+    hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 3,   bezier = "out",    style = "slidefadevert 15%" })
 
     local mod = "SUPER"
 
@@ -369,6 +390,13 @@ in
 {
   options.nomos.nixos.workstation = {
     enable = lib.mkEnableOption "NixOS Hyprland Wayland desktop starter, PipeWire audio, Bluetooth, and greetd login";
+
+    monitorScale = lib.mkOption {
+      type = lib.types.either (lib.types.enum [ "auto" ]) lib.types.numbers.positive;
+      default = "auto";
+      example = 1.25;
+      description = "Hyprland output scale for the catch-all monitor rule; prefer factors that divide the panel resolution evenly.";
+    };
   };
 
   config = lib.mkIf cfg.enable {

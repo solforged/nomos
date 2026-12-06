@@ -24,7 +24,11 @@
   nomos = {
     role = "workstation";
 
-    nixos.nvidia.enable = true;
+    nixos = {
+      nvidia.enable = true;
+      # 32" 4K panel: 1.25 gives a 3072x1728 logical desktop.
+      workstation.monitorScale = 1.25;
+    };
     tailscale.ssh = true;
   };
 }
