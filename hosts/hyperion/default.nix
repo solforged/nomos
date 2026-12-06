@@ -9,6 +9,17 @@
       workstation.enable = true;
     };
     agents.antigravity.enable = true;
+    herdr = {
+      enable = true;
+      settings = {
+        telemetry = false;
+        font = "IoskeleyMonoTerm Nerd Font Mono";
+        font_size = 12;
+        font_ligatures = false;
+        sounds.enabled = true;
+        layouts.main.pane_gaps = "off";
+      };
+    };
     shell.enable = true;
     ssh = {
       enable = true;
