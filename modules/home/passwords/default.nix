@@ -16,7 +16,9 @@ in
 
     desktop = lib.mkOption {
       type = lib.types.bool;
-      default = isDarwin;
+      # Any host with a desktop; `||` short-circuits before the NixOS-only option on macOS.
+      default = isDarwin || config.nomos.nixos.workstation.enable;
+      defaultText = lib.literalExpression "isDarwin || config.nomos.nixos.workstation.enable";
       description = "Install the Proton Pass desktop app.";
     };
   };
