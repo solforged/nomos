@@ -58,6 +58,8 @@ Back up `/var/lib/sbctl` to secure, encrypted storage. It is outside nix and is 
 
 Reboot into firmware setup (`systemctl reboot --firmware-setup`). On ASUS desktop boards (the ProArt X870E), go to **Boot → Secure Boot → Key Management** and **delete the Platform Key (PK)** only. Menu names vary between firmware versions.
 
+On amarna (as of December 2026) the firmware is **already in setup mode with no active keys at all**: no PK, KEK, db or dbx, only the factory `*Default` copies. Check with `ls /sys/firmware/efi/efivars | grep -E '^(PK|KEK|db|dbx)-'`. In that state, first choose **Restore Factory Keys** (or "Install default Secure Boot keys") so the dbx is populated, then delete the PK as above.
+
 - Do **not** choose "Clear all Secure Boot keys" or anything equivalent: that also removes the **dbx**, the list of revoked, known-bad bootloaders.
 - Leave Secure Boot itself disabled for now. Save and boot back into NixOS.
 
@@ -85,13 +87,7 @@ NVIDIA's kernel modules still load: nixpkgs kernels don't turn on kernel lockdow
 
 ## 7. Automatic unlock (after LUKS exists)
 
-This part is standard systemd tooling, not covered by Lanzaboote's docs. NixOS needs the systemd initrd for `systemd-cryptenroll` tokens:
-
-```nix
-boot.initrd.systemd.enable = true;
-```
-
-Then enroll one or both of the following, replacing `/dev/nvme0n1p2` with the LUKS partition:
+This part is standard systemd tooling, not covered by Lanzaboote's docs. NixOS's initrd is systemd-based (the scripted initrd was removed in 27.05), so `systemd-cryptenroll` tokens work without extra config. Enroll one or both of the following, replacing `/dev/nvme0n1p2` with the LUKS partition:
 
 ```sh
 # TPM2, released only when Secure Boot state matches (PCR 7)
