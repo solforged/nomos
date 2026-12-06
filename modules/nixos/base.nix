@@ -16,6 +16,17 @@ in
       default = [ ];
       description = "SSH public keys authorized to log into the primary user on this NixOS host.";
     };
+
+    u2fKeys = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      example = [ "<KeyHandle>,<UserKey>,es256,+presence" ];
+      description = ''
+        FIDO2 registrations, from `pamu2fcfg -n -o pam://nomos -i pam://nomos`
+        without the leading colon. When set, a touch on one of these keys
+        replaces the password for sudo and polkit prompts.
+      '';
+    };
   };
 
   config = {
@@ -78,6 +89,27 @@ in
     };
 
     security.sudo.wheelNeedsPassword = lib.mkDefault true;
+
+    # Touch-to-authorize for privilege escalation only. Logins keep the
+    # password, which also unlocks the keyring; over SSH, with no key
+    # attached, sudo falls through to the password.
+    security.pam = lib.mkIf (cfg.u2fKeys != [ ]) {
+      u2f.settings = {
+        # Host-independent, so one registration per key covers the fleet.
+        origin = "pam://nomos";
+        appid = "pam://nomos";
+        # In the store: root-owned and immutable, so nothing running as the
+        # user can register another key.
+        authfile = pkgs.writeText "u2f-mappings" (
+          lib.concatStringsSep ":" ([ host.user ] ++ cfg.u2fKeys) + "\n"
+        );
+        cue = true;
+      };
+      services = {
+        sudo.u2f.enable = true;
+        polkit-1.u2f.enable = true;
+      };
+    };
 
     # Firmware updates (UEFI, NVMe, peripherals) via LVFS: `fwupdmgr refresh
     # && fwupdmgr get-updates`, then `fwupdmgr update`.
