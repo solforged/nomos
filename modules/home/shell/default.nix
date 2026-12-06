@@ -22,6 +22,9 @@ in
 
     home-manager.users.${host.user} =
       { config, lib, ... }:
+      let
+        homeDir = config.home.homeDirectory;
+      in
       {
         home.sessionVariables = {
           EDITOR = lib.mkDefault "vi";
@@ -35,6 +38,17 @@ in
           zsh = {
             enable = true;
             dotDir = "${config.xdg.configHome}/zsh";
+            cdpath = [ "${homeDir}/src" ];
+            dirHashes = {
+              src = "${homeDir}/src";
+              dl = "${homeDir}/Downloads";
+              doc = "${homeDir}/Documents";
+              cfg = config.xdg.configHome;
+            }
+            // lib.optionalAttrs (host.platform == "darwin") {
+              as = "${homeDir}/Library/Application Support";
+              lib = "${homeDir}/Library";
+            };
             enableCompletion = true;
             completionInit = ''
               mkdir -p "${config.xdg.cacheHome}/zsh"
