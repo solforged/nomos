@@ -37,15 +37,89 @@ let
     palette = lib.imap0 (i: c: "${toString i}=${c}") p.ansi;
   };
 
-  screenshotScript = pkgs.writeShellScript "nomos-screenshot" ''
-    set -eu
-    dir="''${XDG_PICTURES_DIR:-$HOME/Pictures}/screenshots"
-    mkdir -p "$dir"
-    file="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"
-    geom="$(${lib.getExe pkgs.slurp})"
-    ${lib.getExe pkgs.grim} -g "$geom" - | tee "$file" | ${lib.getExe' pkgs.wl-clipboard "wl-copy"} -t image/png
-    ${lib.getExe pkgs.libnotify} "Screenshot saved" "$file"
-  '';
+  # Restrict to English traineddata (~4 MiB) instead of bundling every language (~1 GiB).
+  tesseractEng = pkgs.tesseract.override { enableLanguages = [ "eng" ]; };
+
+  # Sole owner of frozen-region capture: freezes the frame with hyprpicker
+  # while slurp selects a region, then saves/copies, annotates in satty, or
+  # runs English OCR to the clipboard.
+  screenshotScript = pkgs.writeShellApplication {
+    name = "nomos-screenshot";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.grim
+      pkgs.hyprpicker
+      pkgs.libnotify
+      pkgs.satty
+      pkgs.slurp
+      tesseractEng
+      pkgs.wl-clipboard
+    ];
+    text = ''
+      mode="''${1:-capture}"
+      case "$mode" in
+        capture|--annotate|--ocr) ;;
+        *)
+          echo "usage: nomos-screenshot [capture|--annotate|--ocr]" >&2
+          exit 64
+          ;;
+      esac
+
+      freeze_pid=""
+      img=""
+      cleanup() {
+        [ -n "$freeze_pid" ] && kill "$freeze_pid" 2>/dev/null || true
+        [ -n "$img" ] && rm -f "$img" || true
+      }
+      trap cleanup EXIT
+
+      hyprpicker -r -z >/dev/null 2>&1 &
+      freeze_pid=$!
+      sleep 0.1
+
+      geom="$(slurp)" || exit 0
+
+      if [ "$mode" = "--ocr" ]; then
+        img="$(mktemp --suffix=.png)"
+        grim -g "$geom" "$img"
+        kill "$freeze_pid" 2>/dev/null || true
+        freeze_pid=""
+
+        text="$(tesseract "$img" stdout -l eng 2>/dev/null | tr -d '\f')"
+        if [ -z "''${text//[[:space:]]/}" ]; then
+          notify-send -- "OCR" "No text recognized"
+          exit 0
+        fi
+        printf '%s' "$text" | wl-copy
+        preview="$(printf '%s' "$text" | tr '\n' ' ' | cut -c1-120)"
+        notify-send -- "Text copied" "$preview"
+        exit 0
+      fi
+
+      dir="''${XDG_PICTURES_DIR:-$HOME/Pictures}/screenshots"
+      mkdir -p "$dir"
+      file="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"
+
+      if [ "$mode" = "--annotate" ]; then
+        img="$(mktemp --suffix=.png)"
+        grim -g "$geom" "$img"
+        kill "$freeze_pid" 2>/dev/null || true
+        freeze_pid=""
+        satty \
+          --filename "$img" \
+          --output-filename "$file" \
+          --copy-command wl-copy \
+          --early-exit all \
+          --actions-on-enter save-to-clipboard \
+          --save-after-copy
+      else
+        grim -g "$geom" - | tee "$file" | wl-copy -t image/png
+        kill "$freeze_pid" 2>/dev/null || true
+        freeze_pid=""
+        notify-send -- "Screenshot saved" "$file"
+      fi
+    '';
+  };
 
   # Toggle: the first run records a slurp region until a second run sends
   # SIGINT. The "Recording" notification persists so a forgotten recording
@@ -92,6 +166,7 @@ let
     runtimeInputs = [
       config.programs.hyprland.package
       pkgs.coreutils
+      pkgs.swayosd
     ];
     text = ''
       state="$XDG_RUNTIME_DIR/nomos-nightlight"
@@ -107,7 +182,15 @@ let
       }
 
       case "''${1:-toggle}" in
-        toggle) if [ -e "$state" ]; then off; else on; fi ;;
+        toggle)
+          if [ -e "$state" ]; then
+            off
+            swayosd-client --custom-message "Night light off" --custom-icon night-light-disabled-symbolic || true
+          else
+            on
+            swayosd-client --custom-message "Night light on" --custom-icon night-light-symbolic || true
+          fi
+          ;;
         auto)
           now=$((10#$(date +%H%M)))
           if [ "$now" -ge $((10#${lib.replaceStrings [ ":" ] [ "" ] nightStart})) ] \
@@ -122,6 +205,188 @@ let
           exit 64
           ;;
       esac
+    '';
+  };
+
+  # Sole owner of stay-awake state: holds a logind idle inhibitor in a transient
+  # user unit so hypridle pauses idle timeouts while keeping manual lock and
+  # suspend lock working.
+  idleScript = pkgs.writeShellApplication {
+    name = "nomos-idle";
+    runtimeInputs = [
+      config.systemd.package
+      pkgs.swayosd
+    ];
+    text = ''
+      unit="nomos-stay-awake.service"
+      case "''${1:-toggle}" in
+        toggle)
+          if systemctl --user is-active --quiet "$unit"; then
+            systemctl --user stop "$unit"
+            swayosd-client --custom-message "Idle lock on" --custom-icon system-lock-screen-symbolic || true
+          else
+            systemd-run --user --unit="$unit" --collect --quiet \
+              --property=PartOf=graphical-session.target \
+              ${lib.getExe' config.systemd.package "systemd-inhibit"} \
+              --what=idle --who=nomos --why="Stay awake" \
+              ${lib.getExe' pkgs.coreutils "sleep"} infinity
+            swayosd-client --custom-message "Stay awake on" --custom-icon video-display-symbolic || true
+          fi
+          systemctl --user kill --signal=SIGRTMIN+8 waybar.service 2>/dev/null || true
+          ;;
+        status)
+          if systemctl --user is-active --quiet "$unit"; then
+            printf '{"text":"󰅶","class":"awake","tooltip":"Stay awake active (click to restore idle lock)"}\n'
+          else
+            printf '{"text":"","class":"idle"}\n'
+          fi
+          ;;
+        *)
+          echo "usage: nomos-idle [toggle|status]" >&2
+          exit 64
+          ;;
+      esac
+    '';
+  };
+
+  dndScript = pkgs.writeShellApplication {
+    name = "nomos-dnd";
+    runtimeInputs = [
+      pkgs.gnugrep
+      pkgs.mako
+      pkgs.swayosd
+    ];
+    text = ''
+      if makoctl mode -t do-not-disturb | grep -qx do-not-disturb; then
+        swayosd-client --custom-message "Do not disturb on" --custom-icon notifications-disabled-symbolic || true
+      else
+        swayosd-client --custom-message "Notifications on" --custom-icon preferences-system-notifications-symbolic || true
+      fi
+    '';
+  };
+
+  aspectToggleScript = pkgs.writeShellApplication {
+    name = "nomos-aspect-toggle";
+    runtimeInputs = [
+      config.programs.hyprland.package
+    ];
+    text = ''
+      hyprctl eval '
+        local v = hl.get_config("layout.single_window_aspect_ratio")
+        if v.x == 0 then
+          hl.config({ layout = { single_window_aspect_ratio = { 4, 3 } } })
+          hl.exec_cmd("${lib.getExe' pkgs.swayosd "swayosd-client"} --custom-message \"Single window: 4:3\" --custom-icon video-display-symbolic")
+        else
+          hl.config({ layout = { single_window_aspect_ratio = { 0, 0 } } })
+          hl.exec_cmd("${lib.getExe' pkgs.swayosd "swayosd-client"} --custom-message \"Single window: full width\" --custom-icon video-display-symbolic")
+        end
+      ' >/dev/null
+    '';
+  };
+
+  audioSwitchScript = pkgs.writeShellApplication {
+    name = "nomos-audio-switch";
+    runtimeInputs = [
+      pkgs.gawk
+      pkgs.jq
+      pkgs.pipewire
+      pkgs.swayosd
+      pkgs.wireplumber
+    ];
+    text = ''
+      current_id="$(wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk 'NR == 1 { gsub(/,/, "", $2); print $2 }' || true)"
+      next="$(pw-dump | jq -r --argjson cur "''${current_id:-0}" '
+        [ .[]
+          | select(.type == "PipeWire:Interface:Node" and .info.props."media.class" == "Audio/Sink")
+        ]
+        | sort_by(.id)
+        | if length == 0 then empty
+          else
+            ((map(.id) | index($cur)) // -1) as $i
+            | .[($i + 1) % length]
+            | "\(.id)\t\(.info.props."node.description" // .info.props."node.name")"
+          end
+      ')"
+
+      [ -n "$next" ] || exit 0
+      IFS=$'\t' read -r next_id next_desc <<< "$next"
+      wpctl set-default "$next_id"
+      swayosd-client --custom-message "$next_desc" --custom-icon audio-speakers-symbolic || true
+    '';
+  };
+
+  # Opens a new Ghostty window in the focused terminal's shell directory when
+  # passed its window PID, falling back to $HOME for non-terminal windows.
+  terminalScript = pkgs.writeShellApplication {
+    name = "nomos-terminal";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.ghostty
+      pkgs.uwsm
+    ];
+    text = ''
+      pid="''${1:-}"
+      cwd="$HOME"
+
+      if [ -n "$pid" ] && [ -d "/proc/$pid" ]; then
+        shell_pid=""
+        for f in /proc/"$pid"/task/*/children; do
+          [ -r "$f" ] || continue
+          children=()
+          read -ra children < "$f" 2>/dev/null || continue
+          for child in "''${children[@]}"; do
+            [ -r "/proc/$child/stat" ] || continue
+            # Only inherit from a session leader on a controlling tty, ignoring
+            # non-terminal subprocesses.
+            stat="$(cat "/proc/$child/stat" 2>/dev/null)" || continue
+            rest="''${stat##*) }"
+            read -r _ _ _ session tty_nr _ <<< "$rest"
+            if [ "$session" = "$child" ] && [ "$tty_nr" != "0" ]; then
+              if [ -z "$shell_pid" ] || [ "$child" -gt "$shell_pid" ]; then
+                shell_pid="$child"
+              fi
+            fi
+          done
+        done
+
+        if [ -n "$shell_pid" ]; then
+          candidate="$(readlink -f "/proc/$shell_pid/cwd" 2>/dev/null || true)"
+          if [ -d "$candidate" ]; then
+            cwd="$candidate"
+          fi
+        fi
+      fi
+
+      exec uwsm app -- ghostty --gtk-single-instance=false --working-directory="$cwd"
+    '';
+  };
+
+  # Focuses an existing window whose class matches the first argument (regex,
+  # case-insensitive), or launches the remaining arguments under UWSM.
+  focusOrLaunchScript = pkgs.writeShellApplication {
+    name = "nomos-focus-or-launch";
+    runtimeInputs = [
+      config.programs.hyprland.package
+      pkgs.jq
+      pkgs.uwsm
+    ];
+    text = ''
+      if [ "$#" -lt 2 ]; then
+        echo "usage: nomos-focus-or-launch <class-regex> <command> [args...]" >&2
+        exit 64
+      fi
+
+      pattern="$1"
+      shift
+
+      addr="$(hyprctl clients -j | jq -r --arg p "$pattern" '
+        first(.[] | select((.class // "") | test($p; "i")) | .address) // empty
+      ')"
+      if [ -n "$addr" ]; then
+        exec hyprctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })"
+      fi
+
+      exec uwsm app -- "$@"
     '';
   };
 
@@ -176,7 +441,9 @@ let
     ];
 
     capture.entries = [
-      (action "Screenshot region" "applets-screenshooter" (app "${screenshotScript}"))
+      (action "Screenshot region" "applets-screenshooter" (app (lib.getExe screenshotScript)))
+      (action "Annotate screenshot" "edit-select" (app "${lib.getExe screenshotScript} --annotate"))
+      (action "Extract text (OCR)" "edit-find-replace" (app "${lib.getExe screenshotScript} --ocr"))
       (action "Record region (start/stop)" "media-record" (app (lib.getExe screenrecordScript)))
       (action "Colour picker" "color-picker" (app "hyprpicker --autocopy"))
     ];
@@ -185,13 +452,20 @@ let
       (action "Top bar" "preferences-desktop-display"
         "systemctl --user kill --signal=SIGUSR1 waybar.service"
       )
-      (action "Do not disturb" "notification-disabled" "makoctl mode -t do-not-disturb")
+      (action "Do not disturb" "notification-disabled" (lib.getExe dndScript))
       (action "Night light" "redshift" "${lib.getExe nightlightScript} toggle")
+      (action "Stay awake" "preferences-desktop-screensaver" "${lib.getExe idleScript} toggle")
+      (action "Single-window aspect cap" "video-display" (lib.getExe aspectToggleScript))
     ];
 
     setup.entries = [
-      (action "Audio" "audio-volume-high" (app "pavucontrol"))
-      (action "Bluetooth" "bluetooth" (app "blueman-manager"))
+      (action "Audio" "audio-volume-high"
+        "${lib.getExe focusOrLaunchScript} '^org\\.pulseaudio\\.pavucontrol$' pavucontrol"
+      )
+      (action "Switch audio output" "audio-speakers" (lib.getExe audioSwitchScript))
+      (action "Bluetooth" "bluetooth"
+        "${lib.getExe focusOrLaunchScript} '^\\.blueman-manager-wrapped$' blueman-manager"
+      )
       (action "Network" "network-wireless" (tui "nmtui"))
       (action "Edit configuration" "accessories-text-editor" (tui "${editor} ."))
     ];
@@ -290,6 +564,54 @@ let
       cat ${tail} >> $out
     '';
 
+  swayosdStyle = pkgs.writeText "swayosd-nomos.css" ''
+    window#osd {
+      border-radius: 6px;
+      border: 2px solid ${dark.accent};
+      background: ${dark.bg};
+    }
+
+    window#osd #container {
+      margin: 12px 16px;
+    }
+
+    window#osd image,
+    window#osd label {
+      color: ${dark.fg};
+      font-family: "${mono.name}", "Symbols Nerd Font", monospace;
+      font-size: ${toString mono.size}px;
+    }
+
+    window#osd progressbar:disabled,
+    window#osd image:disabled {
+      opacity: 0.45;
+    }
+
+    window#osd progressbar,
+    window#osd segmentedprogress {
+      min-height: 6px;
+      border-radius: 3px;
+      background: transparent;
+      border: none;
+    }
+
+    window#osd trough,
+    window#osd segment {
+      min-height: inherit;
+      border-radius: inherit;
+      border: none;
+      background: ${dark.border};
+    }
+
+    window#osd progress,
+    window#osd segment.active {
+      min-height: inherit;
+      border-radius: inherit;
+      border: none;
+      background: ${dark.accent};
+    }
+  '';
+
   tuigreetCmd = lib.concatStringsSep " " [
     (lib.getExe pkgs.tuigreet)
     "--time"
@@ -330,6 +652,9 @@ let
           active_border = "rgba(${hexLower dark.accent}ee)",
           inactive_border = "rgba(${hexLower dark.border}aa)",
         },
+        resize_on_border = true,
+        extend_border_grab_area = 8,
+        hover_icon_on_border = true,
         layout = "dwindle",
       },
 
@@ -343,12 +668,45 @@ let
         },
       },
 
+      group = {
+        col = {
+          border_active = "rgba(${hexLower dark.accent}ee)",
+          border_inactive = "rgba(${hexLower dark.border}aa)",
+        },
+        groupbar = {
+          font_family = "${mono.name}",
+          font_size = ${toString mono.size},
+          font_weight_active = "bold",
+          font_weight_inactive = "normal",
+          height = 20,
+          indicator_height = 2,
+          indicator_gap = 2,
+          gaps_in = 4,
+          gaps_out = 0,
+          text_color = "rgb(${hexLower dark.fg})",
+          text_color_inactive = "rgb(${hexLower dark.dim})",
+          col = {
+            active = "rgba(${hexLower dark.surface}ee)",
+            inactive = "rgba(${hexLower dark.bg}cc)",
+          },
+          gradients = true,
+          gradient_rounding = 4,
+          gradient_round_only_edges = false,
+        },
+      },
+
       animations = {
         enabled = true,
       },
 
       dwindle = {
         preserve_split = true,
+        force_split = 2,
+      },
+
+      scrolling = {
+        column_width = 0.5,
+        fullscreen_on_one_column = true,
       },
 
       input = {
@@ -363,7 +721,26 @@ let
       misc = {
         force_default_wallpaper = 0,
         disable_hyprland_logo = true,
+        disable_splash_rendering = true,
         background_color = "rgb(${hexLower dark.bg})",
+        focus_on_activate = true,
+        on_focus_under_fullscreen = 1,
+        key_press_enables_dpms = true,
+        mouse_move_enables_dpms = true,
+        allow_session_lock_restore = true,
+      },
+
+      cursor = {
+        hide_on_key_press = true,
+      },
+
+      binds = {
+        hide_special_on_workspace_change = true,
+      },
+
+      ecosystem = {
+        no_update_news = true,
+        no_donation_nag = true,
       },
 
       -- Render XWayland clients at native resolution instead of upscaling
@@ -387,8 +764,93 @@ let
     hl.animation({ leaf = "layersOut",        enabled = true, speed = 1.2, bezier = "linear", style = "fade" })
     hl.animation({ leaf = "workspaces",       enabled = true, speed = 3,   bezier = "out",    style = "slidefade 15%" })
     hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 3,   bezier = "out",    style = "slidefadevert 15%" })
+    hl.animation({ leaf = "zoomFactor",       enabled = true, speed = 3,   bezier = "out" })
 
     local mod = "SUPER"
+
+    -- Rule-applied tags carry a trailing "*"; strip it when checking.
+    local function has_tag(win, name)
+      for _, tag in ipairs(win and win.tags or {}) do
+        if tag:gsub("%*$", "") == name then
+          return true
+        end
+      end
+      return false
+    end
+
+    -- Split synthetic key down/up with a brief timer so modifier state never sticks,
+    -- pinning both halves to the focused window so rapid focus changes don't leak key-up.
+    local function dispatch_shortcut(mods, key)
+      local win = hl.get_active_window()
+      if not win then
+        return
+      end
+      hl.dispatch(hl.dsp.send_key_state({ mods = mods, key = key, state = "down", window = win }))
+      hl.timer(function()
+        hl.dispatch(hl.dsp.send_key_state({ mods = mods, key = key, state = "up", window = win }))
+      end, { timeout = 50, type = "oneshot" })
+    end
+
+    local function send_shortcut(mods, key)
+      return function()
+        dispatch_shortcut(mods, key)
+      end
+    end
+
+    local function clipboard_key(key)
+      return function()
+        local mods = has_tag(hl.get_active_window(), "terminal") and "CTRL SHIFT" or "CTRL"
+        dispatch_shortcut(mods, key)
+      end
+    end
+
+    local function toggle_pop()
+      local win = hl.get_active_window()
+      if not win then
+        return
+      end
+
+      if win.pinned then
+        hl.dispatch(hl.dsp.window.pin({ window = win }))
+        hl.dispatch(hl.dsp.window.float({ action = "off", window = win }))
+        hl.dispatch(hl.dsp.window.tag({ tag = "-pop", window = win }))
+        return
+      end
+
+      local w, h = 1280, 840
+      local mon = win.monitor
+      if mon and mon.scale and mon.scale > 0 then
+        local mw, mh = mon.width / mon.scale, mon.height / mon.scale
+        if (mon.transform or 0) % 2 == 1 then
+          mw, mh = mh, mw
+        end
+        w = math.min(w, math.floor(mw * 0.65))
+        h = math.min(h, math.floor(mh * 0.7))
+      end
+
+      if not win.floating then
+        hl.dispatch(hl.dsp.window.float({ action = "on", window = win }))
+      end
+      hl.dispatch(hl.dsp.window.resize({ x = w, y = h, relative = false, window = win }))
+      hl.dispatch(hl.dsp.window.center({ window = win }))
+      hl.dispatch(hl.dsp.window.pin({ window = win }))
+      hl.dispatch(hl.dsp.window.tag({ tag = "+pop", window = win }))
+    end
+
+    -- Re-center popped windows when moved onto another monitor so they don't
+    -- land off-center at the previous monitor's offset.
+    hl.on("window.move_to_workspace", function(win, ws)
+      if not (win and ws and win.monitor and ws.monitor) then
+        return
+      end
+      if win.monitor.id == ws.monitor.id or not has_tag(win, "pop") then
+        return
+      end
+      local target = "address:" .. win.address
+      hl.timer(function()
+        hl.dispatch(hl.dsp.window.center({ window = target }))
+      end, { timeout = 1, type = "oneshot" })
+    end)
 
     -- Every bind carries a description: the Keybindings menu (SUPER + /) lists them.
 
@@ -399,21 +861,54 @@ let
     hl.bind(mod .. " + CTRL + V", hl.dsp.exec_cmd("walker -m clipboard"), { description = "Clipboard history" })
     hl.bind(mod .. " + CTRL + E", hl.dsp.exec_cmd("walker -m symbols"), { description = "Emoji & symbols" })
 
-    -- Apps & session controls
-    hl.bind(mod .. " + Return", hl.dsp.exec_cmd("ghostty"), { description = "Terminal" })
+    -- Universal clipboard (Ctrl+Shift in terminals, Ctrl elsewhere)
+    hl.bind(mod .. " + C", clipboard_key("C"), { description = "Copy" })
+    hl.bind(mod .. " + V", clipboard_key("V"), { description = "Paste" })
+    hl.bind(mod .. " + X", send_shortcut("CTRL", "X"), { description = "Cut" })
+    hl.bind(mod .. " + A", send_shortcut("CTRL", "A"), { description = "Select all" })
+
+    -- Apps, capture & session controls
+    hl.bind(mod .. " + Return", function()
+      local win = hl.get_active_window()
+      if win and win.pid and win.pid > 0 and has_tag(win, "terminal") then
+        hl.exec_cmd("${lib.getExe terminalScript} " .. win.pid)
+      else
+        hl.exec_cmd("${lib.getExe terminalScript}")
+      end
+    end, { description = "Terminal (inherit CWD)" })
     hl.bind(mod .. " + B", hl.dsp.exec_cmd("brave"), { description = "Browser" })
     hl.bind(mod .. " + Escape", hl.dsp.exec_cmd("loginctl lock-session"), { description = "Lock screen" })
-    hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("${screenshotScript}"), { description = "Screenshot region" })
+    hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("${lib.getExe screenshotScript}"), { description = "Screenshot region" })
+    hl.bind(mod .. " + SHIFT + A", hl.dsp.exec_cmd("${app "${lib.getExe screenshotScript} --annotate"}"), { description = "Annotate screenshot" })
+    hl.bind(mod .. " + SHIFT + T", hl.dsp.exec_cmd("${lib.getExe screenshotScript} --ocr"), { description = "Extract text (OCR)" })
     hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("${app (lib.getExe screenrecordScript)}"), { description = "Record region (start/stop)" })
+    hl.bind(mod .. " + SHIFT + C", hl.dsp.exec_cmd("${app "hyprpicker --autocopy"}"), { description = "Colour picker" })
+    hl.bind(mod .. " + CTRL + I", hl.dsp.exec_cmd("${lib.getExe idleScript} toggle"), { description = "Toggle stay awake" })
+    hl.bind(mod .. " + CTRL + N", hl.dsp.exec_cmd("${lib.getExe nightlightScript} toggle"), { description = "Toggle night light" })
     hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"), { description = "Log out" })
 
     -- Window management
     hl.bind(mod .. " + Q", hl.dsp.window.close(), { description = "Close window" })
-    hl.bind(mod .. " + F", hl.dsp.window.fullscreen(), { description = "Toggle fullscreen" })
-    hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }), { description = "Toggle floating" })
+    hl.bind(mod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }), { description = "Toggle fullscreen" })
+    hl.bind(mod .. " + ALT + F", hl.dsp.window.fullscreen({ mode = "maximized" }), { description = "Toggle maximize" })
+    hl.bind(mod .. " + CTRL + F", hl.dsp.window.fullscreen_state({ internal = 0, client = 2, action = "toggle" }), { description = "Toggle tiled fullscreen" })
+    hl.bind(mod .. " + T", hl.dsp.window.float({ action = "toggle" }), { description = "Toggle floating" })
+    hl.bind(mod .. " + O", toggle_pop, { description = "Pop window out (float & pin)" })
     hl.bind(mod .. " + P", hl.dsp.layout("togglesplit"), { description = "Toggle split direction" })
+    hl.bind(mod .. " + BackSpace", function()
+      local ws = hl.get_active_workspace()
+      if not ws or not ws.id or ws.id < 1 then
+        return
+      end
+      local next_layout = ws.tiled_layout == "scrolling" and "dwindle" or "scrolling"
+      hl.workspace_rule({ workspace = tostring(ws.id), layout = next_layout })
+      local icon = next_layout == "scrolling" and "view-dual-symbolic" or "view-grid-symbolic"
+      local label = next_layout == "scrolling" and "Scrolling layout" or "Dwindle layout"
+      hl.exec_cmd("swayosd-client --custom-message '" .. label .. "' --custom-icon " .. icon)
+    end, { description = "Toggle workspace layout (dwindle/scrolling)" })
+    hl.bind(mod .. " + CTRL + BackSpace", hl.dsp.exec_cmd("${lib.getExe aspectToggleScript}"), { description = "Toggle single-window aspect cap" })
 
-    -- Focus (Vim keys + arrows)
+    -- Focus, swap, and group moves (Vim keys + arrows)
     local dirs = {
       { "H", "left" },
       { "J", "down" },
@@ -427,30 +922,88 @@ let
     for _, d in ipairs(dirs) do
       hl.bind(mod .. " + " .. d[1], hl.dsp.focus({ direction = d[2] }), { description = "Focus " .. d[2] })
       hl.bind(mod .. " + SHIFT + " .. d[1], hl.dsp.window.swap({ direction = d[2] }), { description = "Swap window " .. d[2] })
+      hl.bind(mod .. " + ALT + " .. d[1], hl.dsp.window.move({ into_group = d[2] }), { description = "Move into group " .. d[2] })
     end
 
-    -- Workspaces 1..10
+    -- Cycle windows on the active workspace. Going backward lowers the outgoing
+    -- window instead of raising the target: bring_to_top moves the window to
+    -- the end of the cycle list, which would ping-pong backward cycling.
+    hl.bind("ALT + Tab", function()
+      hl.dispatch(hl.dsp.window.cycle_next())
+      hl.dispatch(hl.dsp.window.bring_to_top())
+    end, { description = "Cycle next window" })
+    hl.bind("ALT + SHIFT + Tab", function()
+      hl.dispatch(hl.dsp.window.alter_zorder({ mode = "bottom" }))
+      hl.dispatch(hl.dsp.window.cycle_next({ next = false }))
+    end, { description = "Cycle previous window" })
+
+    -- Window groups (tabs)
+    hl.bind(mod .. " + G", hl.dsp.group.toggle(), { description = "Toggle window group" })
+    hl.bind(mod .. " + ALT + G", hl.dsp.window.move({ out_of_group = true }), { description = "Remove window from group" })
+    hl.bind(mod .. " + ALT + Tab", hl.dsp.group.next(), { description = "Next window in group" })
+    hl.bind(mod .. " + ALT + SHIFT + Tab", hl.dsp.group.prev(), { description = "Previous window in group" })
+    hl.bind(mod .. " + bracketright", hl.dsp.group.next(), { description = "Next window in group" })
+    hl.bind(mod .. " + bracketleft", hl.dsp.group.prev(), { description = "Previous window in group" })
+
+    -- Keyboard resizing (100 px steps; ALT for 25 px fine steps)
+    hl.bind(mod .. " + minus", hl.dsp.window.resize({ x = -100, y = 0, relative = true }), { repeating = true, description = "Shrink window width" })
+    hl.bind(mod .. " + equal", hl.dsp.window.resize({ x = 100, y = 0, relative = true }), { repeating = true, description = "Expand window width" })
+    hl.bind(mod .. " + SHIFT + minus", hl.dsp.window.resize({ x = 0, y = -100, relative = true }), { repeating = true, description = "Shrink window height" })
+    hl.bind(mod .. " + SHIFT + equal", hl.dsp.window.resize({ x = 0, y = 100, relative = true }), { repeating = true, description = "Expand window height" })
+    hl.bind(mod .. " + ALT + minus", hl.dsp.window.resize({ x = -25, y = 0, relative = true }), { repeating = true, description = "Shrink window width (fine)" })
+    hl.bind(mod .. " + ALT + equal", hl.dsp.window.resize({ x = 25, y = 0, relative = true }), { repeating = true, description = "Expand window width (fine)" })
+    hl.bind(mod .. " + SHIFT + ALT + minus", hl.dsp.window.resize({ x = 0, y = -25, relative = true }), { repeating = true, description = "Shrink window height (fine)" })
+    hl.bind(mod .. " + SHIFT + ALT + equal", hl.dsp.window.resize({ x = 0, y = 25, relative = true }), { repeating = true, description = "Expand window height (fine)" })
+
+    -- Workspaces 1..10 & cycling
     for i = 1, 10 do
       local key = i % 10
       hl.bind(mod .. " + " .. key, hl.dsp.focus({ workspace = i }), { description = "Go to workspace " .. i })
       hl.bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }), { description = "Move window to workspace " .. i })
+      hl.bind(mod .. " + SHIFT + ALT + " .. key, hl.dsp.window.move({ workspace = i, follow = false }), { description = "Move window silently to workspace " .. i })
     end
+    hl.bind(mod .. " + Tab", hl.dsp.focus({ workspace = "m+1" }), { description = "Next workspace" })
+    hl.bind(mod .. " + SHIFT + Tab", hl.dsp.focus({ workspace = "m-1" }), { description = "Previous workspace" })
+    hl.bind(mod .. " + CTRL + Tab", hl.dsp.focus({ workspace = "previous_per_monitor" }), { description = "Former workspace" })
+
+    -- Scratchpad special workspace
+    hl.bind(mod .. " + S", hl.dsp.workspace.toggle_special("scratchpad"), { description = "Toggle scratchpad" })
+    hl.bind(mod .. " + ALT + S", hl.dsp.window.move({ workspace = "special:scratchpad", follow = false }), { description = "Move window to scratchpad" })
+
+    -- Screen zoom
+    hl.bind(mod .. " + CTRL + Z", function()
+      local zoom = hl.get_config("cursor.zoom_factor") or 1
+      hl.config({ cursor = { zoom_factor = zoom + 0.5 } })
+    end, { description = "Zoom in" })
+    hl.bind(mod .. " + CTRL + ALT + Z", function()
+      hl.config({ cursor = { zoom_factor = 1 } })
+    end, { description = "Reset zoom" })
+
+    -- Notifications (mako)
+    hl.bind(mod .. " + comma", hl.dsp.exec_cmd("makoctl dismiss"), { description = "Dismiss notification" })
+    hl.bind(mod .. " + SHIFT + comma", hl.dsp.exec_cmd("makoctl dismiss --all"), { description = "Dismiss all notifications" })
+    hl.bind(mod .. " + ALT + comma", hl.dsp.exec_cmd("makoctl restore"), { description = "Restore last notification" })
+    hl.bind(mod .. " + CTRL + comma", hl.dsp.exec_cmd("makoctl invoke"), { description = "Invoke notification action" })
+    hl.bind(mod .. " + CTRL + ALT + comma", hl.dsp.exec_cmd("${lib.getExe dndScript}"), { description = "Toggle do not disturb" })
 
     -- Mouse move/resize
     hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true, description = "Drag window" })
     hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true, description = "Resize window" })
 
-    -- Audio & media keys
-    hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true, description = "Volume up" })
-    hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { locked = true, repeating = true, description = "Volume down" })
-    hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true, description = "Mute output" })
-    hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true, description = "Mute microphone" })
-    hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true, description = "Next track" })
-    hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true, description = "Previous track" })
-    hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Play/pause" })
-    hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Play/pause" })
+    -- Audio & media keys (SwayOSD)
+    hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("swayosd-client --output-volume raise --max-volume 100"), { locked = true, repeating = true, description = "Volume up" })
+    hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("swayosd-client --output-volume lower"), { locked = true, repeating = true, description = "Volume down" })
+    hl.bind("ALT + XF86AudioRaiseVolume", hl.dsp.exec_cmd("swayosd-client --output-volume +1 --max-volume 100"), { locked = true, repeating = true, description = "Volume up (fine)" })
+    hl.bind("ALT + XF86AudioLowerVolume", hl.dsp.exec_cmd("swayosd-client --output-volume -1"), { locked = true, repeating = true, description = "Volume down (fine)" })
+    hl.bind("XF86AudioMute", hl.dsp.exec_cmd("swayosd-client --output-volume mute-toggle"), { locked = true, description = "Mute output" })
+    hl.bind("SHIFT + XF86AudioMute", hl.dsp.exec_cmd("${lib.getExe audioSwitchScript}"), { locked = true, description = "Switch audio output" })
+    hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("swayosd-client --input-volume mute-toggle"), { locked = true, description = "Mute microphone" })
+    hl.bind("XF86AudioNext", hl.dsp.exec_cmd("swayosd-client --playerctl next"), { locked = true, description = "Next track" })
+    hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("swayosd-client --playerctl prev"), { locked = true, description = "Previous track" })
+    hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("swayosd-client --playerctl play-pause"), { locked = true, description = "Play/pause" })
+    hl.bind("XF86AudioPause", hl.dsp.exec_cmd("swayosd-client --playerctl play-pause"), { locked = true, description = "Play/pause" })
 
-    -- Baseline window rules
+    -- Baseline window & layer rules
     hl.window_rule({
       name = "suppress-maximize-events",
       match = { class = ".*" },
@@ -471,9 +1024,47 @@ let
     })
 
     hl.window_rule({
+      name = "tag-terminals",
+      match = { class = "^(com\\.mitchellh\\.ghostty|Alacritty|kitty|foot)$" },
+      tag = "+terminal",
+    })
+
+    hl.window_rule({
       name = "float-utilities",
-      match = { class = "^(org\\.pulseaudio\\.pavucontrol|\\.blueman-manager-wrapped)$" },
+      match = { class = "^(org\\.pulseaudio\\.pavucontrol|\\.blueman-manager-wrapped|com\\.gabm\\.satty)$" },
       float = true,
+      center = true,
+    })
+
+    hl.window_rule({
+      name = "float-portals",
+      match = { class = "^(xdg-desktop-portal-gtk|org\\.freedesktop\\.impl\\.portal\\.desktop\\..*)$" },
+      float = true,
+      center = true,
+      size = "875 600",
+    })
+
+    hl.window_rule({
+      name = "pip-overlay",
+      match = { title = "^Picture.?in.?[Pp]icture$" },
+      float = true,
+      pin = true,
+      size = "600 338",
+      keep_aspect_ratio = true,
+      border_size = 0,
+      move = "(monitor_w-window_w-40) (monitor_h*0.04)",
+    })
+
+    hl.window_rule({
+      name = "hide-screenshare-indicator",
+      match = { title = "^.*is sharing (your screen|a window)\\.$" },
+      workspace = "special silent",
+    })
+
+    hl.layer_rule({
+      name = "no-anim-selection",
+      match = { namespace = "selection" },
+      no_anim = true,
     })
   '';
 
@@ -526,8 +1117,14 @@ let
     #network,
     #cpu,
     #memory,
+    #custom-idle,
     #custom-menu {
       font-size: ${toString (mono.size + 3)}px;
+    }
+
+    #custom-idle.awake {
+      padding: 0 10px;
+      color: ${ansi dark 3};
     }
 
     #pulseaudio.muted,
@@ -718,6 +1315,9 @@ in
             window-padding-x = 8;
             window-padding-y = 8;
             confirm-close-surface = false;
+            # Give each window its own PID so SUPER + Return resolves the
+            # focused terminal's shell directory reliably.
+            gtk-single-instance = false;
           }
           // lib.optionalAttrs themeCfg.enable (
             {
@@ -748,6 +1348,7 @@ in
             ];
             modules-center = [ "clock" ];
             modules-right = [
+              "custom/idle"
               "pulseaudio"
               "network"
               "cpu"
@@ -761,6 +1362,13 @@ in
               format = ""; # nf-linux-nixos
               tooltip-format = "System menu (SUPER + ALT + space)";
               on-click = "walker -m menus:nomos";
+            };
+            "custom/idle" = {
+              exec = "${lib.getExe idleScript} status";
+              return-type = "json";
+              interval = 30;
+              signal = 8;
+              on-click = "${lib.getExe idleScript} toggle";
             };
             clock = {
               format = "{:%a %b %d  %H:%M}";
@@ -776,8 +1384,9 @@ in
                 "󰕾"
               ];
               tooltip-format = "Volume {volume}% · {desc}";
-              on-click = "pavucontrol";
-              on-click-right = "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle";
+              on-click = "${lib.getExe focusOrLaunchScript} '^org\\.pulseaudio\\.pavucontrol$' pavucontrol";
+              on-click-middle = lib.getExe audioSwitchScript;
+              on-click-right = "swayosd-client --output-volume mute-toggle";
             };
             network = {
               format-wifi = "{icon}";
@@ -921,6 +1530,11 @@ in
 
       services = {
         hyprpolkitagent.enable = true;
+
+        swayosd = {
+          enable = true;
+          stylePath = lib.mkIf themeCfg.enable swayosdStyle;
+        };
 
         elephant.enable = true;
         walker = {
