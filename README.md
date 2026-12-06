@@ -6,7 +6,7 @@ Clean-slate Nix fleet configuration for macOS (`nix-darwin`) and NixOS hosts.
 
 ## Usage
 
-Verify Nix, host registration, and the flake without making changes:
+Verify Nix, host registration, formatting, linters, and flake evaluation without making changes:
 
 ```sh
 ./bootstrap --check
@@ -26,6 +26,16 @@ Target a specific host from `hosts/default.nix` instead of auto-detecting from h
 
 *(On an existing Mac's first `nix-darwin` activation, `nix-darwin` safely aborts if unmanaged files such as `/etc/bashrc`, `/etc/zshrc`, `/etc/zshenv`, `/etc/nix/nix.custom.conf`, or `/etc/pam.d/sudo_local` exist; review and rename each to `*.before-nix-darwin`, then re-run `./bootstrap`.)*
 
+### Development
+
+Format Nix files, run all checks, or enter the repo dev shell (`nixfmt`, `nixd`, `statix`, `deadnix`, `shellcheck`, `shfmt`):
+
+```sh
+nix fmt
+nix flake check
+nix develop
+```
+
 ### Rollback
 
 - **macOS generation:** `sudo darwin-rebuild switch --rollback`
@@ -37,6 +47,7 @@ Target a specific host from `hosts/default.nix` instead of auto-detecting from h
 - `bootstrap` — idempotent POSIX entry point (Stage 0 Nix install + host activation).
 - `flake.nix` — thin entry point declaring inputs and wiring host outputs.
 - `lib/mkSystem.nix` — single builder for both `darwinConfigurations` and `nixosConfigurations`.
+- `lib/dev.nix` — repo dev shell and automated `nix flake check` gates.
 - `hosts/default.nix` — fleet inventory (`platform`, `system`, `user`, state versions).
 - `hosts/<name>/default.nix` — per-host module toggles.
 - `modules/{common,darwin,nixos,home}/` — small, option-driven modules (`nomos.*`).

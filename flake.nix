@@ -18,16 +18,29 @@
   };
 
   outputs =
-    inputs@{ nixpkgs, ... }:
+    inputs@{ self, nixpkgs, ... }:
     let
       inherit (nixpkgs) lib;
       hosts = import ./hosts;
       mkSystem = import ./lib/mkSystem.nix { inherit inputs; };
+
+      supportedSystems = [
+        "aarch64-darwin"
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
+      forAllSystems = f: lib.genAttrs supportedSystems (system: f nixpkgs.legacyPackages.${system});
 
       hostsByPlatform = platform: lib.filterAttrs (_: spec: spec.platform == platform) hosts;
     in
     {
       darwinConfigurations = lib.mapAttrs mkSystem (hostsByPlatform "darwin");
       nixosConfigurations = lib.mapAttrs mkSystem (hostsByPlatform "nixos");
+
+      formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
+      devShells = forAllSystems (pkgs: {
+        default = (import ./lib/dev.nix { inherit self pkgs; }).devShell;
+      });
+      checks = forAllSystems (pkgs: (import ./lib/dev.nix { inherit self pkgs; }).checks);
     };
 }
