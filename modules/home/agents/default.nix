@@ -70,7 +70,6 @@ in
     }
     (lib.mkIf cfg.antigravity.enable {
       nomos = {
-        allowUnfreePackages = [ "antigravity-cli" ];
         agents.antigravity.hooks.diff-budget.Stop = [
           {
             type = "command";
@@ -130,7 +129,6 @@ in
         };
     })
     (lib.mkIf cfg.claudeCode.enable {
-      nomos.allowUnfreePackages = [ "claude-code" ];
       home-manager.users.${host.user}.programs.claude-code = {
         enable = true;
         mutableSettings = true;

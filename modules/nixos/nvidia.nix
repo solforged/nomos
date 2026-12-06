@@ -18,12 +18,6 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    nomos.allowUnfreePackages = [
-      "nvidia-persistenced"
-      "nvidia-settings"
-      "nvidia-x11"
-    ];
-
     services.xserver.videoDrivers = [ "nvidia" ];
 
     hardware = {
