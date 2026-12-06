@@ -7,6 +7,7 @@
 }:
 let
   cfg = config.nomos.nixos.media;
+  workstationCfg = config.nomos.nixos.workstation;
   themeCfg = config.nomos.theme;
 
   dark = themeCfg.palette.dark;
@@ -56,6 +57,17 @@ in
         pkgs.yt-dlp
         pkgs.zotero
       ];
+
+      wayland.windowManager.hyprland.extraConfig = lib.mkIf workstationCfg.enable (
+        lib.mkAfter ''
+          -- Media window rules (modules/nixos/media.nix).
+          hl.window_rule({
+            name = "mpv-idle-inhibit",
+            match = { class = "^mpv$" },
+            idle_inhibit = "fullscreen",
+          })
+        ''
+      );
 
       programs = {
         mpv = {
