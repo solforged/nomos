@@ -28,10 +28,13 @@
       touch "$out"
     '';
 
-    bootstrap-shell = pkgs.runCommand "check-bootstrap-shell" { } ''
-      sh -n ${self}/bootstrap
-      ${pkgs.shellcheck}/bin/shellcheck -s sh ${self}/bootstrap
-      ${pkgs.shfmt}/bin/shfmt -i 4 -ci -d ${self}/bootstrap
+    shell-scripts = pkgs.runCommand "check-shell-scripts" { } ''
+      for script in ${self}/bootstrap ${self}/modules/home/git/pre-push; do
+        sh -n "$script"
+        ${pkgs.shellcheck}/bin/shellcheck -s sh "$script"
+        ${pkgs.shfmt}/bin/shfmt -i 4 -ci -d "$script"
+      done
+      ${pkgs.zsh}/bin/zsh -n ${self}/modules/home/shell/prompt.zsh
       touch "$out"
     '';
   };
