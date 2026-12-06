@@ -37,6 +37,117 @@ let
     ${lib.getExe pkgs.libnotify} "Screenshot saved" "$file"
   '';
 
+  # Walker is the launcher UI; Elephant (a user service) supplies its
+  # providers: apps, calc, clipboard, symbols, files, and the menus below.
+  # Menu actions run as children of elephant.service, so anything long-lived
+  # goes through `uwsm app --` to get its own unit.
+  tomlFormat = pkgs.formats.toml { };
+
+  systemMenu = tomlFormat.generate "nomos-menu.toml" {
+    name = "nomos";
+    name_pretty = "System";
+    icon = "preferences-system";
+    fixed_order = true;
+    entries = [
+      {
+        text = "Keybindings";
+        icon = "input-keyboard";
+        submenu = "keybinds";
+      }
+      {
+        text = "Screenshot region";
+        icon = "camera-photo";
+        actions.run = "${screenshotScript}";
+      }
+      {
+        text = "Lock";
+        icon = "system-lock-screen";
+        actions.run = "uwsm app -- hyprlock";
+      }
+      {
+        text = "Log out";
+        icon = "system-log-out";
+        actions.run = "uwsm stop";
+      }
+      {
+        text = "Suspend";
+        icon = "system-suspend";
+        actions.run = "systemctl suspend";
+      }
+      {
+        text = "Reboot";
+        icon = "system-reboot";
+        actions.run = "systemctl reboot";
+      }
+      {
+        text = "Shut down";
+        icon = "system-shutdown";
+        actions.run = "systemctl poweroff";
+      }
+    ];
+  };
+
+  # Lists every bind that carries a `description`, so labelling a bind in
+  # hyprlandLua is what puts it in the cheatsheet.
+  keybindsMenu = ''
+    Name = "keybinds"
+    NamePretty = "Keybindings"
+    Icon = "input-keyboard"
+    FixedOrder = true
+
+    function GetEntries()
+      local entries = {}
+      local handle = io.popen([[${lib.getExe' config.programs.hyprland.package "hyprctl"} binds -j | ${lib.getExe pkgs.jq} -r '
+        def bit($n): ((. / $n) | floor) % 2 == 1;
+        def mods:
+          [ [64, "SUPER"], [4, "CTRL"], [8, "ALT"], [1, "SHIFT"] ] as $names
+          | . as $mask
+          | [ $names[] as [$bit, $name] | select($mask | bit($bit)) | $name ];
+        .[]
+        | select(.has_description)
+        | "\((.modmask | mods) + [.key] | join(" + "))\t\(.description)"
+      ']])
+      if handle then
+        for line in handle:lines() do
+          local combo, desc = line:match("^(.-)\t(.*)$")
+          if combo then
+            table.insert(entries, { Text = desc, Subtext = combo })
+          end
+        end
+        handle:close()
+      end
+      return entries
+    end
+  '';
+
+  # Walker's default theme, recoloured: its palette is five @define-color
+  # lines, and a theme's style.css replaces the default CSS wholesale.
+  walkerStyle =
+    let
+      head = pkgs.writeText "walker-nomos-head.css" ''
+        @define-color window_bg_color ${dark.bg};
+        @define-color accent_bg_color ${dark.accent};
+        @define-color theme_fg_color ${dark.fg};
+        @define-color error_bg_color ${ansi dark 1};
+        @define-color error_fg_color ${dark.fg};
+      '';
+      tail = pkgs.writeText "walker-nomos-tail.css" ''
+        * {
+          font-family: "${mono.name}", "Symbols Nerd Font", monospace;
+        }
+
+        .box-wrapper {
+          border-radius: 6px;
+          border: 2px solid @accent_bg_color;
+        }
+      '';
+    in
+    pkgs.runCommand "walker-nomos-style.css" { } ''
+      cat ${head} > $out
+      grep -v '^@define-color' ${pkgs.walker.src}/resources/themes/default/style.css >> $out
+      cat ${tail} >> $out
+    '';
+
   tuigreetCmd = lib.concatStringsSep " " [
     (lib.getExe pkgs.tuigreet)
     "--time"
@@ -113,19 +224,27 @@ let
 
     local mod = "SUPER"
 
-    -- Launchers & session controls
-    hl.bind(mod .. " + Return", hl.dsp.exec_cmd("ghostty"))
-    hl.bind(mod .. " + D", hl.dsp.exec_cmd("fuzzel"))
-    hl.bind(mod .. " + B", hl.dsp.exec_cmd("brave"))
-    hl.bind(mod .. " + Escape", hl.dsp.exec_cmd("hyprlock"))
-    hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("${screenshotScript}"))
-    hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"))
+    -- Every bind carries a description: the Keybindings menu (SUPER + /) lists them.
+
+    -- Discovery (Walker; type ; in the launcher to list every provider)
+    hl.bind(mod .. " + space", hl.dsp.exec_cmd("walker"), { description = "Launcher" })
+    hl.bind(mod .. " + ALT + space", hl.dsp.exec_cmd("walker -m menus:nomos"), { description = "System menu" })
+    hl.bind(mod .. " + slash", hl.dsp.exec_cmd("walker -m menus:keybinds"), { description = "Keybinding cheatsheet" })
+    hl.bind(mod .. " + CTRL + V", hl.dsp.exec_cmd("walker -m clipboard"), { description = "Clipboard history" })
+    hl.bind(mod .. " + CTRL + E", hl.dsp.exec_cmd("walker -m symbols"), { description = "Emoji & symbols" })
+
+    -- Apps & session controls
+    hl.bind(mod .. " + Return", hl.dsp.exec_cmd("ghostty"), { description = "Terminal" })
+    hl.bind(mod .. " + B", hl.dsp.exec_cmd("brave"), { description = "Browser" })
+    hl.bind(mod .. " + Escape", hl.dsp.exec_cmd("hyprlock"), { description = "Lock screen" })
+    hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("${screenshotScript}"), { description = "Screenshot region" })
+    hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"), { description = "Log out" })
 
     -- Window management
-    hl.bind(mod .. " + Q", hl.dsp.window.close())
-    hl.bind(mod .. " + F", hl.dsp.window.fullscreen())
-    hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
-    hl.bind(mod .. " + P", hl.dsp.layout("togglesplit"))
+    hl.bind(mod .. " + Q", hl.dsp.window.close(), { description = "Close window" })
+    hl.bind(mod .. " + F", hl.dsp.window.fullscreen(), { description = "Toggle fullscreen" })
+    hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }), { description = "Toggle floating" })
+    hl.bind(mod .. " + P", hl.dsp.layout("togglesplit"), { description = "Toggle split direction" })
 
     -- Focus (Vim keys + arrows)
     local dirs = {
@@ -139,30 +258,30 @@ let
       { "right", "right" },
     }
     for _, d in ipairs(dirs) do
-      hl.bind(mod .. " + " .. d[1], hl.dsp.focus({ direction = d[2] }))
-      hl.bind(mod .. " + SHIFT + " .. d[1], hl.dsp.window.swap({ direction = d[2] }))
+      hl.bind(mod .. " + " .. d[1], hl.dsp.focus({ direction = d[2] }), { description = "Focus " .. d[2] })
+      hl.bind(mod .. " + SHIFT + " .. d[1], hl.dsp.window.swap({ direction = d[2] }), { description = "Swap window " .. d[2] })
     end
 
     -- Workspaces 1..10
     for i = 1, 10 do
       local key = i % 10
-      hl.bind(mod .. " + " .. key, hl.dsp.focus({ workspace = i }))
-      hl.bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
+      hl.bind(mod .. " + " .. key, hl.dsp.focus({ workspace = i }), { description = "Go to workspace " .. i })
+      hl.bind(mod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }), { description = "Move window to workspace " .. i })
     end
 
     -- Mouse move/resize
-    hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
-    hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+    hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true, description = "Drag window" })
+    hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true, description = "Resize window" })
 
     -- Audio & media keys
-    hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
-    hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { locked = true, repeating = true })
-    hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true })
-    hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true })
-    hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
-    hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
-    hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-    hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+    hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true, description = "Volume up" })
+    hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { locked = true, repeating = true, description = "Volume down" })
+    hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true, description = "Mute output" })
+    hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true, description = "Mute microphone" })
+    hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true, description = "Next track" })
+    hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true, description = "Previous track" })
+    hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Play/pause" })
+    hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Play/pause" })
 
     -- Baseline window rules
     hl.window_rule({
@@ -204,6 +323,11 @@ let
       background: ${dark.bg};
       color: ${dark.fg};
       border-bottom: 1px solid ${dark.border};
+    }
+
+    #custom-menu {
+      padding: 0 10px;
+      color: ${dark.accent};
     }
 
     #workspaces button {
@@ -286,6 +410,8 @@ in
         packages = [
           pkgs.brave
           pkgs.grim
+          # Elephant's clipboard provider shells out to `identify` for images.
+          pkgs.imagemagick
           pkgs.libnotify
           pkgs.pavucontrol
           pkgs.playerctl
@@ -306,6 +432,12 @@ in
           "x-scheme-handler/about" = "brave-browser.desktop";
           "x-scheme-handler/unknown" = "brave-browser.desktop";
         };
+      };
+
+      xdg.configFile = {
+        "elephant/menus/nomos.toml".source = systemMenu;
+        "elephant/menus/keybinds.lua".text = keybindsMenu;
+        "walker/themes/nomos/style.css" = lib.mkIf themeCfg.enable { source = walkerStyle; };
       };
 
       dconf.settings."org/gnome/desktop/interface" = {
@@ -358,7 +490,10 @@ in
             layer = "top";
             position = "top";
             height = 28;
-            modules-left = [ "hyprland/workspaces" ];
+            modules-left = [
+              "custom/menu"
+              "hyprland/workspaces"
+            ];
             modules-center = [ "clock" ];
             modules-right = [
               "pulseaudio"
@@ -368,6 +503,11 @@ in
               "tray"
             ];
 
+            "custom/menu" = {
+              format = "nomos";
+              tooltip-format = "System menu (SUPER + ALT + space)";
+              on-click = "walker -m menus:nomos";
+            };
             clock.format = "{:%a %b %d  %H:%M}";
             pulseaudio = {
               format = "vol {volume}%";
@@ -385,30 +525,6 @@ in
             tray.spacing = 8;
           };
           style = waybarCss;
-        };
-
-        fuzzel = {
-          enable = true;
-          settings = {
-            main = {
-              font = "${mono.name}:size=${toString mono.size}";
-              launch-prefix = "uwsm app -- ";
-              terminal = "ghostty -e";
-            };
-            colors = lib.mkIf themeCfg.enable {
-              background = "${hexLower dark.bg}f2";
-              text = "${hexLower dark.fg}ff";
-              match = "${hexLower dark.accent}ff";
-              selection = "${hexLower dark.selection}ff";
-              selection-text = "${hexLower dark.fg}ff";
-              selection-match = "${hexLower dark.accent}ff";
-              border = "${hexLower dark.accent}ff";
-            };
-            border = {
-              width = 2;
-              radius = 6;
-            };
-          };
         };
 
         hyprlock = {
@@ -456,6 +572,13 @@ in
 
       services = {
         hyprpolkitagent.enable = true;
+
+        elephant.enable = true;
+        walker = {
+          enable = true;
+          systemd.enable = true;
+          settings = lib.mkIf themeCfg.enable { theme = "nomos"; };
+        };
         mako = {
           enable = true;
           settings = {
