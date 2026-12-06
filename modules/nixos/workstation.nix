@@ -14,6 +14,8 @@ let
   light = themeCfg.palette.light;
   mono = themeCfg.font.mono;
 
+  cursorSize = 24;
+
   hex = c: lib.removePrefix "#" c;
   hexLower = c: lib.toLower (hex c);
   ansi = p: idx: builtins.elemAt p.ansi idx;
@@ -171,8 +173,6 @@ let
       scale = "auto",
     })
 
-    hl.env("XCURSOR_SIZE", "24")
-    hl.env("HYPRCURSOR_SIZE", "24")
     hl.env("QT_QPA_PLATFORM", "wayland;xcb")
     hl.env("GDK_BACKEND", "wayland,x11,*")
     hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
@@ -421,8 +421,27 @@ in
           pkgs.xdg-utils
         ];
 
-        sessionVariables.BROWSER = "brave";
+        sessionVariables = {
+          BROWSER = "brave";
+          # pointerCursor's hyprcursor switch would reuse the XCursor theme
+          # name; Nordzy ships a native hyprcursor build under its own name.
+          HYPRCURSOR_THEME = "Nordzy-hyprcursors";
+          HYPRCURSOR_SIZE = cursorSize;
+        };
+
+        # XCursor theme for GTK, Qt, and XWayland clients; also sets
+        # XCURSOR_THEME/XCURSOR_SIZE and the GTK/dconf cursor settings.
+        pointerCursor = {
+          enable = true;
+          name = "Nordzy-cursors";
+          package = pkgs.nordzy-cursor-theme;
+          size = cursorSize;
+          gtk.enable = true;
+        };
       };
+
+      # Writes the GTK settings files and dconf keys pointerCursor.gtk targets.
+      gtk.enable = true;
 
       xdg.mimeApps = {
         enable = true;
