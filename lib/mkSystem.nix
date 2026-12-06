@@ -28,6 +28,7 @@ else if host.platform == "nixos" then
     inherit specialArgs;
     modules = [
       inputs.disko.nixosModules.disko
+      inputs.lanzaboote.nixosModules.lanzaboote
       inputs.home-manager.nixosModules.home-manager
       inputs.sops-nix.nixosModules.sops
       ../modules/common

@@ -17,6 +17,11 @@ in
       description = "SSH public keys authorized to log into the primary user on this NixOS host.";
     };
 
+    secureBoot.enable = lib.mkEnableOption ''
+      Secure Boot through Lanzaboote. Keys are generated on first boot and,
+      with the firmware in setup mode, enrolled on the next; see
+      docs/secure-boot.md'';
+
     u2fKeys = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
@@ -32,13 +37,26 @@ in
   config = {
     boot.loader = {
       systemd-boot = {
-        enable = lib.mkDefault true;
+        # Lanzaboote installs its own signed systemd-boot.
+        enable = lib.mkDefault (!cfg.secureBoot.enable);
         configurationLimit = lib.mkDefault 10;
         # The editor allows init=/bin/sh at the console, a root shell
         # with no password.
         editor = false;
       };
       efi.canTouchEfiVariables = lib.mkDefault true;
+    };
+
+    # Inherits configurationLimit and editor = false from systemd-boot above.
+    boot.lanzaboote = lib.mkIf cfg.secureBoot.enable {
+      enable = true;
+      pkiBundle = "/var/lib/sbctl";
+      autoGenerateKeys.enable = true;
+      # Microsoft's keys are included by default; NVIDIA option ROMs need them.
+      autoEnrollKeys = {
+        enable = true;
+        autoReboot = true;
+      };
     };
 
     zramSwap.enable = lib.mkDefault true;
@@ -141,7 +159,8 @@ in
       pkgs.curl
       pkgs.git
       pkgs.vim
-    ];
+    ]
+    ++ lib.optional cfg.secureBoot.enable pkgs.sbctl;
 
     system = {
       stateVersion = host.nixosStateVersion;
