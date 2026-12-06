@@ -69,6 +69,7 @@ in
             layouts.main.pane_gaps = lib.mkDefault "off";
           };
         };
+        memoryWiki.enable = lib.mkDefault true;
         passwords.enable = lib.mkDefault true;
         ssh = {
           yubikey = lib.mkDefault true;
@@ -96,6 +97,7 @@ in
       nomos = {
         containers.enable = lib.mkDefault true;
         editor.enable = lib.mkDefault true;
+        memoryWiki.enable = lib.mkDefault true;
         tailscale.mode = lib.mkDefault "daemon";
       }
       // lib.optionalAttrs isDarwin {

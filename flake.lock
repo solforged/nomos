@@ -171,6 +171,26 @@
         "type": "github"
       }
     },
+    "memory-wiki": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796538117,
+        "narHash": "sha256-xxjm9UuHnmS/jz+gkshmvzbyZYReyBRUKpBfLGOOewc=",
+        "owner": "solforged",
+        "repo": "memory-wiki",
+        "rev": "4caafffe5fcbd65f182f720503feb9981521035c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "solforged",
+        "repo": "memory-wiki",
+        "type": "github"
+      }
+    },
     "mitos": {
       "inputs": {
         "nixpkgs": [
@@ -332,6 +352,7 @@
       "inputs": {
         "determinate": "determinate",
         "home-manager": "home-manager",
+        "memory-wiki": "memory-wiki",
         "mitos": "mitos",
         "nix-darwin": "nix-darwin",
         "nix-homebrew": "nix-homebrew",

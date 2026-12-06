@@ -7,6 +7,7 @@
     ./editor
     ./git
     ./herdr
+    ./memory-wiki
     ./passwords
     ./shell
     ./ssh
