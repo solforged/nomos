@@ -3,12 +3,30 @@
 # Usage: git sign [--root | <base-ref>]
 set -eu
 
+SSH_AGENT="@sshAgent@"
+SSH_ADD="@sshAdd@"
+ephemeral_agent_pid=""
+
+cleanup() {
+    if [ -n "$ephemeral_agent_pid" ]; then
+        SSH_AGENT_PID="$ephemeral_agent_pid" "$SSH_AGENT" -k >/dev/null 2>&1 || true
+        ephemeral_agent_pid=""
+    fi
+}
+
+trap cleanup EXIT
+trap 'cleanup; exit 130' INT
+trap 'cleanup; exit 143' TERM
+trap 'cleanup; exit 129' HUP
+
 usage() {
     cat <<'EOF'
 Usage: git sign [--root | <base-ref>]
 
 Signs unsigned commits on the current branch using your configured SSH/YubiKey
 signing key, skipping any already-signed prefix commits to minimize taps.
+Unlocks the SSH signing key once in an ephemeral ssh-agent for the duration of
+the run so passphrases are not prompted on every commit.
 
   (no args)   Sign unsigned commits since the upstream tracking branch (@{u}).
   <base-ref>  Sign unsigned commits in <base-ref>..HEAD.
@@ -26,6 +44,46 @@ is_unsigned() {
     case "$status" in
         N | B | R) return 0 ;;
         *) return 1 ;;
+    esac
+}
+
+key_loaded_in_agent() {
+    pub_key="$1"
+    [ -n "${SSH_AUTH_SOCK:-}" ] || return 1
+    key_blob="$(awk '{print $1 " " $2}' "$pub_key" 2>/dev/null || true)"
+    [ -n "$key_blob" ] || return 1
+    "$SSH_ADD" -L 2>/dev/null | awk '{print $1 " " $2}' | grep -Fqx -- "$key_blob"
+}
+
+prepare_ssh_agent() {
+    [ "$(git config --get gpg.format 2>/dev/null || true)" = "ssh" ] || return 0
+    signing_key="$(git config --path --get user.signingkey 2>/dev/null || true)"
+    [ -n "$signing_key" ] || return 0
+
+    case "$signing_key" in
+        key::*) return 0 ;;
+        *.pub)
+            pub_key="$signing_key"
+            priv_key="${signing_key%.pub}"
+            ;;
+        *) return 0 ;;
+    esac
+
+    [ -f "$pub_key" ] && [ -f "$priv_key" ] || return 0
+    if key_loaded_in_agent "$pub_key"; then
+        return 0
+    fi
+
+    # Unlock the signing key once in a short-lived agent so git rebase does not
+    # re-prompt for the key passphrase on every commit.
+    eval "$("$SSH_AGENT" -s)" >/dev/null
+    ephemeral_agent_pid="$SSH_AGENT_PID"
+    "$SSH_ADD" "$priv_key"
+
+    case "$(awk '{print $1}' "$pub_key" 2>/dev/null || true)" in
+        sk-*)
+            printf 'Signing key unlocked for this run; tap your YubiKey as each commit is signed.\n'
+            ;;
     esac
 }
 
@@ -96,6 +154,7 @@ main() {
         exit 0
     fi
 
+    prepare_ssh_agent
     printf 'Signing commits starting at %s...\n' "$(git rev-parse --short "$oldest_unsigned")"
     sign_from_commit "$oldest_unsigned"
 }

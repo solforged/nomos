@@ -8,8 +8,15 @@
 let
   cfg = config.nomos.git;
   sshKeygen = lib.getExe' pkgs.openssh "ssh-keygen";
+  sshAgent = lib.getExe' pkgs.openssh "ssh-agent";
+  sshAdd = lib.getExe' pkgs.openssh "ssh-add";
   gitSignPkg = pkgs.runCommand "git-sign" { } ''
-    install -Dm755 ${./git-sign} "$out/bin/git-sign"
+    mkdir -p "$out/bin"
+    sed \
+      -e "s|@sshAgent@|${sshAgent}|g" \
+      -e "s|@sshAdd@|${sshAdd}|g" \
+      ${./git-sign} > "$out/bin/git-sign"
+    chmod +x "$out/bin/git-sign"
   '';
 in
 {
