@@ -8,14 +8,29 @@
 let
   cfg = config.nomos.agents;
   hasInstructions = cfg.instructions != null;
+  jsonFormat = pkgs.formats.json { };
   skillsDir = ./skills;
   bundledSkills = lib.mapAttrs (name: _type: skillsDir + "/${name}") (
     lib.filterAttrs (_name: type: type == "directory") (builtins.readDir skillsDir)
   );
+  diffBudgetBin = pkgs.writeShellScript "nomos-diff-budget-stop" ''
+    exec ${lib.getExe pkgs.nodejs} ${./hooks/diff-budget-stop.mjs} "$@"
+  '';
+  statusLineBin = pkgs.writeShellScript "nomos-agent-statusline" ''
+    exec ${lib.getExe pkgs.nodejs} ${./hooks/statusline.mjs} "$@"
+  '';
+  agyHooksJson = jsonFormat.generate "antigravity-hooks.json" cfg.antigravity.hooks;
 in
 {
   options.nomos.agents = {
-    antigravity.enable = lib.mkEnableOption "Antigravity CLI (agy) and Node.js hook runtime";
+    antigravity = {
+      enable = lib.mkEnableOption "Antigravity CLI (agy) and Node.js hook runtime";
+      hooks = lib.mkOption {
+        inherit (jsonFormat) type;
+        default = { };
+        description = "Hook groups deep-merged into writable ~/.gemini/config/hooks.json.";
+      };
+    };
     claudeCode.enable = lib.mkEnableOption "Claude Code CLI (claude)";
     codex.enable = lib.mkEnableOption "OpenAI Codex CLI (codex)";
 
@@ -37,24 +52,77 @@ in
       nomos.agents.skills = lib.mapAttrs (_: lib.mkDefault) bundledSkills;
     }
     (lib.mkIf cfg.antigravity.enable {
-      nomos.allowUnfreePackages = [ "antigravity-cli" ];
-      home-manager.users.${host.user} = {
-        home.packages = [ pkgs.nodejs ];
-        programs.antigravity-cli = {
-          enable = true;
-          context = lib.optionalAttrs hasInstructions {
-            AGENTS = cfg.instructions;
-          };
-          inherit (cfg) skills;
-        };
+      nomos = {
+        allowUnfreePackages = [ "antigravity-cli" ];
+        agents.antigravity.hooks.diff-budget.Stop = [
+          {
+            type = "command";
+            command = "${diffBudgetBin} --harness agy";
+            timeout = 5;
+          }
+        ];
       };
+      home-manager.users.${host.user} =
+        { config, lib, ... }:
+        {
+          home = {
+            packages = [ pkgs.nodejs ];
+
+            activation.antigravityHooks = lib.mkIf (cfg.antigravity.hooks != { }) (
+              lib.hm.dag.entryAfter [ "linkGeneration" ] (
+                lib.hm.generators.mkImpureConfigMerger {
+                  inherit pkgs;
+                  format = "json";
+                  empty = "{}";
+                  jqOperation = "$dynamic * $static";
+                  path = "${config.home.homeDirectory}/.gemini/config/hooks.json";
+                  staticSettings = agyHooksJson;
+                  mode = "600";
+                }
+              )
+            );
+          };
+
+          programs.antigravity-cli = {
+            enable = true;
+            mutableSettings = true;
+            settings.statusLine = {
+              type = "command";
+              command = "${statusLineBin} --harness agy";
+              enabled = true;
+            };
+            context = lib.optionalAttrs hasInstructions {
+              AGENTS = cfg.instructions;
+            };
+            inherit (cfg) skills;
+          };
+        };
     })
     (lib.mkIf cfg.claudeCode.enable {
       nomos.allowUnfreePackages = [ "claude-code" ];
       home-manager.users.${host.user}.programs.claude-code = {
         enable = true;
+        mutableSettings = true;
         context = lib.mkIf hasInstructions cfg.instructions;
         inherit (cfg) skills;
+        settings = {
+          statusLine = {
+            type = "command";
+            command = "${statusLineBin} --harness claude";
+            refreshInterval = 10;
+          };
+          hooks.Stop = [
+            {
+              hooks = [
+                {
+                  type = "command";
+                  command = "${diffBudgetBin} --harness claude";
+                  timeout = 5;
+                }
+              ];
+            }
+          ];
+        };
       };
     })
     (lib.mkIf cfg.codex.enable {

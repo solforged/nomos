@@ -12,38 +12,6 @@ let
   isDarwin = host.platform == "darwin";
   wikiPkg = inputs.memory-wiki.packages.${host.system}.default;
   wikiBin = lib.getExe wikiPkg;
-  jsonFormat = pkgs.formats.json { };
-
-  agyHooksJson = jsonFormat.generate "memory-wiki-agy-hooks.json" {
-    memory-wiki = {
-      SessionStart = [
-        {
-          type = "command";
-          command = "${wikiBin} hook agy";
-          timeout = 5;
-        }
-      ];
-      PreInvocation = [
-        {
-          type = "command";
-          command = "${wikiBin} hook agy";
-          timeout = 5;
-        }
-      ];
-      PreToolUse = [
-        {
-          matcher = "run_command|run_workflow|read_file|write_file|edit_file|view_file|write_to_file|replace_file_content|multi_replace_file_content|grep_search|find_by_name|list_dir";
-          hooks = [
-            {
-              type = "command";
-              command = "${wikiBin} hook agy";
-              timeout = 5;
-            }
-          ];
-        }
-      ];
-    };
-  };
 
   jobPath = lib.concatStringsSep ":" [
     (lib.makeBinPath [
@@ -106,10 +74,41 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    nomos.agents.skills = {
-      memory-wiki = "${inputs.memory-wiki}/skills/memory-wiki";
-      park = "${inputs.memory-wiki}/skills/park";
-      wiki-sync = "${inputs.memory-wiki}/skills/wiki-sync";
+    nomos.agents = {
+      skills = {
+        memory-wiki = "${inputs.memory-wiki}/skills/memory-wiki";
+        park = "${inputs.memory-wiki}/skills/park";
+        wiki-sync = "${inputs.memory-wiki}/skills/wiki-sync";
+      };
+
+      antigravity.hooks.memory-wiki = lib.mkIf agentsCfg.antigravity.enable {
+        SessionStart = [
+          {
+            type = "command";
+            command = "${wikiBin} hook agy";
+            timeout = 5;
+          }
+        ];
+        PreInvocation = [
+          {
+            type = "command";
+            command = "${wikiBin} hook agy";
+            timeout = 5;
+          }
+        ];
+        PreToolUse = [
+          {
+            matcher = "run_command|run_workflow|read_file|write_file|edit_file|view_file|write_to_file|replace_file_content|multi_replace_file_content|grep_search|find_by_name|list_dir";
+            hooks = [
+              {
+                type = "command";
+                command = "${wikiBin} hook agy";
+                timeout = 5;
+              }
+            ];
+          }
+        ];
+      };
     };
 
     home-manager.users.${host.user} =
@@ -127,27 +126,11 @@ in
         home = {
           packages = [ wikiPkg ];
 
-          activation = {
-            memoryWikiAgyHooks = lib.mkIf agentsCfg.antigravity.enable (
-              lib.hm.dag.entryAfter [ "linkGeneration" ] (
-                lib.hm.generators.mkImpureConfigMerger {
-                  inherit pkgs;
-                  format = "json";
-                  empty = "{}";
-                  jqOperation = "$dynamic * $static";
-                  path = "${config.home.homeDirectory}/.gemini/config/hooks.json";
-                  staticSettings = agyHooksJson;
-                  mode = "600";
-                }
-              )
-            );
-
-            memoryWikiCacheDirs = lib.mkIf (isDarwin && (cfg.sync.enable || cfg.dream.enable)) (
-              lib.hm.dag.entryBefore [ "setupLaunchAgents" ] ''
-                run mkdir -p ${lib.escapeShellArg "${wikiCacheDir}/sync"} ${lib.escapeShellArg "${wikiCacheDir}/dream"}
-              ''
-            );
-          };
+          activation.memoryWikiCacheDirs = lib.mkIf (isDarwin && (cfg.sync.enable || cfg.dream.enable)) (
+            lib.hm.dag.entryBefore [ "setupLaunchAgents" ] ''
+              run mkdir -p ${lib.escapeShellArg "${wikiCacheDir}/sync"} ${lib.escapeShellArg "${wikiCacheDir}/dream"}
+            ''
+          );
         };
 
         programs.claude-code = lib.mkIf agentsCfg.claudeCode.enable {
