@@ -7,6 +7,7 @@
 }:
 let
   cfg = config.nomos.passwords;
+  agentsCfg = config.nomos.agents;
   isDarwin = host.platform == "darwin";
 in
 {
@@ -23,10 +24,19 @@ in
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
       {
-        home-manager.users.${host.user}.home.packages = [
-          pkgs.proton-pass-cli
-        ]
-        ++ lib.optional (!isDarwin && cfg.desktop) pkgs.proton-pass;
+        nomos.agents.skills.proton-pass = ./skill;
+
+        home-manager.users.${host.user} = {
+          home.packages = [
+            pkgs.proton-pass-cli
+          ]
+          ++ lib.optional (!isDarwin && cfg.desktop) pkgs.proton-pass;
+
+          programs.claude-code = lib.mkIf agentsCfg.claudeCode.enable {
+            mutableSettings = true;
+            settings.sandbox.excludedCommands = [ "pass-cli" ];
+          };
+        };
       }
       (lib.optionalAttrs isDarwin {
         assertions = [
