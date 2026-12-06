@@ -85,6 +85,12 @@ cmd_backup() {
   local dir=$1 user archive
   user=$(id -un)
   archive="$dir/$(uname -n)-backup.tar.zst"
+  [ -d "$dir" ] || die "$dir is not a directory; mount the USB drive first"
+  # Compare devices without btrfs's [/subvolume] suffix.
+  local src home_src
+  src=$(findmnt -no SOURCE --target "$dir")
+  home_src=$(findmnt -no SOURCE --target "/home/$user")
+  [ "${src%%[*}" != "${home_src%%[*}" ] || die "$dir is on the disk being replaced"
   case "$(findmnt -no FSTYPE --target "$dir")" in
     vfat) die "$dir is FAT32, which caps files at 4 GiB; use ext4 or exFAT" ;;
   esac
