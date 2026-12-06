@@ -181,10 +181,11 @@ cmd_finish() {
     die "Secure Boot is not enforcing yet. If keys are enrolled, set the firmware's OS Type to Windows UEFI mode."
   fi
   sudo sbctl verify || true
-  echo "Binding the TPM to Secure Boot state (PCR 7) and PCR 15 = 0; unlock with the passphrase or a YubiKey:"
-  sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto \
+  echo "Binding the TPM to Secure Boot state (PCR 7) and PCR 15 = 0, behind a PIN."
+  echo "Unlock with the passphrase or recovery key, then choose the PIN:"
+  sudo systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-with-pin=yes \
     --tpm2-pcrs="7+15:sha256=$pcr15_zero" "$luks_dev"
-  echo "Done: the next boot unlocks without a prompt."
+  echo "Done: from the next boot the disk unlocks with the TPM PIN."
 }
 
 bad_usage() {

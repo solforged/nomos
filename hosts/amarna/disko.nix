@@ -34,8 +34,14 @@
                 bypassWorkqueues = true;
                 # Measure the volume key into PCR 15 once unlocked, so a TPM
                 # policy bound to PCR 15 = 0 can't be replayed by a swapped-in
-                # root filesystem.
-                crypttabExtraOpts = [ "tpm2-measure-pcr=yes" ];
+                # root filesystem. Measuring turns off systemd's token
+                # plugins, which would otherwise find the TPM token unasked,
+                # so name the TPM; without a token it falls back to the
+                # passphrase.
+                crypttabExtraOpts = [
+                  "tpm2-measure-pcr=yes"
+                  "tpm2-device=auto"
+                ];
               };
               content = {
                 type = "btrfs";

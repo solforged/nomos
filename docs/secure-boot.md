@@ -59,7 +59,7 @@ It asks for the LUKS passphrase, mounts the disk, then repeats the YubiKey, reco
 
 ### 4. First boots
 
-Remove the USB drive and reboot. Unlock with the passphrase or a YubiKey each time until the last step.
+Remove the USB drive and reboot. Unlock with the passphrase each time until the last step.
 
 1. **First boot:** Lanzaboote generates Secure Boot keys in `/var/lib/sbctl`, re-signs the boot files and reboots on its own.
 2. **Next boot:** systemd-boot enrolls the keys, including Microsoft's, into the firmware, which may reboot once more. Secure Boot now enforces.
@@ -69,7 +69,7 @@ Remove the USB drive and reboot. Unlock with the passphrase or a YubiKey each ti
    nix run ~/src/nomos#provision -- finish
    ```
 
-   It checks that Secure Boot is enforcing, shows `sbctl verify`, and enrolls TPM2. From the next boot the disk unlocks without a prompt, as long as the Secure Boot state is unchanged.
+   It checks that Secure Boot is enforcing, shows `sbctl verify`, and enrolls TPM2 behind a PIN you choose. From the next boot the disk unlocks with that PIN, as long as the Secure Boot state is unchanged.
 
 ## How it works
 
@@ -90,13 +90,17 @@ Remove the USB drive and reboot. Unlock with the passphrase or a YubiKey each ti
 ### TPM unlock (`provision finish`)
 
 ```sh
-systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto \
+systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-with-pin=yes \
   --tpm2-pcrs=7+15:sha256=0000000000000000000000000000000000000000000000000000000000000000 \
   /dev/disk/by-partlabel/disk-main-root
 ```
 
 - **PCR 7** records the Secure Boot policy and which key authorized the bootloader. Booting anything not signed by your db key, or disabling Secure Boot, changes it, so the TPM won't release the disk key.
 - **PCR 15 blocks a known attack on TPM-only unlock.** The attacker swaps the encrypted partition for one they control, lets your initrd unlock it with their passphrase, then asks the TPM for the real key, since PCR 7 still matches. amarna's crypttab sets `tpm2-measure-pcr=yes`, so the first unlock of any volume extends PCR 15. A policy requiring PCR 15 to be zero then refuses a second release. The zero value is given literally because on a running system PCR 15 is no longer zero.
+- **The PIN plays the part of FileVault's password.** Without one, anyone who powers the machine on reaches the login screen with the disk already unlocked, and can attack the running system from there. The TPM checks the PIN itself and counts wrong guesses against its dictionary-attack lockout, so a short PIN holds up. A wrong PIN drops to the passphrase prompt, which also takes the recovery key.
+- **The cost is unattended reboots.** After a power loss or a remote `nh os boot`, amarna waits at the PIN prompt. To reboot remotely, add initrd SSH to type the PIN, or enroll without `--tpm2-with-pin`.
+- **crypttab names the TPM** (`tpm2-device=auto`). `tpm2-measure-pcr=yes` turns off systemd's token plugins, which would otherwise find the TPM token by themselves; without the option the initrd asks only for the passphrase.
+- **The YubiKeys aren't used at boot**, for the same reason. Their FIDO2 slots unlock the disk from a rescue system: `systemd-cryptsetup attach cryptroot /dev/disk/by-partlabel/disk-main-root - fido2-device=auto`.
 - **Firmware PCRs (0, 2) aren't bound.** That would be stricter but breaks on every BIOS or option ROM update. Lanzaboote's measured boot (systemd-pcrlock) would cover those and update the policy on each rebuild, but systemd still calls pcrlock experimental.
 - **No bus-sniffing risk.** The 9950X's TPM is firmware inside the CPU, so attacks that sniff a discrete TPM's bus don't apply.
 
@@ -106,7 +110,7 @@ systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto \
 
 ## Recovery
 
-- **TPM unlock stops working** after a Secure Boot key change or a firmware reset: unlock with a YubiKey or the passphrase, then run `provision finish` again.
+- **TPM unlock stops working** after a Secure Boot key change or a firmware reset: boot falls back to the passphrase prompt; unlock with the passphrase or recovery key, then run `provision finish` again.
 - **Won't boot after enrollment:** enter firmware setup (needs the admin password), set OS Type to Other OS to stop enforcing, boot, and check `sbctl verify`.
 - **Bad generation:** pick an older one in the boot menu.
 - **Lost `/var/lib/sbctl`:** put the firmware back in setup mode (delete the PK), delete `/var/lib/sbctl` and `/boot/loader/keys/auto`, and reboot. Lanzaboote then generates and enrolls new keys.
