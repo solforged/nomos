@@ -1,0 +1,31 @@
+FROM debian:trixie-slim
+
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        build-essential \
+        ca-certificates \
+        curl \
+        fd-find \
+        git \
+        jq \
+        less \
+        pkg-config \
+        ripgrep \
+        zsh \
+    && ln -s /usr/bin/fdfind /usr/local/bin/fd \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN useradd -m -u 1000 -s /bin/zsh dev \
+    && mkdir -p /workspace /cache/xdg /cache/cargo /cache/npm /cache/uv /cache/pip \
+    && chown -R dev:dev /workspace /cache
+
+ENV XDG_CACHE_HOME=/cache/xdg \
+    CARGO_HOME=/cache/cargo \
+    NPM_CONFIG_CACHE=/cache/npm \
+    UV_CACHE_DIR=/cache/uv \
+    PIP_CACHE_DIR=/cache/pip
+
+USER dev
+WORKDIR /workspace
+
+CMD ["/bin/zsh"]

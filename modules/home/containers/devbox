@@ -1,0 +1,246 @@
+#!/bin/sh
+# Sandboxed development container runner for nomos (OrbStack on macOS, Podman on NixOS).
+# Mounts only the current repository and an isolated cache volume — never ~/.ssh,
+# YubiKeys, host configs, or the container socket.
+set -eu
+
+BASE_IMAGE="nomos-dev:base"
+BASE_DIR="${DEVBOX_BASE_DIR:-@baseDir@}"
+
+usage() {
+    cat <<'EOF'
+Usage:
+  devbox build [--base]
+  devbox shell [--image <ref>] [--env NAME]...
+  devbox run [--image <ref>] [--env NAME]... -- <command...>
+
+Runs ephemeral (--rm), capability-dropped development sandboxes mounted only
+to the current repository (/workspace) and an isolated cache volume (/cache).
+Sign and push commits from the host after reviewing changes.
+
+Options:
+  --base          Build (or rebuild) only the shared nomos-dev:base image.
+  --image <ref>   Override the image to run (default: project image or base).
+  --env NAME      Pass an allowlisted environment variable by name into the sandbox.
+  -h, --help      Show this help message.
+EOF
+}
+
+die() {
+    printf 'error: %s\n' "$*" >&2
+    exit 1
+}
+
+require_runtime() {
+    command -v docker >/dev/null 2>&1 || die "docker CLI not found (enable nomos.containers and start OrbStack/Podman)"
+    docker info >/dev/null 2>&1 || die "container runtime is not running (open OrbStack on macOS or start Podman on NixOS)"
+}
+
+resolve_workspace() {
+    if command -v git >/dev/null 2>&1 && root="$(git rev-parse --show-toplevel 2>/dev/null)"; then
+        printf '%s\n' "$root"
+    else
+        pwd
+    fi
+}
+
+slugify() {
+    slug="$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g; s/^-*//; s/-*$//')"
+    [ -n "$slug" ] || slug="workspace"
+    printf '%s\n' "$slug"
+}
+
+validate_env_name() {
+    case "$1" in
+        '' | [0-9]* | *[!A-Za-z0-9_]*)
+            die "invalid environment variable name: '$1'"
+            ;;
+    esac
+}
+
+find_project_containerfile() {
+    workspace="$1"
+    if [ -f "$workspace/Containerfile" ]; then
+        printf '%s\n' "$workspace/Containerfile"
+    elif [ -f "$workspace/Dockerfile" ]; then
+        printf '%s\n' "$workspace/Dockerfile"
+    else
+        return 1
+    fi
+}
+
+cmd_build() {
+    base_only=0
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --base) base_only=1 ;;
+            -h | --help)
+                usage
+                exit 0
+                ;;
+            *) die "unknown option for build: $1" ;;
+        esac
+        shift
+    done
+
+    require_runtime
+    [ -f "$BASE_DIR/Containerfile" ] || die "base Containerfile not found at $BASE_DIR/Containerfile"
+
+    if [ "$base_only" -eq 1 ] || ! docker image inspect "$BASE_IMAGE" >/dev/null 2>&1; then
+        printf 'Building %s...\n' "$BASE_IMAGE"
+        docker build -t "$BASE_IMAGE" -f "$BASE_DIR/Containerfile" "$BASE_DIR"
+    fi
+
+    [ "$base_only" -eq 0 ] || exit 0
+
+    workspace="$(resolve_workspace)"
+    if cfile="$(find_project_containerfile "$workspace")"; then
+        slug="$(slugify "$(basename "$workspace")")"
+        project_image="nomos-dev:${slug}"
+        printf 'Building %s from %s...\n' "$project_image" "$cfile"
+        docker build -t "$project_image" -f "$cfile" "$workspace"
+    else
+        printf 'No Containerfile or Dockerfile in %s; %s is ready.\n' "$workspace" "$BASE_IMAGE"
+    fi
+}
+
+cmd_exec() {
+    mode="$1"
+    shift
+
+    image=""
+    env_names=""
+
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --image)
+                shift
+                [ "$#" -gt 0 ] || die "--image requires a value"
+                image="$1"
+                ;;
+            --image=*)
+                image="${1#--image=}"
+                ;;
+            --env)
+                shift
+                [ "$#" -gt 0 ] || die "--env requires a variable name"
+                validate_env_name "$1"
+                env_names="${env_names} $1"
+                ;;
+            --env=*)
+                name="${1#--env=}"
+                validate_env_name "$name"
+                env_names="${env_names} $name"
+                ;;
+            --)
+                shift
+                break
+                ;;
+            -h | --help)
+                usage
+                exit 0
+                ;;
+            -*)
+                die "unknown option: $1"
+                ;;
+            *)
+                [ "$mode" = "run" ] && break
+                die "unexpected argument for shell: $1"
+                ;;
+        esac
+        shift
+    done
+
+    if [ "$mode" = "run" ] && [ "$#" -eq 0 ]; then
+        die "devbox run requires a command after --"
+    fi
+
+    require_runtime
+
+    workspace="$(resolve_workspace)"
+    slug="$(slugify "$(basename "$workspace")")"
+    project_image="nomos-dev:${slug}"
+
+    if [ -z "$image" ]; then
+        if docker image inspect "$project_image" >/dev/null 2>&1; then
+            image="$project_image"
+        elif docker image inspect "$BASE_IMAGE" >/dev/null 2>&1; then
+            image="$BASE_IMAGE"
+        else
+            die "no image found ($project_image or $BASE_IMAGE); run 'devbox build' first"
+        fi
+    fi
+
+    git_name=""
+    git_email=""
+    if command -v git >/dev/null 2>&1; then
+        git_name="$(git config user.name 2>/dev/null || true)"
+        git_email="$(git config user.email 2>/dev/null || true)"
+    fi
+
+    # Put image immediately before any `run` command args, then prepend docker flags.
+    set -- "$image" "$@"
+
+    for name in $env_names; do
+        set -- -e "$name" "$@"
+    done
+
+    if [ -n "$git_email" ]; then
+        set -- -e "GIT_AUTHOR_EMAIL=$git_email" -e "GIT_COMMITTER_EMAIL=$git_email" "$@"
+    fi
+    if [ -n "$git_name" ]; then
+        set -- -e "GIT_AUTHOR_NAME=$git_name" -e "GIT_COMMITTER_NAME=$git_name" "$@"
+    fi
+
+    # Keep sandbox flags explicit: ephemeral, no capabilities, repo + cache only.
+    set -- \
+        --rm \
+        --cap-drop=ALL \
+        --security-opt=no-new-privileges \
+        -v "${workspace}:/workspace" \
+        -v "nomos-cache-${slug}:/cache" \
+        -w /workspace \
+        -e "TERM=${TERM:-xterm-256color}" \
+        "$@"
+
+    if [ "$mode" = "shell" ] || { [ -t 0 ] && [ -t 1 ]; }; then
+        set -- -it "$@"
+    else
+        set -- -i "$@"
+    fi
+
+    exec docker run "$@"
+}
+
+main() {
+    [ "$#" -gt 0 ] || {
+        usage >&2
+        exit 2
+    }
+
+    cmd="$1"
+    shift
+
+    case "$cmd" in
+        build)
+            cmd_build "$@"
+            ;;
+        shell)
+            cmd_exec shell "$@"
+            ;;
+        run)
+            cmd_exec run "$@"
+            ;;
+        -h | --help)
+            usage
+            exit 0
+            ;;
+        *)
+            printf 'error: unknown command: %s\n\n' "$cmd" >&2
+            usage >&2
+            exit 2
+            ;;
+    esac
+}
+
+main "$@"
