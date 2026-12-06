@@ -88,7 +88,12 @@ in
       };
     };
 
-    security.sudo.wheelNeedsPassword = lib.mkDefault true;
+    # Memory-safe sudo (Ubuntu's default since 25.10), executable by wheel only.
+    security.sudo-rs = {
+      enable = true;
+      execWheelOnly = true;
+      wheelNeedsPassword = lib.mkDefault true;
+    };
 
     # Touch-to-authorize for privilege escalation only. Logins keep the
     # password, which also unlocks the keyring; over SSH, with no key
@@ -107,6 +112,8 @@ in
       };
       services = {
         sudo.u2f.enable = true;
+        # sudo-rs authenticates `sudo -i` under its own service.
+        sudo-i.u2f.enable = true;
         polkit-1.u2f.enable = true;
       };
     };
