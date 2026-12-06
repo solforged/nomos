@@ -610,6 +610,15 @@ in
 
     security.pam.services.hyprlock = { };
 
+    # polkit forgets registered agents when it restarts (a rebuild that touches
+    # PAM or polkit config), and hyprpolkitagent doesn't re-register, so auth
+    # prompts would be refused silently until the next login. `+` escapes
+    # polkit's sandbox, which hides /run/user; `-` ignores boot, before the
+    # user manager exists.
+    systemd.services.polkit.serviceConfig.ExecStartPost = [
+      "-+${config.systemd.package}/bin/systemctl --user --machine=${host.user}@.host --no-block try-restart hyprpolkitagent.service"
+    ];
+
     environment.sessionVariables.NIXOS_OZONE_WL = "1";
 
     home-manager.users.${host.user} = {
