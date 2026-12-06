@@ -9,6 +9,7 @@
       workstation.enable = true;
     };
     agents.antigravity.enable = true;
+    cli.enable = true;
     herdr = {
       enable = true;
       settings = {
