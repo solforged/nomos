@@ -128,8 +128,11 @@ let
   editor = hmCfg.home.sessionVariables.EDITOR or "nano";
 
   app = cmd: "uwsm app -- ${cmd}";
-  # Keeps the window open afterwards so output (and sudo prompts) stay readable.
-  inTerminal = cmd: app "ghostty --working-directory=${flakeDir} --wait-after-command -e ${cmd}";
+  terminal = flags: cmd: app "ghostty --working-directory=${flakeDir} ${flags} -e ${cmd}";
+  # Interactive tools close with the program.
+  tui = terminal "";
+  # One-shot commands keep the window open so output (and sudo) stay readable.
+  inTerminal = terminal "--wait-after-command";
   action = text: icon: cmd: {
     inherit text icon;
     actions.run = cmd;
@@ -181,8 +184,8 @@ let
     setup.entries = [
       (action "Audio" "audio-volume-high" (app "pavucontrol"))
       (action "Bluetooth" "bluetooth" (app "blueman-manager"))
-      (action "Network" "network-wireless" (inTerminal "nmtui"))
-      (action "Edit configuration" "accessories-text-editor" (inTerminal "${editor} ."))
+      (action "Network" "network-wireless" (tui "nmtui"))
+      (action "Edit configuration" "accessories-text-editor" (tui "${editor} ."))
     ];
 
     update.entries = [
@@ -194,7 +197,7 @@ let
     ];
 
     power.entries = [
-      (action "Activity monitor" "utilities-system-monitor" (inTerminal "btop"))
+      (action "Activity monitor" "utilities-system-monitor" (tui "btop"))
       (action "Lock" "system-lock-screen" (app "hyprlock"))
       (action "Log out" "system-log-out" "uwsm stop")
       (action "Suspend" "system-suspend" "systemctl suspend")
@@ -393,7 +396,7 @@ let
     hl.bind(mod .. " + B", hl.dsp.exec_cmd("brave"), { description = "Browser" })
     hl.bind(mod .. " + Escape", hl.dsp.exec_cmd("hyprlock"), { description = "Lock screen" })
     hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("${screenshotScript}"), { description = "Screenshot region" })
-    hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("uwsm app -- ${lib.getExe screenrecordScript}"), { description = "Record region (start/stop)" })
+    hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("${app (lib.getExe screenrecordScript)}"), { description = "Record region (start/stop)" })
     hl.bind(mod .. " + SHIFT + E", hl.dsp.exec_cmd("uwsm stop"), { description = "Log out" })
 
     -- Window management
