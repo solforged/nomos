@@ -32,6 +32,10 @@
     enableRedistributableFirmware = lib.mkDefault true;
   };
 
+  # Phone pairing on the LAN. Opens 1714-1764 TCP/UDP on every interface;
+  # UWSM's XDG autostart launches kdeconnectd with the Hyprland session.
+  programs.kdeconnect.enable = true;
+
   services = {
     btrfs.autoScrub = {
       enable = true;
