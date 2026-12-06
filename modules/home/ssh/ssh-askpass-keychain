@@ -1,0 +1,87 @@
+#!/bin/sh
+# OpenSSH SSH_ASKPASS helper backed by macOS Login Keychain, with /dev/tty fallback.
+# Store a key passphrase once with:
+#   /usr/bin/security add-generic-password -U -s nomos-ssh-passphrase -a "$HOME/.ssh/<key>" -w
+set -eu
+
+SERVICE="nomos-ssh-passphrase"
+prompt="${1:-Passphrase: }"
+mode="${SSH_ASKPASS_PROMPT:-}"
+
+extract_key_path() {
+    case "$1" in
+        "Enter passphrase for key '"*"':"*)
+            rest="${1#Enter passphrase for key \'}"
+            printf '%s\n' "${rest%\':*}"
+            return 0
+            ;;
+        "Enter passphrase for "*": "*)
+            rest="${1#Enter passphrase for }"
+            path="${rest%: *}"
+            ;;
+        "Enter passphrase for "*":")
+            rest="${1#Enter passphrase for }"
+            path="${rest%:}"
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+
+    case "$path" in
+        "'"*"'")
+            path="${path#\'}"
+            path="${path%\'}"
+            ;;
+    esac
+
+    [ -n "$path" ] || return 1
+    printf '%s\n' "$path"
+}
+
+if [ "$mode" = "none" ]; then
+    if [ -w /dev/tty ]; then
+        printf '%s\n' "$prompt" >/dev/tty
+    fi
+    exit 0
+fi
+
+if [ "$mode" = "confirm" ]; then
+    [ -r /dev/tty ] && [ -w /dev/tty ] || exit 1
+    printf '%s ' "$prompt" >/dev/tty
+    IFS= read -r answer </dev/tty || exit 1
+    case "$answer" in
+        y | Y | yes | YES | Yes) exit 0 ;;
+        *) exit 1 ;;
+    esac
+fi
+
+if key_path="$(extract_key_path "$prompt")"; then
+    if pass="$(/usr/bin/security find-generic-password -s "$SERVICE" -a "$key_path" -w 2>/dev/null)"; then
+        printf '%s\n' "$pass"
+        exit 0
+    fi
+fi
+
+[ -r /dev/tty ] && [ -w /dev/tty ] || exit 1
+
+tty_state="$(stty -g </dev/tty)"
+restore_tty() {
+    stty "$tty_state" </dev/tty 2>/dev/null || true
+}
+trap restore_tty EXIT
+trap 'restore_tty; exit 130' INT
+trap 'restore_tty; exit 143' TERM
+trap 'restore_tty; exit 129' HUP
+
+stty -echo </dev/tty
+printf '%s' "$prompt" >/dev/tty
+IFS= read -r secret </dev/tty || {
+    printf '\n' >/dev/tty
+    exit 1
+}
+printf '\n' >/dev/tty
+restore_tty
+trap - EXIT INT TERM HUP
+
+printf '%s\n' "$secret"

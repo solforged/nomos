@@ -7,6 +7,10 @@
 }:
 let
   cfg = config.nomos.ssh;
+  isDarwin = host.platform == "darwin";
+  askpassPkg = pkgs.runCommand "ssh-askpass-keychain" { } ''
+    install -Dm755 ${./ssh-askpass-keychain} "$out/bin/ssh-askpass-keychain"
+  '';
 in
 {
   options.nomos.ssh = {
@@ -23,7 +27,16 @@ in
 
   config = lib.mkIf cfg.enable {
     home-manager.users.${host.user} = {
-      home.packages = [ pkgs.openssh ] ++ lib.optional cfg.yubikey pkgs.yubikey-manager;
+      home = {
+        packages = [ pkgs.openssh ] ++ lib.optional cfg.yubikey pkgs.yubikey-manager;
+
+        sessionVariables = lib.mkIf isDarwin {
+          SSH_ASKPASS = "${askpassPkg}/bin/ssh-askpass-keychain";
+          SSH_ASKPASS_REQUIRE = "force";
+        };
+      };
+
+      services.ssh-agent.enable = true;
 
       programs.ssh = {
         enable = true;
@@ -31,7 +44,7 @@ in
 
         settings = {
           "*" = {
-            AddKeysToAgent = "no";
+            AddKeysToAgent = "yes";
             ForwardAgent = "no";
             IdentitiesOnly = "yes";
             HashKnownHosts = "no";

@@ -67,6 +67,13 @@ ssh-keygen -t ed25519 -C "$(scutil --get LocalHostName 2>/dev/null || uname -n)-
   -f ~/.ssh/id_ed25519_github
 ```
 
+On macOS, store the GitHub key's passphrase once in your Login Keychain so `nomos`'s `SSH_ASKPASS` helper unlocks it automatically into Nix's `ssh-agent` after reboot:
+
+```sh
+/usr/bin/security add-generic-password -U -s nomos-ssh-passphrase \
+  -a "$HOME/.ssh/id_ed25519_github" -w
+```
+
 ## 4. Register on GitHub & wire into `nomos`
 
 In **GitHub → Settings → SSH and GPG keys**:
