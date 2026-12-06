@@ -37,10 +37,9 @@ in
         ];
         auto-optimise-store = true;
         use-xdg-base-directories = true;
-        trusted-users = [
-          "root"
-          "@wheel"
-        ];
+        # Not @wheel: a trusted user is root-equivalent through the daemon,
+        # which would let anything running as the user skip sudo's password.
+        trusted-users = [ "root" ];
       };
       gc = {
         automatic = lib.mkDefault (!config.nomos.nh.enable);
