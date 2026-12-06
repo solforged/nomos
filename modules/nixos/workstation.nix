@@ -165,7 +165,8 @@ let
 
     hl.monitor({
       output = "",
-      mode = "preferred",
+      -- "preferred" picks 60 Hz on high-refresh panels; highrr takes the fastest mode.
+      mode = "highrr",
       position = "auto",
       scale = "auto",
     })
