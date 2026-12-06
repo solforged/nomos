@@ -1419,7 +1419,7 @@ in
           // lib.optionalAttrs themeCfg.enable (
             {
               font-family = mono.name;
-              font-size = mono.size;
+              font-size = lib.mkDefault mono.size;
               theme = "dark:nord-dark,light:nord-light";
             }
             // lib.optionalAttrs (!mono.ligatures) {

@@ -1,4 +1,9 @@
-{ lib, pkgs, ... }:
+{
+  host,
+  lib,
+  pkgs,
+  ...
+}:
 {
   imports = [
     ./disko.nix
@@ -53,4 +58,8 @@
     };
     tailscale.ssh = true;
   };
+
+  # 10 pt fits the 32" 4K panel at 1.25 scale better than the fleet's 12;
+  # only Ghostty shrinks, the rest of the desktop keeps nomos.theme's size.
+  home-manager.users.${host.user}.programs.ghostty.settings.font-size = 10;
 }
