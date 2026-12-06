@@ -77,6 +77,12 @@
           inherit (prose) vale;
           vale-style-llmtics = prose.style;
         }
+        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          provision = import ./lib/provision.nix {
+            inherit pkgs self;
+            inherit (inputs.disko.packages.${pkgs.stdenv.hostPlatform.system}) disko;
+          };
+        }
       );
       devShells = forAllSystems (pkgs: {
         default = (import ./lib/dev.nix { inherit self pkgs; }).devShell;
