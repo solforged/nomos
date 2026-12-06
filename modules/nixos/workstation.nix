@@ -398,6 +398,72 @@ let
     '';
   };
 
+  # External monitors have no kernel backlight, so brightness goes over
+  # DDC/CI (VCP 0x10). Takes a signed step in percent, e.g. +5 or -5.
+  # A DDC write takes ~150 ms (plus ~350 ms to detect the bus), so presses
+  # only move a cached target and show the OSD; one writer applies the
+  # latest target, coalescing key repeat into as few writes as it can.
+  brightnessScript = pkgs.writeShellApplication {
+    name = "nomos-brightness";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.ddcutil
+      pkgs.gawk
+      pkgs.swayosd
+      pkgs.util-linux
+    ];
+    text = ''
+      step="''${1:?usage: nomos-brightness <+N|-N>}"
+      state="$XDG_RUNTIME_DIR/nomos-brightness"
+      mkdir -p "$state"
+
+      ddc() {
+        ddcutil --bus "$(cat "$state/bus")" --skip-ddc-checks "$@"
+      }
+
+      exec 8>"$state/target.lock"
+      flock 8
+      if [ ! -s "$state/bus" ]; then
+        ddcutil detect --brief | awk '/I2C bus:/ { sub("/dev/i2c-", "", $3); print $3; exit }' > "$state/bus"
+      fi
+      # Re-read after 30 s idle in case the monitor's own buttons changed it.
+      # --brief prints "VCP 10 C <current> <max>".
+      if [ ! -s "$state/target" ] || (( $(date +%s) - $(stat -c %Y "$state/target") > 30 )); then
+        ddc getvcp 10 --brief | awk '{ print $4, $5 }' > "$state/target"
+      fi
+      read -r cur max < "$state/target"
+      next=$(( cur + step ))
+      (( next < 0 )) && next=0
+      (( next > max )) && next=$max
+      echo "$next $max" > "$state/target"
+      flock -u 8
+
+      progress="$(( next * 100 / max ))"
+      swayosd-client \
+        --custom-icon display-brightness-symbolic \
+        --custom-progress "$(printf '%d.%02d' $(( progress / 100 )) $(( progress % 100 )))" \
+        --custom-progress-text "$progress%" || true
+
+      # Writer: whoever holds the lock applies targets until they stop
+      # changing; re-checking after unlock catches a press that arrived
+      # while this run was about to exit.
+      exec 9>"$state/writer.lock"
+      applied=""
+      while flock -n 9; do
+        while read -r want _ < "$state/target" && [ "$want" != "$applied" ]; do
+          if ! ddc --noverify setvcp 10 "$want"; then
+            rm -f "$state/bus"
+            exit 1
+          fi
+          applied="$want"
+        done
+        flock -u 9
+        read -r want _ < "$state/target"
+        [ "$want" = "$applied" ] && exit 0
+      done
+    '';
+  };
+
   # Opens a new Ghostty window in the focused terminal's shell directory when
   # passed its window PID, falling back to $HOME for non-terminal windows.
   terminalScript = pkgs.writeShellApplication {
@@ -1172,6 +1238,11 @@ let
     hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("swayosd-client --playerctl prev"), { locked = true, description = "Previous track" })
     hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("swayosd-client --playerctl play-pause"), { locked = true, description = "Play/pause" })
     hl.bind("XF86AudioPause", hl.dsp.exec_cmd("swayosd-client --playerctl play-pause"), { locked = true, description = "Play/pause" })
+    hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("${lib.getExe brightnessScript} +5"), { locked = true, repeating = true, description = "Brightness up" })
+    hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("${lib.getExe brightnessScript} -5"), { locked = true, repeating = true, description = "Brightness down" })
+    -- The Keychron knob sends volume keys; CTRL turns it into brightness.
+    hl.bind("CTRL + XF86AudioRaiseVolume", hl.dsp.exec_cmd("${lib.getExe brightnessScript} +5"), { locked = true, repeating = true, description = "Brightness up (knob)" })
+    hl.bind("CTRL + XF86AudioLowerVolume", hl.dsp.exec_cmd("${lib.getExe brightnessScript} -5"), { locked = true, repeating = true, description = "Brightness down (knob)" })
 
     -- Baseline window & layer rules
     hl.window_rule({
@@ -1387,6 +1458,11 @@ in
     ];
 
     environment.sessionVariables.NIXOS_OZONE_WL = "1";
+
+    # DDC/CI monitor control for nomos-brightness. ddcutil's udev rule tags
+    # display I2C buses `uaccess`, so the seat user needs no i2c group.
+    boot.kernelModules = [ "i2c-dev" ];
+    services.udev.packages = [ pkgs.ddcutil ];
 
     home-manager.users.${host.user} = {
       home = {
