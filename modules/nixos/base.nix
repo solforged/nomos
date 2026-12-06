@@ -72,6 +72,9 @@ in
         # Not @wheel: a trusted user is root-equivalent through the daemon,
         # which would let anything running as the user skip sudo's password.
         trusted-users = [ "root" ];
+        # Service users never need the daemon; keeps its socket out of reach
+        # of a compromised one.
+        allowed-users = [ "@wheel" ];
       };
       gc = {
         automatic = lib.mkDefault (!config.nomos.nh.enable);
@@ -113,6 +116,9 @@ in
       enable = true;
       execWheelOnly = true;
       wheelNeedsPassword = lib.mkDefault true;
+      # With a key, authorizing is a touch, so don't cache it: code running
+      # as the user can't ride a recent sudo in the same terminal.
+      extraConfig = lib.mkIf (cfg.u2fKeys != [ ]) "Defaults timestamp_timeout=0\n";
     };
 
     # Touch-to-authorize for privilege escalation only. Logins keep the
