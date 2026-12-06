@@ -60,6 +60,18 @@
       nixosConfigurations = lib.mapAttrs mkSystem (hostsByPlatform "nixos");
 
       formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
+      # Vale with the LLMTics style; other repos add it to their devShell and
+      # opt in with `BasedOnStyles = LLMTics` in .vale.ini.
+      packages = forAllSystems (
+        pkgs:
+        let
+          prose = import ./lib/vale.nix { inherit pkgs; };
+        in
+        {
+          inherit (prose) vale;
+          vale-style-llmtics = prose.style;
+        }
+      );
       devShells = forAllSystems (pkgs: {
         default = (import ./lib/dev.nix { inherit self pkgs; }).devShell;
       });

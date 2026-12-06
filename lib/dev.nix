@@ -1,7 +1,12 @@
 { self, pkgs }:
+let
+  prose = import ./vale.nix { inherit pkgs; };
+  vale = pkgs.lib.getExe prose.vale;
+in
 {
   devShell = pkgs.mkShellNoCC {
     packages = [
+      prose.vale
       pkgs.deadnix
       pkgs.gitleaks
       pkgs.nixd
@@ -32,6 +37,34 @@
 
     secrets = pkgs.runCommand "check-secrets" { } ''
       ${pkgs.gitleaks}/bin/gitleaks dir --no-banner --redact --verbose --log-level=warn ${self}
+      touch "$out"
+    '';
+
+    # Fails only on error-level alerts (chat residue); warnings print.
+    prose = pkgs.runCommand "check-prose" { } ''
+      export HOME="$TMPDIR"
+      cd ${self}
+      find . -name '*.md' -not -path './styles/tests/*' -print0 \
+        | xargs -0 ${vale} --config=${self}/.vale.ini --no-wrap
+      touch "$out"
+    '';
+
+    # Every LLMTics rule fires on its fixtures; clean.md stays silent.
+    vale-style = pkgs.runCommand "check-vale-style" { nativeBuildInputs = [ pkgs.jq ]; } ''
+      export HOME="$TMPDIR"
+      cd "$TMPDIR"
+      cp ${self}/styles/tests/*.md .
+      for _ in $(seq 200); do echo 'Plain words fill this line of prose.'; done > long.md
+      printf '[*.md]\nBasedOnStyles = LLMTics\n' > .vale.ini
+      ${vale} --output=JSON --minAlertLevel=suggestion --no-exit \
+        tics.md headings.md long.md clean.md > alerts.json
+
+      if jq -e 'has("clean.md")' alerts.json > /dev/null; then
+        echo "clean.md raised alerts:"; jq '."clean.md"' alerts.json; exit 1
+      fi
+      ls ${prose.style}/share/vale/styles/LLMTics | sed 's/\.yml$//; s/^/LLMTics./' | sort > expected
+      jq -r '[.[][] | .Check] | unique[]' alerts.json > fired
+      diff -u expected fired
       touch "$out"
     '';
 

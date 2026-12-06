@@ -28,7 +28,7 @@ Target a specific host from `hosts/default.nix` instead of auto-detecting from h
 
 ### Development
 
-Format Nix files, run all checks, or enter the repo dev shell (`nixfmt`, `nixd`, `statix`, `deadnix`, `gitleaks`, `rumdl`, `shellcheck`, `shfmt`):
+Format Nix files, run all checks, or enter the repo dev shell (`nixfmt`, `nixd`, `statix`, `deadnix`, `gitleaks`, `rumdl`, `vale`, `shellcheck`, `shfmt`):
 
 ```sh
 nix fmt
@@ -48,6 +48,7 @@ nix develop
 - `flake.nix` — thin entry point declaring inputs and wiring host outputs.
 - `lib/mkSystem.nix` — single builder for both `darwinConfigurations` and `nixosConfigurations`.
 - `lib/dev.nix` — repo dev shell and automated `nix flake check` gates.
+- `styles/LLMTics/` — Vale style for LLM prose tics (packaged by `lib/vale.nix`).
 - `hosts/default.nix` — fleet inventory (`platform`, `system`, `user`, state versions).
 - `hosts/<name>/default.nix` — per-host module toggles.
 - `modules/{common,darwin,nixos,home}/` — small, option-driven modules (`nomos.*`).
