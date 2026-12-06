@@ -22,10 +22,8 @@
   };
 
   nomos = {
-    role = "server";
+    role = "workstation";
 
-    containers.enable = true;
-    editor.enable = true;
     nixos.nvidia.enable = true;
     tailscale.ssh = true;
   };

@@ -27,7 +27,10 @@ in
     services.xserver.videoDrivers = [ "nvidia" ];
 
     hardware = {
-      graphics.enable = true;
+      graphics = {
+        enable = true;
+        enable32Bit = lib.mkDefault (config.nomos.role == "workstation");
+      };
 
       nvidia = {
         modesetting.enable = true;

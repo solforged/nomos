@@ -25,44 +25,51 @@ in
     };
   };
 
-  config = lib.mkIf cfg.enable {
-    home-manager.users.${host.user} = {
-      home = {
-        packages = [ pkgs.openssh ] ++ lib.optional cfg.yubikey pkgs.yubikey-manager;
+  config = lib.mkIf cfg.enable (
+    lib.mkMerge [
+      {
+        home-manager.users.${host.user} = {
+          home = {
+            packages = [ pkgs.openssh ] ++ lib.optional cfg.yubikey pkgs.yubikey-manager;
 
-        sessionVariables = lib.mkIf isDarwin {
-          SSH_ASKPASS = "${askpassPkg}/bin/ssh-askpass-keychain";
-          SSH_ASKPASS_REQUIRE = "force";
-        };
-      };
-
-      services.ssh-agent.enable = true;
-
-      programs.ssh = {
-        enable = true;
-        enableDefaultConfig = false;
-
-        settings = {
-          "*" = {
-            AddKeysToAgent = "yes";
-            ForwardAgent = "no";
-            IdentitiesOnly = "yes";
-            HashKnownHosts = "no";
-            ServerAliveInterval = 60;
-            ServerAliveCountMax = 3;
-            ControlMaster = "auto";
-            ControlPersist = "10m";
-            ControlPath = "~/.ssh/cm-%C";
+            sessionVariables = lib.mkIf isDarwin {
+              SSH_ASKPASS = "${askpassPkg}/bin/ssh-askpass-keychain";
+              SSH_ASKPASS_REQUIRE = "force";
+            };
           };
-        }
-        // lib.optionalAttrs (cfg.githubIdentityFile != null) {
-          "github.com" = {
-            HostName = "github.com";
-            User = "git";
-            IdentityFile = cfg.githubIdentityFile;
+
+          services.ssh-agent.enable = true;
+
+          programs.ssh = {
+            enable = true;
+            enableDefaultConfig = false;
+
+            settings = {
+              "*" = {
+                AddKeysToAgent = "yes";
+                ForwardAgent = "no";
+                IdentitiesOnly = "yes";
+                HashKnownHosts = "no";
+                ServerAliveInterval = 60;
+                ServerAliveCountMax = 3;
+                ControlMaster = "auto";
+                ControlPersist = "10m";
+                ControlPath = "~/.ssh/cm-%C";
+              };
+            }
+            // lib.optionalAttrs (cfg.githubIdentityFile != null) {
+              "github.com" = {
+                HostName = "github.com";
+                User = "git";
+                IdentityFile = cfg.githubIdentityFile;
+              };
+            };
           };
         };
-      };
-    };
-  };
+      }
+      (lib.optionalAttrs (host.platform == "nixos") {
+        services.pcscd.enable = lib.mkIf cfg.yubikey true;
+      })
+    ]
+  );
 }

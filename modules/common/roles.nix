@@ -101,6 +101,9 @@ in
           sudo.enable = lib.mkDefault true;
           workstation.enable = lib.mkDefault true;
         };
+      }
+      // lib.optionalAttrs isNixos {
+        nixos.workstation.enable = lib.mkDefault true;
       };
     })
     (lib.mkIf (role == "headless") {
