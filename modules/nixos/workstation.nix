@@ -69,22 +69,51 @@ let
     '';
   };
 
+  # Night light: on from nightStart until nightEnd (local time, HH:MM).
   nightTemperature = 4000;
+  nightStart = "20:00";
+  nightEnd = "07:00";
 
-  # hyprsunset starts at identity each session. Its IPC keeps reporting the
-  # last temperature after `identity`, so the on/off state lives in a runtime
-  # marker, which is cleared at logout just as hyprsunset resets.
+  # Sole owner of night-light state. hyprsunset starts at identity each
+  # session and its IPC keeps reporting the last temperature after
+  # `identity`, so on/off lives in a runtime marker that clears at logout
+  # just as hyprsunset resets. `auto` applies the schedule; a manual
+  # `toggle` holds until the next schedule boundary runs `auto` again.
   nightlightScript = pkgs.writeShellApplication {
     name = "nomos-nightlight";
+    runtimeInputs = [
+      config.programs.hyprland.package
+      pkgs.coreutils
+    ];
     text = ''
       state="$XDG_RUNTIME_DIR/nomos-nightlight"
-      if [ -e "$state" ]; then
-        hyprctl hyprsunset identity >/dev/null
-        rm -f "$state"
-      else
+
+      on() {
         hyprctl hyprsunset temperature ${toString nightTemperature} >/dev/null
         touch "$state"
-      fi
+      }
+
+      off() {
+        hyprctl hyprsunset identity >/dev/null
+        rm -f "$state"
+      }
+
+      case "''${1:-toggle}" in
+        toggle) if [ -e "$state" ]; then off; else on; fi ;;
+        auto)
+          now=$((10#$(date +%H%M)))
+          if [ "$now" -ge $((10#${lib.replaceStrings [ ":" ] [ "" ] nightStart})) ] \
+            || [ "$now" -lt $((10#${lib.replaceStrings [ ":" ] [ "" ] nightEnd})) ]; then
+            on
+          else
+            off
+          fi
+          ;;
+        *)
+          echo "usage: nomos-nightlight [toggle|auto]" >&2
+          exit 64
+          ;;
+      esac
     '';
   };
 
@@ -146,7 +175,7 @@ let
         "systemctl --user kill --signal=SIGUSR1 waybar.service"
       )
       (action "Do not disturb" "notification-disabled" "makoctl mode -t do-not-disturb")
-      (action "Night light" "redshift" (lib.getExe nightlightScript))
+      (action "Night light" "redshift" "${lib.getExe nightlightScript} toggle")
     ];
 
     setup.entries = [
@@ -740,20 +769,57 @@ in
         };
       };
 
-      # Both services read their config only at startup; referencing the
-      # files in the unit makes a rebuild that changes them restart the unit.
-      systemd.user.services =
-        let
-          triggersFor =
-            prefix:
-            lib.mapAttrsToList (_: file: file.source) (
-              lib.filterAttrs (path: _: lib.hasPrefix prefix path) hmCfg.xdg.configFile
-            );
-        in
-        {
-          elephant.Unit.X-Restart-Triggers = triggersFor "elephant/";
-          walker.Unit.X-Restart-Triggers = triggersFor "walker/";
+      systemd.user = {
+        services =
+          let
+            triggersFor =
+              prefix:
+              lib.mapAttrsToList (_: file: file.source) (
+                lib.filterAttrs (path: _: lib.hasPrefix prefix path) hmCfg.xdg.configFile
+              );
+          in
+          {
+            # Both read their config only at startup; referencing the files in
+            # the unit makes a rebuild that changes them restart the unit.
+            elephant.Unit.X-Restart-Triggers = triggersFor "elephant/";
+            walker.Unit.X-Restart-Triggers = triggersFor "walker/";
+
+            # Applies the schedule at login and whenever the timer fires.
+            # hyprctl exits non-zero until hyprsunset's socket is up, so retry.
+            nomos-nightlight = {
+              Unit = {
+                Description = "Apply the night light schedule";
+                After = [ "hyprsunset.service" ];
+                PartOf = [ "graphical-session.target" ];
+                StartLimitIntervalSec = 30;
+                StartLimitBurst = 10;
+              };
+              Service = {
+                Type = "oneshot";
+                ExecStart = "${lib.getExe nightlightScript} auto";
+                Restart = "on-failure";
+                RestartSec = 1;
+              };
+              Install.WantedBy = [ "graphical-session.target" ];
+            };
+          };
+
+        # Persistent catches a boundary missed while suspended.
+        timers.nomos-nightlight = {
+          Unit = {
+            Description = "Night light schedule boundaries";
+            PartOf = [ "graphical-session.target" ];
+          };
+          Timer = {
+            OnCalendar = [
+              "*-*-* ${nightStart}:00"
+              "*-*-* ${nightEnd}:00"
+            ];
+            Persistent = true;
+          };
+          Install.WantedBy = [ "graphical-session.target" ];
         };
+      };
 
       services = {
         hyprpolkitagent.enable = true;
