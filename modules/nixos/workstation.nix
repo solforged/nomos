@@ -214,6 +214,10 @@ let
       input = {
         kb_layout = "us",
         follow_mouse = 1,
+        -- Match the Macs (modules/darwin/workstation.nix), which count in 15 ms
+        -- ticks: InitialKeyRepeat = 10 -> 150 ms, KeyRepeat = 1 -> ~67/s.
+        repeat_delay = 150,
+        repeat_rate = 67,
       },
 
       misc = {
