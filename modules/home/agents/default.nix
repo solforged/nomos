@@ -7,6 +7,7 @@
 }:
 let
   cfg = config.nomos.agents;
+  themeCfg = config.nomos.theme;
   hasInstructions = cfg.instructions != null;
   jsonFormat = pkgs.formats.json { };
   skillsDir = ./skills;
@@ -105,6 +106,7 @@ in
             enable = true;
             mutableSettings = true;
             # Non-default values only: agy strips defaults when it rewrites the file.
+            # colorScheme stays at its default ("terminal") so it inherits the terminal palette.
             settings = {
               altScreenMode = "always";
               notifications = true;
@@ -182,14 +184,21 @@ in
               }
             ];
           };
+        }
+        // lib.optionalAttrs themeCfg.enable {
+          theme = "auto";
         };
       };
     })
     (lib.mkIf cfg.codex.enable {
       home-manager.users.${host.user}.programs.codex = {
         enable = true;
+        mutableSettings = true;
         context = lib.mkIf hasInstructions cfg.instructions;
         inherit (cfg) skills;
+        settings = lib.mkIf themeCfg.enable {
+          tui.theme = "ansi";
+        };
       };
     })
   ];

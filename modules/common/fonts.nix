@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 let
@@ -13,8 +12,6 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    fonts.packages = [
-      pkgs.ioskeley-mono.term-nf
-    ];
+    fonts.packages = config.nomos.theme.font.mono.packages;
   };
 }

@@ -7,6 +7,7 @@
 }:
 let
   cfg = config.nomos.cli;
+  themeCfg = config.nomos.theme;
 in
 {
   options.nomos.cli = {
@@ -27,16 +28,30 @@ in
         sessionVariables = {
           PAGER = "moor";
           MANPAGER = "moor";
+        }
+        // lib.optionalAttrs themeCfg.enable {
+          # Use the terminal's 16-color palette and fg/bg for moor's own
+          # highlighting while passing through ANSI escapes from bat/delta.
+          MOOR = "-colors 16 -terminal-fg";
         };
       };
 
       programs = {
-        bat.enable = true;
+        bat = {
+          enable = true;
+          config = lib.mkIf themeCfg.enable {
+            theme = "ansi";
+          };
+        };
 
         btop = {
           enable = true;
           package =
             if host.platform == "nixos" && config.nomos.nixos.nvidia.enable then pkgs.btop-cuda else pkgs.btop;
+          settings = lib.mkIf themeCfg.enable {
+            color_theme = "TTY";
+            theme_background = false;
+          };
         };
 
         eza = {

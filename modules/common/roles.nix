@@ -56,6 +56,7 @@ in
         secrets.enable = lib.mkDefault true;
         shell.enable = lib.mkDefault true;
         ssh.enable = lib.mkDefault true;
+        theme.enable = lib.mkDefault true;
       };
     })
     (lib.mkIf (role == "workstation") {
@@ -73,9 +74,6 @@ in
           enable = lib.mkDefault true;
           settings = {
             telemetry = lib.mkDefault false;
-            font = lib.mkDefault "IoskeleyMonoTerm Nerd Font Mono";
-            font_size = lib.mkDefault 12;
-            font_ligatures = lib.mkDefault false;
             sounds.enabled = lib.mkDefault true;
             layouts.main.pane_gaps = lib.mkDefault "off";
           };

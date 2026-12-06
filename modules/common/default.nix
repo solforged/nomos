@@ -8,5 +8,6 @@
     ./roles.nix
     ./secrets.nix
     ./tailscale.nix
+    ./theme.nix
   ];
 }

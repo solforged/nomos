@@ -7,6 +7,7 @@
 }:
 let
   cfg = config.nomos.git;
+  themeCfg = config.nomos.theme;
   sshKeygen = lib.getExe' pkgs.openssh "ssh-keygen";
   sshAgent = lib.getExe' pkgs.openssh "ssh-agent";
   sshAdd = lib.getExe' pkgs.openssh "ssh-add";
@@ -159,6 +160,11 @@ in
             options = {
               navigate = true;
               line-numbers = true;
+            }
+            // lib.optionalAttrs themeCfg.enable {
+              # ANSI syntax follows the terminal's Nord Dark / Nord Light
+              # palette while delta auto-detects dark/light diff backgrounds.
+              syntax-theme = "ansi";
             };
           };
 
@@ -172,6 +178,22 @@ in
                   command = "delta --paging=never";
                 }
               ];
+            }
+            // lib.optionalAttrs themeCfg.enable {
+              gui.theme = {
+                activeBorderColor = [
+                  "cyan"
+                  "bold"
+                ];
+                inactiveBorderColor = [ "default" ];
+                searchingActiveBorderColor = [
+                  "yellow"
+                  "bold"
+                ];
+                optionsTextColor = [ "blue" ];
+                unstagedChangesColor = [ "red" ];
+                defaultFgColor = [ "default" ];
+              };
             };
           };
 

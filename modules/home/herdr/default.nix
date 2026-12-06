@@ -7,8 +7,19 @@
 }:
 let
   cfg = config.nomos.herdr;
+  themeCfg = config.nomos.theme;
   jsonFormat = pkgs.formats.json { };
   generatedSettings = jsonFormat.generate "herdr-app-settings.json" cfg.settings;
+  mkHerdrTheme =
+    name: p:
+    jsonFormat.generate "herdr-theme-${name}.json" {
+      background = p.bg;
+      foreground = p.fg;
+      inherit (p) selection cursor ansi;
+      colors = {
+        inherit (p) accent;
+      };
+    };
 in
 {
   options.nomos.herdr = {
@@ -32,10 +43,28 @@ in
 
   config = lib.mkIf cfg.enable (
     lib.mkMerge [
+      (lib.mkIf (themeCfg.enable && cfg.desktop) {
+        # Leave `appearance` unset so Herdr follows macOS Dark/Light mode
+        # and emits Mode 2031 / OSC 11 updates to running terminals.
+        nomos.herdr.settings = {
+          font = lib.mkDefault themeCfg.font.mono.name;
+          font_size = lib.mkDefault themeCfg.font.mono.size;
+          font_ligatures = lib.mkDefault themeCfg.font.mono.ligatures;
+          theme = lib.mkDefault {
+            dark = "nord-dark";
+            light = "nord-light";
+          };
+        };
+      })
       {
         home-manager.users.${host.user} =
           { config, lib, ... }:
           {
+            xdg.configFile = lib.mkIf (themeCfg.enable && cfg.desktop) {
+              "herdr-app/themes/nord-dark.json".source = mkHerdrTheme "nord-dark" themeCfg.palette.dark;
+              "herdr-app/themes/nord-light.json".source = mkHerdrTheme "nord-light" themeCfg.palette.light;
+            };
+
             home = {
               packages = [ pkgs.herdr-core ];
 

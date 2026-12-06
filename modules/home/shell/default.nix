@@ -6,6 +6,7 @@
 }:
 let
   cfg = config.nomos.shell;
+  themeCfg = config.nomos.theme;
 in
 {
   options.nomos.shell = {
@@ -116,6 +117,23 @@ in
             enableZshIntegration = true;
             # Let atuin own Ctrl-R history search; keep fzf on Ctrl-T and Alt-C.
             historyWidget.command = "";
+            defaultOptions = lib.mkIf themeCfg.enable [ "--color=16" ];
+            colors = lib.mkIf themeCfg.enable {
+              bg = "-1";
+              "bg+" = "-1";
+              border = "8";
+              fg = "-1";
+              "fg+" = "-1:bold";
+              gutter = "-1";
+              header = "4";
+              hl = "4";
+              "hl+" = "6:bold";
+              info = "8";
+              marker = "2";
+              pointer = "6";
+              prompt = "4";
+              spinner = "6";
+            };
           };
 
           zoxide = {

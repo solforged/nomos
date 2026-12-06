@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Status line for Antigravity (`--harness agy`) and Claude Code (`--harness claude`).
 // Reads the harness's JSON state payload from stdin and writes an ANSI-colored
-// status line (quiet-solforge palette, Nerd Font icons) to stdout.
+// status line (terminal 16-color palette, Nerd Font icons) to stdout.
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
@@ -13,17 +13,17 @@ const VCS_TIMEOUT_MS = 1_500;
 const CACHE_SHOWN_BELOW = 80;
 const GAP = 2;
 
-const PALETTE = {
-  text: [236, 225, 206],
-  muted: [185, 164, 146],
-  dim: [161, 138, 121],
-  border: [120, 96, 85],
-  accent: [206, 152, 171],
-  success: [163, 182, 139],
-  error: [231, 138, 118],
-  warning: [223, 177, 90],
-  blue: [160, 174, 213],
-  teal: [130, 179, 173],
+const SGR = {
+  text: "",
+  muted: "2",
+  dim: "90",
+  border: "90",
+  accent: "35",
+  success: "32",
+  error: "31",
+  warning: "33",
+  blue: "34",
+  teal: "36",
 };
 
 const THINKING_COLORS = {
@@ -70,8 +70,8 @@ const ANSI_TOKEN_RE = /(\x1b\[[0-9;:?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1
 const SEGMENTER = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 const fg = (name, text) => {
-  const rgb = PALETTE[name];
-  return rgb ? `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m${text}\x1b[0m` : text;
+  const code = SGR[name];
+  return code ? `\x1b[${code}m${text}\x1b[0m` : text;
 };
 
 const dim = (text) => fg("dim", text);
