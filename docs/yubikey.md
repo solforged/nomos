@@ -118,6 +118,28 @@ To sign temporarily with the backup YubiKey instead of the primary:
 git -c user.signingkey=~/.ssh/id_ed25519_sk_signing_backup.pub commit -S
 ```
 
+### Unlock the SSH signing key at NixOS desktop login
+
+On a workstation with GNOME Keyring enabled, `nomos` can load the signing key into `ssh-agent` at desktop login. The Login keyring unlocks with your desktop password if the passwords match. The agent keeps the unlocked key handle for its lifetime. The YubiKey still requires a touch per signature.
+
+After applying the configuration, run this once in a desktop terminal. At the prompt, enter the **SSH key file passphrase**, not the FIDO2 PIN:
+
+```sh
+key="$HOME/.ssh/id_ed25519_sk_signing"
+secret-tool store --collection=/org/freedesktop/secrets/aliases/login \
+  --label='SSH signing key passphrase' application nomos-ssh path "$key"
+systemctl --user start nomos-unlock-signing-key.service
+ssh-add -l
+```
+
+To stop loading the key at login and remove it from the current agent:
+
+```sh
+key="$HOME/.ssh/id_ed25519_sk_signing"
+secret-tool clear application nomos-ssh path "$key"
+ssh-add -d "$key.pub"
+```
+
 ## 7. Provisioning PIV `age` keys for `sops-nix`
 
 With `nomos.secrets.enable = true` (and `yubikeyAdmin = true`), `age`, `sops`, and `age-plugin-yubikey` are installed and `SOPS_AGE_KEY_FILE` points to `~/.config/sops/age/keys.txt` on both macOS and Linux.

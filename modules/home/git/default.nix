@@ -12,6 +12,11 @@ let
   sshAgent = lib.getExe' pkgs.openssh "ssh-agent";
   sshAdd = lib.getExe' pkgs.openssh "ssh-add";
   gitleaks = lib.getExe pkgs.gitleaks;
+  secretTool = lib.getExe' pkgs.libsecret "secret-tool";
+  hasLoginKeyring =
+    host.platform == "nixos"
+    && config.nomos.nixos.workstation.enable
+    && config.services.gnome.gnome-keyring.enable;
   gitSignPkg = pkgs.runCommand "git-sign" { } ''
     mkdir -p "$out/bin"
     sed \
@@ -70,6 +75,13 @@ in
           else
             cfg.signingKey;
 
+        signingHandlePath =
+          if signingKeyPath != null && lib.hasSuffix ".pub" signingKeyPath then
+            lib.removeSuffix ".pub" signingKeyPath
+          else
+            null;
+        unlockAtLogin = hasLoginKeyring && config.services.ssh-agent.enable && signingHandlePath != null;
+
         allowedSignersPath = "${config.xdg.configHome}/git/allowed_signers";
         hasAllowedSigners = cfg.allowedSigners != [ ];
       in
@@ -77,7 +89,29 @@ in
         home.packages = [
           gitSignPkg
           pkgs.gitleaks
-        ];
+        ]
+        ++ lib.optional unlockAtLogin pkgs.libsecret;
+
+        systemd.user.services.nomos-unlock-signing-key = lib.mkIf unlockAtLogin {
+          Unit = {
+            Description = "Load the SSH signing key from the login keyring";
+            Requires = [ "ssh-agent.service" ];
+            After = [ "ssh-agent.service" ];
+          };
+          Service = {
+            Type = "oneshot";
+            TimeoutStartSec = 15;
+            Environment = "SSH_AUTH_SOCK=%t/${config.services.ssh-agent.socket}";
+            ExecStart = pkgs.writeShellScript "nomos-unlock-signing-key" ''
+              key=${lib.escapeShellArg signingHandlePath}
+              [ -f "$key" ] || exit 0
+              # Saving an item is the opt-in. secret-tool reports lookup errors on stderr.
+              passphrase="$(${secretTool} lookup application nomos-ssh path "$key")" || exit 0
+              printf '%s\n' "$passphrase" | SSH_ASKPASS_REQUIRE=never ${sshAdd} -q "$key"
+            '';
+          };
+          Install.WantedBy = [ "graphical-session.target" ];
+        };
 
         xdg.configFile."git/allowed_signers" = lib.mkIf hasAllowedSigners {
           text = lib.concatMapStringsSep "\n" (key: "${cfg.userEmail} ${key}") cfg.allowedSigners + "\n";
