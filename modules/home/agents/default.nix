@@ -226,8 +226,10 @@ in
             };
             pi-mono = {
               enable = true;
-              # Pane titles for Herdr TUI, which nomos.herdr always installs.
-              optIn = lib.optional herdrCfg.enable "herdr-title";
+              # Pane titles for Herdr TUI, which nomos.herdr always installs;
+              # the antigravity tool delegates tasks to headless agy.
+              optIn =
+                lib.optional herdrCfg.enable "herdr-title" ++ lib.optional cfg.antigravity.enable "antigravity";
             };
           };
 
