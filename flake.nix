@@ -28,6 +28,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Private: fetched over SSH with the GitHub key. No inputs to follow.
+    pi-mono.url = "git+ssh://git@github.com/solforged/pi-mono";
+
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";

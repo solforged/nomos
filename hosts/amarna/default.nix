@@ -49,6 +49,8 @@
   nomos = {
     role = "workstation";
 
+    agents.pi.enable = true;
+
     nixos = {
       # Herdr mobile app, added to the fleet YubiKey keys.
       authorizedKeys = [

@@ -1,6 +1,7 @@
 {
   config,
   host,
+  inputs,
   lib,
   pkgs,
   ...
@@ -8,6 +9,7 @@
 let
   cfg = config.nomos.agents;
   themeCfg = config.nomos.theme;
+  herdrCfg = config.nomos.herdr;
   hasInstructions = cfg.instructions != null;
   jsonFormat = pkgs.formats.json { };
   skillsDir = ./skills;
@@ -59,6 +61,7 @@ in
     };
     claudeCode.enable = lib.mkEnableOption "Claude Code CLI (claude)";
     codex.enable = lib.mkEnableOption "OpenAI Codex CLI (codex)";
+    pi.enable = lib.mkEnableOption "Pi coding agent (pi) with the pi-mono extensions";
 
     instructions = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
@@ -207,6 +210,33 @@ in
           tui.theme = "ansi";
         };
       };
+    })
+    (lib.mkIf cfg.pi.enable {
+      home-manager.users.${host.user} =
+        { config, ... }:
+        {
+          imports = [ inputs.pi-mono.homeManagerModules.default ];
+
+          # settings.json stays Pi's own: no declared settings, so activation
+          # never touches it.
+          programs = {
+            pi-coding-agent = {
+              enable = true;
+              context = lib.mkIf hasInstructions cfg.instructions;
+            };
+            pi-mono = {
+              enable = true;
+              # Pane titles for Herdr TUI, which nomos.herdr always installs.
+              optIn = lib.optional herdrCfg.enable "herdr-title";
+            };
+          };
+
+          # Pi has no skills option upstream; it discovers <configDir>/skills.
+          home.file = lib.mapAttrs' (
+            name: source:
+            lib.nameValuePair "${config.programs.pi-coding-agent.configDir}/skills/${name}" { inherit source; }
+          ) cfg.skills;
+        };
     })
   ];
 }
