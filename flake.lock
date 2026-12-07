@@ -425,11 +425,11 @@
     },
     "pi-mono": {
       "locked": {
-        "lastModified": 1796604676,
-        "narHash": "sha256-+KSEUMMlMUgU0RGd/ssF7mccOsNA7/wx5SCFWLOGvlc=",
+        "lastModified": 1796605575,
+        "narHash": "sha256-0eDKNvje/MD8PxKtY9NO/YT7R4VUu8QTtjQyF0bPNts=",
         "ref": "refs/heads/main",
-        "rev": "9d5ed64ae1cc53982a53d73dfcdd2fcd43f5db4f",
-        "revCount": 328,
+        "rev": "0a05523fd6a17e189bd39c90b437f462ecaa3740",
+        "revCount": 329,
         "type": "git",
         "url": "ssh://git@github.com/solforged/pi-mono"
       },

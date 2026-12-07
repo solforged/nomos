@@ -120,6 +120,8 @@ in
             # colorScheme stays at its default ("terminal") so it inherits the terminal palette.
             settings = {
               altScreenMode = "always";
+              # Also the Pi antigravity tool's default; a rebuild resets /model.
+              model = "Gemini 4 Neon (XHigh)";
               notifications = true;
               runningLightSpeed = "fast";
               showFeedbackSurvey = false;
