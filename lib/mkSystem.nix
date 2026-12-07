@@ -2,11 +2,28 @@
 
 name: spec:
 let
-  host = spec // {
-    inherit name;
-  };
+  extraInputs = spec.extraInputs or { };
+  hostModules = spec.modules or [ ../hosts/${name} ];
+  extraModules = spec.extraModules or [ ];
+  host =
+    builtins.removeAttrs spec [
+      "extraInputs"
+      "extraModules"
+      "modules"
+      "self"
+    ]
+    // {
+      inherit name;
+    };
   specialArgs = {
-    inherit inputs host;
+    inputs =
+      inputs
+      // extraInputs
+      // {
+        nomos = inputs.self;
+        self = spec.self or inputs.self;
+      };
+    inherit host;
   };
 in
 if host.platform == "darwin" then
@@ -20,8 +37,9 @@ if host.platform == "darwin" then
       ../modules/common
       ../modules/darwin
       ../modules/home
-      ../hosts/${name}
-    ];
+    ]
+    ++ hostModules
+    ++ extraModules;
   }
 else if host.platform == "nixos" then
   inputs.nixpkgs.lib.nixosSystem {
@@ -34,8 +52,9 @@ else if host.platform == "nixos" then
       ../modules/common
       ../modules/nixos
       ../modules/home
-      ../hosts/${name}
-    ];
+    ]
+    ++ hostModules
+    ++ extraModules;
   }
 else
   throw "nomos: host '${name}' has unsupported platform '${host.platform}' (expected \"darwin\" or \"nixos\")"

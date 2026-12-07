@@ -17,13 +17,13 @@ let
     host.platform == "nixos"
     && config.nomos.nixos.workstation.enable
     && config.services.gnome.gnome-keyring.enable;
-  gitSignPkg = pkgs.runCommand "git-sign" { } ''
+  gitSignPkg = pkgs.runCommand "nomos-git-sign" { } ''
     mkdir -p "$out/bin"
     sed \
       -e "s|@sshAgent@|${sshAgent}|g" \
       -e "s|@sshAdd@|${sshAdd}|g" \
-      ${./git-sign} > "$out/bin/git-sign"
-    chmod +x "$out/bin/git-sign"
+      ${./git-sign} > "$out/bin/nomos-git-sign"
+    chmod +x "$out/bin/nomos-git-sign"
   '';
   prePushHook = pkgs.runCommand "git-pre-push" { } ''
     sed "s|@gitleaks@|${gitleaks}|g" ${./pre-push} > "$out"
@@ -143,7 +143,12 @@ in
               };
               push.autoSetupRemote = true;
               # Sign outgoing commits, then push; arguments go to git push.
-              alias.sp = "!git sign && git push";
+              # Exposing `sign` as an alias rather than a `git-sign` binary lets
+              # per-repository includeIf blocks override the signing helper.
+              alias = {
+                sign = lib.mkDefault "!${gitSignPkg}/bin/nomos-git-sign";
+                sp = "!git sign && git push";
+              };
               merge.conflictStyle = "zdiff3";
               diff = {
                 algorithm = "histogram";

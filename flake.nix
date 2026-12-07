@@ -68,6 +68,26 @@
       darwinConfigurations = lib.mapAttrs mkSystem (hostsByPlatform "darwin");
       nixosConfigurations = lib.mapAttrs mkSystem (hostsByPlatform "nixos");
 
+      lib = {
+        inherit mkSystem;
+      };
+
+      darwinModules.default = {
+        imports = [
+          ./modules/common
+          ./modules/darwin
+          ./modules/home
+        ];
+      };
+
+      nixosModules.default = {
+        imports = [
+          ./modules/common
+          ./modules/nixos
+          ./modules/home
+        ];
+      };
+
       formatter = forAllSystems (pkgs: pkgs.nixfmt-tree);
       # Vale with the LLMTics style; other repos add it to their devShell and
       # opt in with `BasedOnStyles = LLMTics` in .vale.ini.

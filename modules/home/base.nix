@@ -38,7 +38,7 @@
 
         # Pin `nomos` in the user flake registry to this generation so
         # `nix flake init -t nomos#<template>` works offline.
-        nix.registry.nomos.flake = inputs.self;
+        nix.registry.nomos.flake = inputs.nomos or inputs.self;
       };
     }
     // lib.optionalAttrs (host.platform == "darwin") {
