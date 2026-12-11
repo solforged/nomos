@@ -1,5 +1,5 @@
 #!/bin/sh
-# LaunchAgent runner for scheduled memory-wiki sync and dream jobs.
+# Runner for scheduled memory-wiki sync and dream jobs (launchd / systemd).
 set -eu
 
 data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -13,7 +13,14 @@ mkdir -p "$cache_home/memory-wiki/sync" "$cache_home/memory-wiki/dream"
 
 case "${1:-}" in
     dream)
-        exec /usr/bin/caffeinate -i "$HOME/.local/bin/wiki" "$@"
+        if [ -x /usr/bin/caffeinate ]; then
+            exec /usr/bin/caffeinate -i "$HOME/.local/bin/wiki" "$@"
+        elif command -v systemd-inhibit >/dev/null 2>&1; then
+            exec systemd-inhibit --what=idle --who=memory-wiki --why="memory-wiki dream" \
+                "$HOME/.local/bin/wiki" "$@"
+        else
+            exec "$HOME/.local/bin/wiki" "$@"
+        fi
         ;;
     *)
         exec "$HOME/.local/bin/wiki" "$@"

@@ -1,8 +1,4 @@
-# OpenSSH client configuration and macOS Login Keychain askpass helper.
-
-[env]
-SSH_ASKPASS = "{{ env.HOME }}/.local/bin/ssh-askpass-keychain"
-SSH_ASKPASS_REQUIRE = "force"
+# OpenSSH client configuration.
 
 [bootstrap.ssh.config."github.com"]
 hostname = "github.com"
@@ -14,7 +10,6 @@ identities_only = true
 identities_only = true
 
 [dotfiles]
-"~/.local/bin/ssh-askpass-keychain" = { source = "../../../bin/ssh-askpass-keychain", mode = "copy", permissions = "0755" }
 "~/.ssh/config/nomos-defaults" = { block = """
 Host *
   AddKeysToAgent yes

@@ -1,7 +1,12 @@
-# YubiKey hardware-key recovery and administration tooling (ykman and PIV age plugin).
+# YubiKey hardware-key recovery and administration tooling (ykman, FIDO2 PAM, and PIV age plugin).
 
 [bootstrap.packages]
 "brew:ykman" = { os = "macos" }
+"pacman:yubikey-manager" = { os = "linux" }
+"pacman:pcsclite" = { os = "linux" }
+"pacman:ccid" = { os = "linux" }
+"pacman:libfido2" = { os = "linux" }
+"pacman:pam-u2f" = { os = "linux" }
 
 [tools]
 age-plugin-yubikey = "latest"

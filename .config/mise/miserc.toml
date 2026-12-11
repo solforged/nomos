@@ -1,16 +1,22 @@
 # Fleet roles and host environment sets (single source of truth for host selection).
 #
-# Fleet-wide modules live in modules/<area>/<module>/mise.toml. Role- and
+# Fleet-wide modules live in modules/<area>/<module>/mise.toml. OS-, role-, and
 # capability-scoped modules use mise.<env>.toml so host sets stay compact and
 # well within mise's 64-entry project [env_sets] limit. The host name comes last
 # so hosts/<host>/mise.<host>.toml always overrides module defaults.
 #
 # Swappable terminal/workspace capabilities: herdr, rex, tern (plus herdr-core, ovnfs).
 
+# Keep environment selection explicit via [env_sets] so cross-host plan checks
+# do not mix host OS configs.
+auto_env = false
+
 [env_sets]
 hyperion = [
+  "macos",
   "agents",
   "workstation",
+  "macos-workstation",
   "dock",
   "herdr-core",
   "herdr",
@@ -24,8 +30,10 @@ hyperion = [
   "hyperion",
 ]
 aster = [
+  "macos",
   "agents",
   "workstation",
+  "macos-workstation",
   "dock",
   "herdr-core",
   "herdr",
@@ -34,6 +42,7 @@ aster = [
   "aster",
 ]
 sigil = [
+  "macos",
   "agents",
   "headless",
   "herdr-core",

@@ -11,9 +11,11 @@ NAVI_CONFIG = "{{ env.HOME }}/.config/navi/config.yaml"
 NAVI_PATH = "{{ env.HOME }}/.config/navi/cheats"
 
 [bootstrap.packages]
-# aqua:aristocratos/btop and aqua:denisidoro/navi ship non-macOS builds; use Homebrew bottles on macOS.
+# aqua:aristocratos/btop and aqua:denisidoro/navi ship non-macOS builds; use OS packages.
 "brew:btop" = { os = "macos" }
 "brew:navi" = { os = "macos" }
+"pacman:btop" = { os = "linux" }
+"pacman:navi" = { os = "linux" }
 
 # Pre-create the tealdeer cache directory so offline custom pages work before the first `tldr --update`.
 [bootstrap.directories."~/.cache/tealdeer/tldr-pages"]

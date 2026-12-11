@@ -74,7 +74,7 @@ fi
    sudo /run/current-system/sw/bin/darwin-uninstaller
    ```
 
-   If `/etc/pam.d/sudo_local` still remains as a symlink, remove it (`sudo rm /etc/pam.d/sudo_local`) so `modules/security/sudo/mise.workstation.toml` can write a regular file.
+   If `/etc/pam.d/sudo_local` still remains as a symlink, remove it (`sudo rm /etc/pam.d/sudo_local`) so `modules/security/sudo/mise.macos-workstation.toml` can write a regular file.
 
 2. Inspect and remove remaining Home Manager symlinks pointing into `/nix/store` (especially `~/.ssh/config`, because `mise bootstrap ssh` refuses to edit a symlink, plus `~/.zshenv`, `~/.config/{zsh,atuin,bat,btop,git,jj,lazygit}`, `~/.claude`, `~/.codex`, `~/.gemini`, `~/.omp/agent`, and `~/.pi/agent`):
 

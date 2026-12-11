@@ -7,12 +7,13 @@
 "brew:chromaprint" = { os = "macos" }
 "brew:ffmpeg" = { os = "macos" }
 "brew:flac" = { os = "macos" }
+"pacman:chromaprint" = { os = "linux" }
+"pacman:ffmpeg" = { os = "linux" }
+"pacman:flac" = { os = "linux" }
 
 [bootstrap.directories."~/.local/share/beets"]
-os = "macos"
 
 [bootstrap.directories."~/.local/state/beets"]
-os = "macos"
 
 [tools]
 "pypi:beets" = { version = "latest", extras = [

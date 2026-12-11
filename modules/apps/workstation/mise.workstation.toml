@@ -5,6 +5,9 @@
 "brew-cask:brave-browser" = { os = "macos" }
 "brew-cask:obsidian" = { os = "macos" }
 "brew-cask:signal" = { os = "macos" }
-"brew-cask:font-ibm-plex-mono" = "latest"
-"brew-cask:font-ibm-plex-sans" = "latest"
-"brew-cask:font-symbols-only-nerd-font" = "latest"
+"brew-cask:font-ibm-plex-mono" = { os = "macos" }
+"brew-cask:font-ibm-plex-sans" = { os = "macos" }
+"brew-cask:font-symbols-only-nerd-font" = { os = "macos" }
+"pacman:signal-desktop" = { os = "linux" }
+"pacman:ttf-ibm-plex" = { os = "linux" }
+"pacman:ttf-nerd-fonts-symbols" = { os = "linux" }

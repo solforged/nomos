@@ -1,0 +1,5 @@
+# macOS login shell path for Zsh.
+
+[bootstrap.user]
+# Explicit stock macOS shell path so chsh does not pick a transient PATH wrapper.
+login_shell = "/bin/zsh"

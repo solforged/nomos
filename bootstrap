@@ -3,7 +3,7 @@
 #   Stage 0: ensure mise is installed (~/.local/bin/mise or on PATH).
 #   Stage 1: adopt .config/mise into ~/.config/mise, pin this host's env set
 #            in ~/.config/mise/miserc.local.toml, and run `mise bootstrap`.
-# Assumes only stock macOS (/bin/sh, curl, scutil).
+# Assumes POSIX sh and curl (with scutil on macOS or uname on Linux).
 set -eu
 
 REPO_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
@@ -226,10 +226,10 @@ main() {
 
     os="$(uname -s)"
     case "$os" in
-        Darwin)
+        Darwin | Linux)
             ;;
         *)
-            die "unsupported OS: $os (this fleet currently targets macOS hosts)"
+            die "unsupported OS: $os (this fleet targets macOS and Linux hosts)"
             ;;
     esac
 
@@ -244,7 +244,7 @@ main() {
         install_mise
         mise_bin="$(find_mise_bin)"
     else
-        printf 'not installed: mise is not present on this Mac\n'
+        printf 'not installed: mise is not present on this host\n'
         exit 1
     fi
 

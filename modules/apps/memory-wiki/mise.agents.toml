@@ -4,10 +4,8 @@
 "~/.local/share/nomos/memory-wiki" = { url = "https://github.com/solforged/memory-wiki.git", ref = "main" }
 
 [bootstrap.directories."~/.cache/memory-wiki/sync"]
-os = "macos"
 
 [bootstrap.directories."~/.cache/memory-wiki/dream"]
-os = "macos"
 
 [dotfiles]
 "~/.local/bin/wiki" = { source = "../../../bin/nomos-wiki", mode = "copy", permissions = "0755" }
@@ -27,3 +25,12 @@ nice = 10
 stdout_path = "~/.cache/memory-wiki/sync/launchd.log"
 stderr_path = "~/.cache/memory-wiki/sync/launchd.log"
 environment = { PATH = "/opt/homebrew/bin:/usr/bin:/bin", MEMORY_WIKI_DEFAULT_ONLY = "1", GIT_TERMINAL_PROMPT = "0" }
+
+[bootstrap.linux.systemd.units.memory-wiki-sync]
+description = "Sync memory-wiki repository"
+exec_start = "~/.local/bin/nomos-wiki-job sync"
+nice = 10
+on_boot_sec = "2m"
+on_unit_active_sec = "10m"
+persistent = true
+environment = { PATH = "/usr/local/bin:/usr/bin:/bin", MEMORY_WIKI_DEFAULT_ONLY = "1", GIT_TERMINAL_PROMPT = "0" }

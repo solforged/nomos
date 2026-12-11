@@ -1,9 +1,5 @@
 # Zsh shell environment, Fish-style plugins, and interactive prompt tools.
 
-[bootstrap.user]
-# Explicit stock macOS shell path so chsh does not pick a transient PATH wrapper.
-login_shell = "/bin/zsh"
-
 [env]
 ATUIN_CONFIG_DIR = "{{ env.HOME }}/.config/atuin"
 ATUIN_HOME = "{{ env.HOME }}/.local/share/atuin"

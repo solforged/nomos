@@ -1,0 +1,4 @@
+# Register the memory-wiki vault in macOS Obsidian.
+
+[dotfiles]
+"~/Library/Application Support/obsidian/obsidian.json/memory-wiki" = { source = "../../../config/memory-wiki/obsidian.json", merge = true }

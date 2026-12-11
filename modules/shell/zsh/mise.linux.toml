@@ -1,0 +1,11 @@
+# Linux Zsh package, login shell path, and desktop editor/browser helpers.
+
+[env]
+SUDO_EDITOR = "nvim"
+BROWSER = "omarchy-launch-browser"
+
+[bootstrap.packages]
+"pacman:zsh" = { os = "linux" }
+
+[bootstrap.user]
+login_shell = "/usr/bin/zsh"
