@@ -1,0 +1,8 @@
+# Ghostty terminal emulator (Linux/Wayland; swappable alongside herdr, rex, tern).
+# Toggle "ghostty" in .config/mise/miserc.toml.
+
+[bootstrap.packages]
+"pacman:ghostty" = { os = "linux" }
+
+[dotfiles]
+"~/.config/ghostty/config" = "../../../config/ghostty/config"

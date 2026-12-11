@@ -5,6 +5,16 @@ if command -v mise >/dev/null 2>&1; then
     eval "$(mise activate zsh)"
 fi
 
+# Inherit the active graphical Wayland display inside SSH-started herdr panes
+# so desktop clipboard integration works once attached locally.
+if [[ "$OSTYPE" == linux* && "${HERDR_ENV:-}" == 1 && -z "${WAYLAND_DISPLAY:-}" ]]; then
+    _nomos_wayland=$(systemctl --user show-environment 2>/dev/null | sed -n 's/^WAYLAND_DISPLAY=//p')
+    if [[ -n "$_nomos_wayland" && -S "${XDG_RUNTIME_DIR:-/run/user/$UID}/$_nomos_wayland" ]]; then
+        export WAYLAND_DISPLAY="$_nomos_wayland"
+    fi
+    unset _nomos_wayland
+fi
+
 # Fallback defaults when not overridden by an editor or pager module.
 : "${EDITOR:=vi}"
 : "${VISUAL:=vi}"

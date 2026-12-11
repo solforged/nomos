@@ -40,9 +40,13 @@ updateRefs = true
 prune = true
 pruneTags = true
 
+[bootstrap.settings.git.column]
+ui = "auto"
+
 [bootstrap.settings.git.diff]
 algorithm = "histogram"
 colorMoved = "default"
+mnemonicPrefix = true
 renames = true
 
 [bootstrap.settings.git.rerere]

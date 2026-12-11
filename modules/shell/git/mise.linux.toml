@@ -1,0 +1,4 @@
+# Remove Omarchy's seeded ~/.config/git/config so [bootstrap.settings.git] is the sole owner.
+
+[dotfiles]
+"~/.config/git/config" = { mode = "absent" }

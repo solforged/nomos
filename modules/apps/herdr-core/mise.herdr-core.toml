@@ -1,4 +1,8 @@
-# Herdr core runtime (hc) for persistent terminal sessions across the fleet.
+# Herdr core runtime (hc) and terminal client configuration across the fleet.
+# On Omarchy/Linux, pacman installs the system herdr package; macOS installs via mise.
 
 [tools]
-herdr = "latest"
+herdr = { version = "latest", os = ["macos"] }
+
+[dotfiles]
+"~/.config/herdr/config.toml" = "../../../config/herdr/config.toml"
