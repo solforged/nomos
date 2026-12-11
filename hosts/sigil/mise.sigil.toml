@@ -1,5 +1,5 @@
 # sigil — always-on headless Mac Studio.
 #
 # Uses the headless module set (copy-mode dotfiles, never-sleep pmset defaults,
-# Tailscale daemon, OrbStack) and supports unattended signed updates via
+# Tailscale daemon) and supports unattended signed updates via
 # `mise run pull-setup`.

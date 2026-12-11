@@ -1,4 +1,0 @@
-# Container runtime (OrbStack on macOS).
-
-[bootstrap.packages]
-"brew-cask:orbstack" = { os = "macos" }
