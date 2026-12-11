@@ -1,0 +1,17 @@
+# Fleet secrets manifest (pure-age, YubiKey PIV recipients).
+#
+# Store encrypted values with:
+#   fnox set <SECRET_NAME> --provider age
+# Use in bootstrap runs or tasks with:
+#   fnox exec -- mise bootstrap
+# Add per-host non-interactive age recipients (e.g. for sigil) here and run:
+#   fnox reencrypt -p age
+
+[providers.age]
+type = "age"
+
+[providers.age.recipients]
+admin_primary = "age1yubikey1q2xxhz6gm9v3jvk2k4ud94fpa9p0l6rvg6fushf0zcpdcpdmdzgf5hn7pla"
+admin_backup = "age1yubikey1qvjk8kdulzd5kxq7sxc2f85zw7lgkfa2v68suxrsfx5k7rpfzc0ry0tragc"
+
+[secrets]
