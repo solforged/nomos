@@ -19,6 +19,7 @@ hyperion = [
   "pi",
   "hermes-agent",
   "gaming",
+  "media",
   "hyperion",
 ]
 aster = [
@@ -27,6 +28,7 @@ aster = [
   "herdr-core",
   "herdr",
   "tern",
+  "media",
   "aster",
 ]
 sigil = [

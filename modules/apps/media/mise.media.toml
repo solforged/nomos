@@ -1,0 +1,33 @@
+# Media downloading (yt-dlp) and music library management (beets).
+# Opt-in capability: enable "media" in .config/mise/miserc.toml.
+
+[bootstrap.packages]
+# Native codecs and audio tools used by yt-dlp muxing and beets plugins
+# (chroma/fpcalc, replaygain/ffmpeg, badfiles/flac).
+"brew:chromaprint" = { os = "macos" }
+"brew:ffmpeg" = { os = "macos" }
+"brew:flac" = { os = "macos" }
+
+[bootstrap.directories."~/.local/share/beets"]
+os = "macos"
+
+[bootstrap.directories."~/.local/state/beets"]
+os = "macos"
+
+[tools]
+"pypi:beets" = { version = "latest", extras = [
+  "chroma",
+  "embedart",
+  "fetchart",
+  "lastgenre",
+  "lyrics",
+] }
+"pypi:yt-dlp" = { version = "latest", extras = [
+  "default",
+  "curl-cffi",
+  "deno",
+] }
+
+[dotfiles]
+"~/.config/beets/config.yaml" = "../../../config/beets/config.yaml"
+"~/.config/yt-dlp/config" = "../../../config/yt-dlp/config"
