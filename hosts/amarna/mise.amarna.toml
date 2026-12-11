@@ -1,0 +1,11 @@
+# amarna — bare-metal x86_64 Omarchy Linux workstation (Ryzen 9 9950X, RTX PRO 6000 Blackwell).
+
+[bootstrap.files."/etc/nomos/tailnet-ssh-authorized-keys"]
+source = "authorized_keys"
+owner = "root"
+group = "root"
+mode = "0644"
+os = "linux"
+
+[dotfiles]
+"~/.config/hypr/monitors.lua" = "monitors.lua"

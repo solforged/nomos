@@ -1,0 +1,7 @@
+-- amarna monitor configuration overrides loaded after Omarchy defaults.
+-- Scale, resolution, and refresh rate are saved by Omarchy's top-bar monitor panel
+-- in ~/.local/state/omarchy/monitors/settings. Add fixed modes, 10-bit depth, or
+-- VRR overrides here (inspect connected displays with `hyprctl monitors all`).
+--
+-- Example:
+--   hl.config({ misc = { vrr = 2 } })

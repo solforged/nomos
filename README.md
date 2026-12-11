@@ -1,6 +1,6 @@
 # nomos
 
-Declarative macOS fleet configuration built on [mise](https://mise.jdx.dev/), [hk](https://hk.jdx.dev/), and [fnox](https://fnox.jdx.dev/) for `hyperion`, `aster`, and `sigil`.
+Declarative macOS and Linux fleet configuration built on [mise](https://mise.jdx.dev/), [hk](https://hk.jdx.dev/), and [fnox](https://fnox.jdx.dev/) for `hyperion`, `aster`, `sigil`, and `amarna`.
 
 ## Bootstrap and apply
 
@@ -30,3 +30,4 @@ mise run deploy --host sigil   # Apply to a remote host over SSH
 
 - [Bootstrap, adoption, and rollback](docs/bootstrap.md)
 - [Fleet deploys, signed pull mode, and fnox secrets](docs/fleet.md)
+- [Deploying hardened Omarchy on amarna](docs/amarna-omarchy.md)

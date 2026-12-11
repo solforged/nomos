@@ -1,0 +1,2 @@
+-- Personal Hyprland appearance overrides loaded after Omarchy defaults.
+-- Omarchy's active theme and desktop shell defaults stay untouched until theming is ported.

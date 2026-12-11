@@ -50,7 +50,7 @@ diff -u "$vale_tmp/expected" "$vale_tmp/fired"
 printf '    all %s LLMTics rules fired cleanly\n' "$(wc -l <"$vale_tmp/expected" | tr -d ' ')"
 
 printf '==> Evaluating bootstrap plans for all fleet hosts and opt-in modules\n'
-for env_name in hyperion aster sigil rex; do
+for env_name in hyperion aster sigil amarna rex; do
     printf '    %s\n' "$env_name"
     plan_json="$(mise -E "$env_name" bootstrap plan --json)"
     case "$plan_json" in

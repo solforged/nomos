@@ -1,0 +1,6 @@
+-- Personal Hyprland keybinding overrides loaded after Omarchy defaults.
+-- Inspect active bindings with: omarchy menu keybindings --print
+--
+-- Examples:
+--   o.rebind("SUPER + SHIFT + B", "Browser", { launch = "brave" })
+--   hl.unbind("SUPER + SHIFT + M")

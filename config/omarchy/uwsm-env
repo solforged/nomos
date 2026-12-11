@@ -1,0 +1,3 @@
+# nomos Wayland session overrides loaded by UWSM after /usr/share/uwsm/env.d/10-omarchy.
+export TERMINAL=ghostty
+export EDITOR=nvim

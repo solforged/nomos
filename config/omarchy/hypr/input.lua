@@ -1,0 +1,2 @@
+-- Personal Hyprland input overrides loaded after Omarchy defaults.
+-- See https://wiki.hypr.land/Configuring/Basics/Variables/#input

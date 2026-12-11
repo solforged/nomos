@@ -36,3 +36,9 @@ host = "sigil"
 user = "admin"
 tags = ["macos", "headless"]
 mise_env = ["sigil"]
+
+[bootstrap.remote.hosts.amarna]
+host = "amarna"
+user = "admin"
+tags = ["linux", "workstation"]
+mise_env = ["amarna"]

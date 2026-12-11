@@ -1,0 +1,14 @@
+# Omarchy v4.6+ Hyprland desktop integration layer.
+# Keeps Omarchy's live defaults under /usr/share/omarchy/ intact while letting nomos
+# own the thin ~/.config/hypr/ user overrides, UWSM defaults, and Wayland app flags.
+
+[dotfiles]
+"~/.config/hypr/hyprland.lua" = "../../../config/omarchy/hypr/hyprland.lua"
+"~/.config/hypr/bindings.lua" = "../../../config/omarchy/hypr/bindings.lua"
+"~/.config/hypr/input.lua" = "../../../config/omarchy/hypr/input.lua"
+"~/.config/hypr/looknfeel.lua" = "../../../config/omarchy/hypr/looknfeel.lua"
+"~/.config/hypr/autostart.lua" = "../../../config/omarchy/hypr/autostart.lua"
+"~/.config/uwsm/env.d/20-nomos" = "../../../config/omarchy/uwsm-env"
+"~/.config/brave-flags.conf" = "../../../config/linux/brave-flags.conf"
+"~/.config/obsidian/user-flags.conf" = "../../../config/linux/obsidian-user-flags.conf"
+"~/.config/obsidian/obsidian.json/memory-wiki" = { source = "../../../config/memory-wiki/obsidian.json", merge = true }

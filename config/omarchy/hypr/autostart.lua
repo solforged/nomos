@@ -1,0 +1,2 @@
+-- Extra Hyprland session autostart commands loaded after Omarchy defaults.
+-- Example: o.launch_on_start("my-service")
