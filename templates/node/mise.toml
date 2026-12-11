@@ -1,0 +1,24 @@
+# Node.js project toolchain (pnpm and oxlint).
+
+[settings]
+lockfile_mode = "generate"
+
+[env]
+_.path = ["node_modules/.bin"]
+
+[tools]
+node = "lts"
+oxlint = "latest"
+pnpm = "latest"
+
+[tasks.lint]
+description = "Lint JavaScript and TypeScript with oxlint"
+run = "oxlint"
+
+[tasks.typecheck]
+description = "Type-check with tsc"
+run = "tsc --noEmit"
+
+[tasks.test]
+description = "Run tests via pnpm"
+run = "pnpm test"

@@ -24,7 +24,7 @@ Use American spelling in prose, code comments, and commit messages. Preserve ext
 
 - **Project tools come from the project:** In a repository with `mise.toml` (or `.mise.toml`), run tools through `mise exec -- <cmd>` or `mise run <task>`, since non-interactive shells may not activate hooks. Add a missing tool to the project's `mise.toml` instead of installing it elsewhere.
 - **Scratch scripts use uv:** For one-off Python outside a project, use `uv run --with <pkg>` or a PEP 723 `# /// script` header. Do not install packages onto the host with `pip`, `npm -g`, `cargo install`, or `brew`.
-- **Missing toolchain manifest:** If a project needs a toolchain and has no `mise.toml`, propose adding one rather than relying on whatever is on the host `PATH`.
+- **Missing toolchain manifest:** If a project needs a toolchain and has no `mise.toml`, propose starting from `~/src/nomos/templates/<python|node|rust>/mise.toml` rather than relying on whatever is on the host `PATH`.
 
 ## Testing
 

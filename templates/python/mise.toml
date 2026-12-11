@@ -1,0 +1,30 @@
+# Python project toolchain (uv, ruff, and ty on mise-managed Python).
+
+[settings]
+lockfile_mode = "generate"
+python.uv_venv_auto = true
+
+[env]
+_.python.venv = { path = ".venv", create = true }
+UV_PYTHON_DOWNLOADS = "never"
+
+[tools]
+python = "3.14"
+ruff = "latest"
+ty = "latest"
+uv = "latest"
+
+[tasks.fmt]
+description = "Format Python source with ruff"
+run = "ruff format"
+
+[tasks.lint]
+description = "Run ruff and ty checks"
+run = [
+  "ruff check",
+  "ty check",
+]
+
+[tasks.test]
+description = "Run pytest via uv"
+run = "uv run pytest"

@@ -15,6 +15,8 @@ This repository separates application dotfiles (`config/`), user helpers (`bin/`
 ├── config/               # Application dotfiles grouped by tool
 ├── modules/              # Domain modules (base, shell, editors, ai, security, dev, apps, services, system)
 ├── hosts/                # Per-host overrides and host-owned files (hyperion, aster, sigil)
+├── styles/               # Vale LLMTics prose style rules and fixtures
+├── templates/            # Starter mise.toml manifests (python, node, rust)
 ├── tasks/                # File tasks with #USAGE specs
 └── .config/mise/         # Adopted as ~/.config/mise (miserc.toml, config.toml, conf.d symlinks)
 ```
