@@ -1,0 +1,26 @@
+# Declarative macOS Dock application tiles.
+# Merges with Dock behavior settings in modules/system/macos-desktop without
+# modifying them. Toggle "dock" in .config/mise/miserc.toml, or override
+# [bootstrap.settings.macos.dock].apps in hosts/<host>/mise.<host>.toml (for
+# example, to swap /Applications/Safari.app or pin /Applications/Steam.app).
+#
+# mise writes com.apple.dock persistent-apps without relaunching the Dock; run
+# `killall Dock` once after applying to refresh the visible tiles.
+
+[bootstrap.settings.macos.dock]
+apps = [
+  "/System/Applications/Apps.app",
+  "/Applications/Brave Browser.app",
+  "/System/Applications/Mail.app",
+  "/System/Applications/Messages.app",
+  "/Applications/Signal.app",
+  "/System/Applications/Contacts.app",
+  "/System/Applications/Calendar.app",
+  "/System/Applications/Maps.app",
+  "/System/Applications/Photos.app",
+  "/System/Applications/Music.app",
+  "/Applications/Tern.app",
+  "/Applications/Obsidian.app",
+  "/Applications/Bramble.app",
+  "/System/Applications/System Settings.app",
+]
