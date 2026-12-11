@@ -2,7 +2,7 @@
 # Opt-in capability: toggle "ovnfs" in .config/mise/miserc.toml.
 
 [tools]
-"http:ovnfs" = { version = "0.13.1", url = "https://build.stencil.so/d/ovnfs/20261207-114506-517c65f/ovnfs-darwin-arm64", checksum = "sha256:cc4cbc69db19126006ef5d3b7bd689e7d0ac7c902e1c8cfc7d5b063f063c1e7c" }
+"github:stencil-hq/ovnfs" = "latest"
 
 [dotfiles]
 "~/.local/bin/nomos-ovnfs-worktree-create" = { source = "../../../bin/nomos-ovnfs-worktree-create", mode = "copy", permissions = "0755" }

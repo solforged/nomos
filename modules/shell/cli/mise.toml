@@ -18,7 +18,7 @@ eza = "latest"
 fd = "latest"
 gh = "latest"
 jq = "latest"
-python = "3.14"
+python = "3.15"
 ripgrep = "latest"
 uv = "latest"
 

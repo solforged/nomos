@@ -124,7 +124,7 @@ mise -C ~/src/pi-mono run install -- --with predict --with herdr-title --with an
 
 - **`herdr`**: installs `Herdr.app`, `hc`, `terminal-browser`, and the `terminal-browser` Herdr socket LaunchAgent.
 - **`rex`**: opt-in (`"rex"`), installs `Rex.app`, exposes the Rex Server CLI on `PATH`, and links `~/.config/rex/init.lua`.
-- **`tern`**: merges font/theme defaults into `~/Library/Application Support/Tern/settings.json` and exposes `/Applications/Tern.app/Contents/MacOS` on `PATH`. Because `Tern.app` is invite-only, install it once into `/Applications/Tern.app` and let it self-update. Pair with `"ovnfs"` to pin `ovnfs` and enable Claude/Codex worktree hooks.
+- **`tern`**: merges font/theme defaults into `~/Library/Application Support/Tern/settings.json` and exposes `/Applications/Tern.app/Contents/MacOS` on `PATH`. Because `Tern.app` is invite-only, install it once into `/Applications/Tern.app` and let it self-update. Pair with `"ovnfs"` to install `ovnfs` and enable Claude/Codex worktree hooks.
 
 ## `memory-wiki`
 
