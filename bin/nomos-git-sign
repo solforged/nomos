@@ -23,10 +23,10 @@ usage() {
     cat <<'EOF'
 Usage: git sign [--root | <base-ref>]
 
-Signs unsigned commits on the current branch using your configured SSH/YubiKey
-signing key, skipping any already-signed prefix commits to minimize taps.
-Unlocks the SSH signing key once in an ephemeral ssh-agent for the duration of
-the run so passphrases are not prompted on every commit.
+Signs unsigned commits on the current branch using your configured SSH signing
+key, skipping any already-signed prefix commits. Unlocks the SSH signing key
+once in an ephemeral ssh-agent for the duration of the run so passphrases are
+not prompted on every commit.
 
   (no args)   Sign unsigned commits since the upstream tracking branch (@{u}),
               or, without one, commits not yet on any remote.

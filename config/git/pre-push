@@ -1,10 +1,13 @@
 #!/bin/sh
-# Block git push if any outgoing commit lacks a valid signature or leaks secrets.
+# Block git push if outgoing commits leak secrets, or lack valid signatures in
+# repos where signed pushes are required (nomos by default, or any repo with
+# `git config nomos.requireSignedPush true`).
 # Bypass intentionally with: git push --no-verify
 set -eu
 
 GITLEAKS="${GITLEAKS:-gitleaks}"
 remote_name="$1"
+remote_url="${2:-}"
 unsigned=""
 leaked=0
 
@@ -14,6 +17,26 @@ is_zero_sha() {
         *) return 0 ;;
     esac
 }
+
+require_signed_push() {
+    configured="$(git config --bool --get nomos.requireSignedPush 2>/dev/null || true)"
+    case "$configured" in
+        true) return 0 ;;
+        false) return 1 ;;
+    esac
+
+    # nomos deploys signed commits unattended on sigil via mise bootstrap pull.
+    trimmed="${remote_url%/}"
+    case "${trimmed%.git}" in
+        */solforged/nomos | *:solforged/nomos) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+enforce_signatures=0
+if require_signed_push; then
+    enforce_signatures=1
+fi
 
 while read -r _local_ref local_sha _remote_ref remote_sha; do
     is_zero_sha "$local_sha" && continue
@@ -28,16 +51,18 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
 
     [ -n "$range" ] || continue
 
-    for commit in $range; do
-        status="$(git log -1 --format='%G?' "$commit")"
-        case "$status" in
-            N | B | R)
-                line="$(git log -1 --format='  %h %s (sig=%G?)' "$commit")"
-                unsigned="${unsigned}${line}
+    if [ "$enforce_signatures" -eq 1 ]; then
+        for commit in $range; do
+            status="$(git log -1 --format='%G?' "$commit")"
+            case "$status" in
+                N | B | R)
+                    line="$(git log -1 --format='  %h %s (sig=%G?)' "$commit")"
+                    unsigned="${unsigned}${line}
 "
-                ;;
-        esac
-    done
+                    ;;
+            esac
+        done
+    fi
 
     if command -v "$GITLEAKS" >/dev/null 2>&1; then
         if ! "$GITLEAKS" git --no-banner --redact --verbose --log-level=warn --log-opts="$log_opts"; then
@@ -49,7 +74,7 @@ done
 if [ -n "$unsigned" ]; then
     printf 'error: refusing to push unsigned or invalid commits to %s:\n' "$remote_name" >&2
     printf '%s' "$unsigned" >&2
-    printf '\nSign commits before pushing (or bypass with --no-verify).\n' >&2
+    printf '\nRun "git sign && git push" before pushing (or bypass with --no-verify).\n' >&2
 fi
 
 if [ "$leaked" -ne 0 ]; then

@@ -34,14 +34,14 @@ sudo /usr/local/libexec/mise bootstrap pull run --force
 
 ### Signing workflow
 
-Local commits stay unsigned for speed. Before pushing commits that `sigil` will pull:
+Local commits stay unsigned so editors and sandboxed agents can commit without touching SSH keys. Before pushing commits to `nomos` (which `sigil` verifies before applying):
 
 ```sh
 git sign
 git push
 ```
 
-The `pre-push` hook blocks unsigned commits and runs `gitleaks` across outgoing commits. `config/git/allowed_signers` is the single owner for Git verification, Jujutsu verification, and `mise bootstrap pull`.
+`git sign` signs outgoing commits with the host's per-device SSH key (`~/.ssh/id_ed25519_github.pub`), unlocked via the running `ssh-agent` or `ssh-askpass-keychain`. The global `pre-push` hook runs `gitleaks` across every repository and enforces commit signatures on `nomos` (or any repository with `git config nomos.requireSignedPush true`). `config/git/allowed_signers` is the single owner for Git verification, Jujutsu verification, and `mise bootstrap pull`.
 
 ## Secrets with `fnox`
 

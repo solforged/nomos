@@ -10,6 +10,7 @@ diff-formatter = ":git"
 [signing]
 behavior = "drop"
 backend = "ssh"
+key = "{{ env.HOME }}/.ssh/id_ed25519_github.pub"
 
 [signing.backends.ssh]
 allowed-signers = "{{ env.HOME }}/.config/git/allowed_signers"

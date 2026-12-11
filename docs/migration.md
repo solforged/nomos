@@ -105,8 +105,7 @@ From this repository checkout, preview the run and then apply:
 Open a new terminal window and verify the cutover:
 
 - `mise --version` and `mise bootstrap status`
-- `which ssh` points to `/opt/homebrew/bin/ssh` (from `modules/security/yubikey/mise.workstation.toml`, providing `libfido2` for YubiKey `sk-*` keys)
-- `ssh -T git@github.com` and a test `git sign` with your YubiKey
+- `ssh -T git@github.com` and a test `git sign` with your host's `~/.ssh/id_ed25519_github.pub` key
 - `nvim` opens LazyVim and bootstraps plugins cleanly
 - `fnox list` reads `fnox.toml`
 
