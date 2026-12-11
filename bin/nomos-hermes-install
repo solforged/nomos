@@ -1,101 +1,239 @@
 #!/bin/sh
-# Idempotent CLI installer for Hermes Agent (Nous Research).
-# Runs upstream install.sh non-interactively without creating a duplicate
-# launchd unit or leaving stray shell rc files outside ZDOTDIR.
+# Idempotent installer for Hermes Agent (Nous Research).
+# On Apple Silicon macOS, installs the signed Hermes Agent.app bundle into
+# /Applications and links its bundled CLI into ~/.local/bin. Pass --cli-only
+# (default on headless/non-arm64 hosts) to run upstream install.sh instead.
 set -eu
 
 hermes_home="${HERMES_HOME:-$HOME/.hermes}"
 hermes_bin="$HOME/.local/bin/hermes"
+app_dir="${HERMES_APP_DIR:-/Applications}"
+app_name="Hermes Agent.app"
+app_path="$app_dir/$app_name"
+desktop_feed_url="${HERMES_DESKTOP_FEED_URL:-https://hermes-assets.nousresearch.com/releases/darwin/stable/stable-mac.yml}"
+assets_base_url="${HERMES_ASSETS_BASE_URL:-https://hermes-assets.nousresearch.com}"
 install_url="${HERMES_INSTALL_URL:-https://hermes-agent.nousresearch.com/install.sh}"
 
 usage() {
     cat <<'EOF'
-Usage: nomos-hermes-install [--reinstall] [install.sh flags...]
+Usage: nomos-hermes-install [--desktop | --cli-only] [--reinstall] [install.sh flags...]
 
-Install Hermes Agent non-interactively while preserving nomos ZDOTDIR and
-launchd management. Remaining arguments are forwarded to upstream install.sh
-(for example: --channel main, --skip-browser, --skip-computer-use).
+  --desktop     Install signed Hermes Agent.app (default on Apple Silicon macOS)
+                and link its bundled CLI into ~/.local/bin.
+  --cli-only    Run upstream CLI installer (install.sh) without the desktop app;
+                use on headless hosts such as sigil.
+  --reinstall   Reinstall even when Hermes is already present.
+
+Extra flags (for example --channel main, --skip-browser) select --cli-only and
+are forwarded to upstream install.sh.
 EOF
 }
 
+require_cmds() {
+    for cmd in "$@"; do
+        command -v "$cmd" >/dev/null 2>&1 || {
+            printf 'error: required command not found: %s\n' "$cmd" >&2
+            exit 1
+        }
+    done
+}
+
+mode=""
 reinstall=0
 has_passthrough=0
 while [ "$#" -gt 0 ]; do
     case "$1" in
         -h | --help)
-            usage
-            exit 0
+            usage; exit 0
+            ;;
+        --desktop)
+            mode="desktop"; shift
+            ;;
+        --cli-only | --source)
+            mode="cli"; shift
             ;;
         --reinstall | --force)
-            reinstall=1
-            shift
+            reinstall=1; shift
             ;;
         --)
             shift
-            if [ "$#" -gt 0 ]; then
-                has_passthrough=1
-            fi
+            [ "$#" -eq 0 ] || has_passthrough=1
             break
             ;;
         *)
-            has_passthrough=1
-            break
+            has_passthrough=1; break
             ;;
     esac
 done
 
-if [ "$reinstall" -eq 0 ] &&
-    [ "$has_passthrough" -eq 0 ] &&
-    [ -x "$hermes_bin" ] &&
-    [ -f "$hermes_home/hermes-agent/.hermes-bootstrap-complete" ]; then
-    printf "ok: hermes-agent is already installed (run 'hermes update' to upgrade, or 'nomos-hermes-install --reinstall')\n"
-    exit 0
+if [ -z "$mode" ]; then
+    if [ "$has_passthrough" -eq 0 ] && [ "$(uname -s)" = "Darwin" ] && [ "$(uname -m)" = "arm64" ]; then
+        mode="desktop"
+    else
+        mode="cli"
+    fi
 fi
 
-for cmd in bash curl; do
-    if ! command -v "$cmd" >/dev/null 2>&1; then
-        printf 'error: required command not found: %s\n' "$cmd" >&2
+if [ "$mode" = "desktop" ] && [ "$has_passthrough" -eq 1 ]; then
+    printf 'error: extra install.sh flags cannot be combined with --desktop (use --cli-only)\n' >&2
+    exit 2
+fi
+
+link_bundled_cli() {
+    payload_bin="$1/Contents/Resources/agent-payload/bin"
+    [ -x "$payload_bin/hermes" ] || {
+        printf 'error: bundled CLI not found at %s\n' "$payload_bin/hermes" >&2
+        exit 1
+    }
+    mkdir -p "$HOME/.local/bin"
+    for cmd in "$payload_bin"/*; do
+        [ -f "$cmd" ] && [ -x "$cmd" ] || continue
+        ln -sfn "$cmd" "$HOME/.local/bin/$(basename "$cmd")"
+    done
+}
+
+install_desktop() {
+    if [ "$(uname -s)" != "Darwin" ] || [ "$(uname -m)" != "arm64" ]; then
+        printf 'error: %s requires Apple Silicon macOS (use --cli-only here)\n' "$app_name" >&2
         exit 1
     fi
-done
-
-tmp_dir="$(mktemp -d)"
-
-# Record shell rc files that did not exist before install.sh so we can remove
-# stray PATH stubs when nomos manages Zsh under ZDOTDIR.
-absent_zshrc=0
-absent_zprofile=0
-absent_bashrc=0
-absent_profile=0
-[ -e "$HOME/.zshrc" ] || absent_zshrc=1
-[ -e "$HOME/.zprofile" ] || absent_zprofile=1
-[ -e "$HOME/.bashrc" ] || absent_bashrc=1
-[ -e "$HOME/.profile" ] || absent_profile=1
-
-prune_stray_rc() {
-    file="$1"
-    was_absent="$2"
-    if [ "$was_absent" -eq 1 ] && [ -f "$file" ] && grep -Fq '# Hermes Agent command' "$file"; then
-        rm -f "$file"
+    if [ "$reinstall" -eq 0 ] && [ -d "$app_path" ]; then
+        link_bundled_cli "$app_path"
+        printf "ok: %s is already installed at %s (updates in-app, or pass --reinstall)\n" "$app_name" "$app_path"
+        exit 0
     fi
+
+    require_cmds awk codesign curl ditto openssl
+    [ -d "$app_dir" ] && [ -w "$app_dir" ] || {
+        printf 'error: %s is not writable\n' "$app_dir" >&2
+        exit 1
+    }
+    if pgrep -f "$app_path/Contents/MacOS/" >/dev/null 2>&1; then
+        printf 'error: Hermes Agent is currently running; quit it before reinstalling\n' >&2
+        exit 1
+    fi
+
+    # Stage inside app_dir so extracting and swapping stay on one filesystem.
+    stage_dir="$(mktemp -d "$app_dir/.nomos-hermes.XXXXXX")"
+    backup_app="$app_dir/.$app_name.nomos-old.$$"
+    trap 'rm -rf "$stage_dir"' EXIT
+
+    curl -fsSL "$desktop_feed_url" -o "$stage_dir/feed.yml"
+    parsed="$(awk -v sq="'" '
+        function clean(s) {
+            gsub(/^[[:space:]]+|[[:space:]]+$/, "", s)
+            if (substr(s, 1, 1) == "\"" || substr(s, 1, 1) == sq) s = substr(s, 2, length(s) - 2)
+            return s
+        }
+        /^version:[[:space:]]*/ { sub(/^version:[[:space:]]*/, ""); ver = clean($0) }
+        /^[[:space:]]*-[[:space:]]*url:[[:space:]]*/ {
+            sub(/^[[:space:]]*-[[:space:]]*url:[[:space:]]*/, "")
+            u = clean($0); in_zip = (u ~ /\.zip$/); if (in_zip) url = u
+        }
+        in_zip && /^[[:space:]]*sha512:[[:space:]]*/ {
+            sub(/^[[:space:]]*sha512:[[:space:]]*/, ""); sha = clean($0); in_zip = 0
+        }
+        END { if (url != "" && sha != "") printf "%s\t%s\t%s\n", ver, url, sha }
+    ' "$stage_dir/feed.yml")"
+    [ -n "$parsed" ] || {
+        printf 'error: could not parse macOS zip entry from %s\n' "$desktop_feed_url" >&2
+        exit 1
+    }
+
+    tab="$(printf '\t')"
+    version="${parsed%%"$tab"*}"
+    rest="${parsed#*"$tab"}"
+    zip_url="${rest%%"$tab"*}"
+    expected_sha512="${rest#*"$tab"}"
+    case "$zip_url" in
+        https://* | http://* | file://*) download_url="$zip_url" ;;
+        /*) download_url="${assets_base_url%/}$zip_url" ;;
+        *) download_url="${desktop_feed_url%/*}/$zip_url" ;;
+    esac
+
+    printf '==> Downloading %s %s\n' "$app_name" "${version:-latest}"
+    if [ -t 1 ]; then
+        curl -fL --progress-bar "$download_url" -o "$stage_dir/hermes.zip"
+    else
+        curl -fsSL "$download_url" -o "$stage_dir/hermes.zip"
+    fi
+
+    actual_sha512="$(openssl dgst -sha512 -binary "$stage_dir/hermes.zip" | openssl base64 -A)"
+    [ "$actual_sha512" = "$expected_sha512" ] || {
+        printf 'error: sha512 mismatch for %s\n' "$download_url" >&2
+        exit 1
+    }
+
+    printf '==> Extracting and verifying %s\n' "$app_name"
+    ditto -x -k "$stage_dir/hermes.zip" "$stage_dir/extract"
+    extracted_app="$stage_dir/extract/$app_name"
+    [ -d "$extracted_app" ] || {
+        printf 'error: %s not found inside downloaded archive\n' "$app_name" >&2
+        exit 1
+    }
+    codesign --verify "$extracted_app"
+
+    rm -rf "$backup_app"
+    [ ! -d "$app_path" ] || mv "$app_path" "$backup_app"
+    if mv "$extracted_app" "$app_path"; then
+        rm -rf "$backup_app"
+    else
+        [ ! -d "$backup_app" ] || mv "$backup_app" "$app_path" || true
+        printf 'error: failed to install %s into %s\n' "$app_name" "$app_path" >&2
+        exit 1
+    fi
+
+    link_bundled_cli "$app_path"
+    HERMES_HOME="$hermes_home" "$hermes_bin" gateway install --decline >/dev/null 2>&1 || true
+
+    printf 'ok: installed %s %s to %s and linked CLI into ~/.local/bin\n' "$app_name" "${version:-}" "$app_path"
+    if [ -d "$hermes_home/hermes-agent" ]; then
+        printf "note: existing source checkout at %s/hermes-agent was kept; %s can migrate it on launch (or run 'hermes uninstall --migrate-from-source --dry-run')\n" "$hermes_home" "$app_name"
+    fi
+    printf "next: open '%s' (or run 'hermes setup'), then start the gateway with:\n" "$app_path"
+    printf '      launchctl kickstart -k gui/%s/dev.mise.hermes-gateway\n' "$(id -u)"
 }
 
-cleanup() {
-    rm -rf "$tmp_dir"
-    prune_stray_rc "$HOME/.zshrc" "$absent_zshrc"
-    prune_stray_rc "$HOME/.zprofile" "$absent_zprofile"
-    prune_stray_rc "$HOME/.bashrc" "$absent_bashrc"
-    prune_stray_rc "$HOME/.profile" "$absent_profile"
+install_cli() {
+    if [ "$reinstall" -eq 0 ] &&
+        [ "$has_passthrough" -eq 0 ] &&
+        [ -x "$hermes_bin" ] &&
+        [ -f "$hermes_home/hermes-agent/.hermes-bootstrap-complete" ]; then
+        printf "ok: hermes-agent is already installed (run 'hermes update' to upgrade, or 'nomos-hermes-install --reinstall')\n"
+        exit 0
+    fi
+
+    require_cmds bash curl
+    tmp_dir="$(mktemp -d)"
+
+    # Track shell rc files absent before install.sh so we remove stray PATH stubs
+    # created outside ZDOTDIR.
+    absent_rcs=""
+    for rc in "$HOME/.zshrc" "$HOME/.zprofile" "$HOME/.bashrc" "$HOME/.profile"; do
+        [ -e "$rc" ] || absent_rcs="$absent_rcs $rc"
+    done
+    cleanup_cli() {
+        rm -rf "$tmp_dir"
+        for rc in $absent_rcs; do
+            if [ -f "$rc" ] && grep -Fq '# Hermes Agent command' "$rc"; then
+                rm -f "$rc"
+            fi
+        done
+    }
+    trap cleanup_cli EXIT
+
+    curl -fsSL "$install_url" -o "$tmp_dir/install.sh"
+    HERMES_HOME="$hermes_home" bash "$tmp_dir/install.sh" \
+        --non-interactive \
+        --no-gateway-service \
+        "$@"
+
+    printf 'ok: hermes-agent installed into %s\n' "$hermes_home"
+    printf "next: run 'hermes setup' (or 'hermes setup --portal'), then start the gateway with:\n"
+    printf '      launchctl kickstart -k gui/%s/dev.mise.hermes-gateway\n' "$(id -u)"
 }
-trap cleanup EXIT
 
-curl -fsSL "$install_url" -o "$tmp_dir/install.sh"
-
-HERMES_HOME="$hermes_home" bash "$tmp_dir/install.sh" \
-    --non-interactive \
-    --no-gateway-service \
-    "$@"
-
-printf "ok: hermes-agent installed into %s\n" "$hermes_home"
-printf "next: run 'hermes setup' (or 'hermes setup --portal'), then start the gateway with:\n"
-printf "      launchctl kickstart -k gui/%s/dev.mise.hermes-gateway\n" "$(id -u)"
+case "$mode" in
+    desktop) install_desktop ;;
+    cli) install_cli "$@" ;;
+esac

@@ -138,11 +138,11 @@ nomos-wiki-link
 
 `modules/ai/hermes-agent` is an opt-in capability (`"hermes-agent"` in `.config/mise/miserc.toml`, enabled on `hyperion`). It merges `fnox` MCP, `auth.adopt_external_logins: false`, and `skills.external_dirs` into `~/.hermes/config.yaml`, links `config/agents/AGENTS.md` to `~/.hermes/SOUL.md`, deploys shared skills to `~/.local/share/nomos/hermes-skills`, and registers a `dev.mise.hermes-gateway` LaunchAgent.
 
-Because Hermes manages its own pinned Python 3.14 and `uv` runtime, install the CLI once after bootstrap:
+Because Hermes bundles its own pinned Python 3.14 and `uv` runtime, install the app once after bootstrap:
 
 ```sh
 nomos-hermes-install
 hermes setup
 ```
 
-`nomos-hermes-install` passes `--non-interactive --no-gateway-service` to the upstream installer and removes stray `~/.zshrc` or `~/.zprofile` files it would otherwise write outside `ZDOTDIR`. Use `hermes update` for upgrades afterward.
+On Apple Silicon macOS, `nomos-hermes-install` downloads and verifies the signed `Hermes Agent.app` bundle from `hermes-assets.nousresearch.com`, installs it into `/Applications/Hermes Agent.app`, and links its bundled CLI into `~/.local/bin`. Upgrades then happen in-app. On headless hosts such as `sigil`, pass `--cli-only` to run the upstream CLI installer with `--non-interactive --no-gateway-service` (pruning stray `~/.zshrc` or `~/.zprofile` stubs outside `ZDOTDIR`) and upgrade via `hermes update`.

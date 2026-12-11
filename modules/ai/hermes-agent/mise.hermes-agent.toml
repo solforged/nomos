@@ -1,6 +1,6 @@
-# Hermes Agent (Nous Research) installer helper, config, shared skills, and gateway LaunchAgent.
+# Hermes Agent (Nous Research) desktop/CLI installer helper, config, shared skills, and gateway LaunchAgent.
 # Opt-in capability: toggle "hermes-agent" in .config/mise/miserc.toml.
-# Run `nomos-hermes-install` once after bootstrap, then `hermes setup` (or `hermes setup --portal`).
+# Run `nomos-hermes-install` once after bootstrap (installs Hermes Agent.app + CLI on Apple Silicon macOS; pass --cli-only on headless hosts).
 
 [bootstrap.directories."~/.hermes/logs"]
 os = "macos"
