@@ -1,6 +1,8 @@
 # YubiKey hardware-key tooling: FIDO2 Git/Jujutsu signing, ykman, and PIV age plugin.
 
 [bootstrap.packages]
+# Apple's stock OpenSSH omits libfido2; Homebrew's openssh supports sk-* keys.
+"brew:openssh" = { os = "macos" }
 "brew:ykman" = { os = "macos" }
 
 [tools]
