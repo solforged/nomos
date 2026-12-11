@@ -1,6 +1,6 @@
 #!/bin/sh
 #MISE description="Format TOML, Lua, Markdown, and shell scripts with hk"
-#MISE tools={hk="latest", gitleaks="latest", oxlint="latest", rumdl="latest", shellcheck="latest", shfmt="latest", stylua="latest", taplo="latest", typos="latest"}
+#MISE tools={hk="latest", gitleaks="latest", oxlint="latest", rumdl="latest", shellcheck="latest", shfmt="latest", stylua="latest", taplo="latest", typos="latest", vale="latest"}
 set -eu
 
 exec hk fix --all

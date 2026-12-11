@@ -1,0 +1,25 @@
+# Vale prose linter, global LLMTics style, and Claude PostToolUse prose hook.
+
+[env]
+VALE_STYLES_PATH = "{{ env.HOME }}/.local/share/vale/styles"
+
+[tools]
+vale = "latest"
+
+[dotfiles]
+"~/.local/bin/nomos-vale-post-edit" = { source = "../../../config/agents/hooks/vale-post-edit.mjs", mode = "copy", permissions = "0755" }
+"~/.claude/settings.json/vale" = { source = "../../../config/agents/vale/claude-hooks.json", merge = true }
+"~/.local/share/vale/styles/LLMTics/Arrows.yml" = "../../../styles/LLMTics/Arrows.yml"
+"~/.local/share/vale/styles/LLMTics/BoldLeadBullets.yml" = "../../../styles/LLMTics/BoldLeadBullets.yml"
+"~/.local/share/vale/styles/LLMTics/ChatResidue.yml" = "../../../styles/LLMTics/ChatResidue.yml"
+"~/.local/share/vale/styles/LLMTics/EmDash.yml" = "../../../styles/LLMTics/EmDash.yml"
+"~/.local/share/vale/styles/LLMTics/Emphasis.yml" = "../../../styles/LLMTics/Emphasis.yml"
+"~/.local/share/vale/styles/LLMTics/HeadingDensity.yml" = "../../../styles/LLMTics/HeadingDensity.yml"
+"~/.local/share/vale/styles/LLMTics/Length.yml" = "../../../styles/LLMTics/Length.yml"
+"~/.local/share/vale/styles/LLMTics/Metaphors.yml" = "../../../styles/LLMTics/Metaphors.yml"
+"~/.local/share/vale/styles/LLMTics/NegativeParallelism.yml" = "../../../styles/LLMTics/NegativeParallelism.yml"
+"~/.local/share/vale/styles/LLMTics/Punchlines.yml" = "../../../styles/LLMTics/Punchlines.yml"
+"~/.local/share/vale/styles/LLMTics/SentenceLength.yml" = "../../../styles/LLMTics/SentenceLength.yml"
+"~/.local/share/vale/styles/LLMTics/Signposting.yml" = "../../../styles/LLMTics/Signposting.yml"
+"~/.local/share/vale/styles/LLMTics/Staccato.yml" = "../../../styles/LLMTics/Staccato.yml"
+"~/.local/share/vale/styles/LLMTics/Vocabulary.yml" = "../../../styles/LLMTics/Vocabulary.yml"

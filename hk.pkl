@@ -30,6 +30,15 @@ local shared_steps = new Mapping<String, Step> {
   ["typos"] = (Builtins.typos) {
     cache = true
   }
+  ["vale"] = (Builtins.vale) {
+    glob = List("**/*.md", "**/*.markdown")
+    exclude = List("styles/tests/**")
+    check = new CommandSpec {
+      command = "vale --config=.vale.ini --no-wrap {{ files }}"
+      effect = "read"
+    }
+    cache = true
+  }
   ["shellcheck"] = (Builtins.shellcheck) {
     match_any = null
     glob = shell_scripts

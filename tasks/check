@@ -1,6 +1,6 @@
 #!/bin/sh
-#MISE description="Run hk linters, Zsh and Node tests, and evaluate bootstrap plans for every host"
-#MISE tools={hk="latest", gitleaks="latest", node="lts", oxlint="latest", rumdl="latest", shellcheck="latest", shfmt="latest", stylua="latest", taplo="latest", typos="latest"}
+#MISE description="Run hk linters, Zsh/Node/Vale tests, and evaluate bootstrap plans for every host"
+#MISE tools={hk="latest", gitleaks="latest", jq="latest", node="lts", oxlint="latest", rumdl="latest", shellcheck="latest", shfmt="latest", stylua="latest", taplo="latest", typos="latest", vale="latest"}
 set -eu
 
 printf '==> Running hk check --all\n'
@@ -19,6 +19,30 @@ fi
 
 printf '==> Running Node tests\n'
 node --test
+
+printf '==> Running Vale LLMTics style fixtures\n'
+vale_tmp="$(mktemp -d)"
+trap 'rm -rf "$vale_tmp"' EXIT
+cp styles/tests/*.md "$vale_tmp/"
+awk 'BEGIN { for (i = 0; i < 200; i++) print "Plain words fill this line of prose." }' >"$vale_tmp/long.md"
+printf 'StylesPath = %s/styles\n[*.md]\nBasedOnStyles = LLMTics\n' "$PWD" >"$vale_tmp/.vale.ini"
+(
+    cd "$vale_tmp"
+    vale --config=.vale.ini --output=JSON --minAlertLevel=suggestion --no-exit \
+        tics.md headings.md long.md clean.md >alerts.json
+)
+if jq -e 'has("clean.md")' "$vale_tmp/alerts.json" >/dev/null; then
+    printf 'error: clean.md raised Vale alerts:\n' >&2
+    jq '."clean.md"' "$vale_tmp/alerts.json" >&2
+    exit 1
+fi
+for rule in styles/LLMTics/*.yml; do
+    base="$(basename "$rule" .yml)"
+    printf 'LLMTics.%s\n' "$base"
+done | sort >"$vale_tmp/expected"
+jq -r '[.[][] | .Check] | unique[]' "$vale_tmp/alerts.json" | sort >"$vale_tmp/fired"
+diff -u "$vale_tmp/expected" "$vale_tmp/fired"
+printf '    all %s LLMTics rules fired cleanly\n' "$(wc -l <"$vale_tmp/expected" | tr -d ' ')"
 
 printf '==> Evaluating bootstrap plans for all fleet hosts and opt-in modules\n'
 for env_name in hyperion aster sigil rex; do
