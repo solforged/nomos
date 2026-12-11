@@ -2,3 +2,7 @@
 disable = [
   "MD013", # Line length: prose and tables wrap in editors and viewers
 ]
+
+[per-file-ignores]
+# Tealdeer patch overlays append examples onto upstream pages and omit an H1 heading.
+"config/tealdeer/pages/*.patch.md" = ["MD041"]

@@ -59,16 +59,21 @@ autoload -Uz edit-command-line
 zle -N edit-command-line
 bindkey '^X^E' edit-command-line '^[e' edit-command-line
 alias run-help >/dev/null && unalias run-help
-autoload -Uz run-help
+autoload -Uz run-help run-help-git run-help-openssl run-help-sudo
+source "$ZDOTDIR/lookup.zsh"
 
 # Abbreviations.
 source "$ZDOTDIR/abbr.zsh"
 abbr g=git gg=lazygit gs='git status -sb' gd='git diff' gl='git log --oneline --graph'
-abbr gb='git branch' gw='git switch' ga='git add' gf='git fetch'
+abbr gb='git branch' gw='git switch' ga='git add' gf='git fetch' gsp='git sp'
+abbr jl='jj log' js='jj status' jsq='jj squash' jp='jj git push'
+abbr mr='mise run' mx='mise exec --' fx='fnox exec --'
+abbr tl='tldr --no-auto-update' em='tldr --no-auto-update emergency'
 abbr mk='mkdir -p' sz='du -sh'
 abbr e='nvim'
 abbr cdn='cd ~/src/nomos'
 abbr --set-cursor gm='git commit -m "%"'
+abbr --set-cursor jd='jj describe -m "%"'
 
 # CLI aliases when installed.
 if command -v eza >/dev/null 2>&1; then
@@ -90,6 +95,9 @@ if command -v zoxide >/dev/null 2>&1; then
 fi
 if command -v atuin >/dev/null 2>&1; then
     eval "$(atuin init zsh --disable-up-arrow)"
+fi
+if command -v navi >/dev/null 2>&1; then
+    eval "$(navi widget zsh)"
 fi
 
 # Prompt.

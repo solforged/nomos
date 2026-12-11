@@ -30,4 +30,5 @@ os = "macos"
 
 [dotfiles]
 "~/.config/beets/config.yaml" = "../../../config/beets/config.yaml"
+"~/.config/navi/cheats/media.cheat" = "../../../config/navi/cheats/media.cheat"
 "~/.config/yt-dlp/config" = "../../../config/yt-dlp/config"

@@ -29,6 +29,7 @@ typeset -gA _zas_quiet_after=(
     atuin-search 1
     atuin-search-viins 1
     _atuin_search_widget 1
+    _navi_widget 1
 )
 
 _zas_line_init() {

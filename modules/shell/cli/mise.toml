@@ -1,4 +1,4 @@
-# Core CLI utilities, moor pager, and scratch Python/uv runtime.
+# Core CLI utilities, moor pager, offline cheatsheets (tealdeer/navi), and scratch Python/uv runtime.
 
 [env]
 PAGER = "moor"
@@ -6,10 +6,17 @@ MANPAGER = "moor"
 # Use the terminal's 16-color palette and fg/bg for moor while preserving ANSI
 # escapes from bat and delta.
 MOOR = "-colors 16 -terminal-fg"
+TEALDEER_CONFIG_DIR = "{{ env.HOME }}/.config/tealdeer"
+NAVI_CONFIG = "{{ env.HOME }}/.config/navi/config.yaml"
+NAVI_PATH = "{{ env.HOME }}/.config/navi/cheats"
 
 [bootstrap.packages]
-# aqua:aristocratos/btop ships Linux-only builds; use Homebrew bottle on macOS.
+# aqua:aristocratos/btop and aqua:denisidoro/navi ship non-macOS builds; use Homebrew bottles on macOS.
 "brew:btop" = { os = "macos" }
+"brew:navi" = { os = "macos" }
+
+# Pre-create the tealdeer cache directory so offline custom pages work before the first `tldr --update`.
+[bootstrap.directories."~/.cache/tealdeer/tldr-pages"]
 
 [tools]
 "github:walles/moor" = "latest"
@@ -20,9 +27,29 @@ gh = "latest"
 jq = "latest"
 python = "3.15"
 ripgrep = "latest"
+tealdeer = "latest"
 uv = "latest"
 
 [dotfiles]
 "~/.config/bat/config" = "../../../config/bat/config"
 "~/.config/btop/btop.conf" = "../../../config/btop/btop.conf"
 "~/.config/gh/config.yml/nomos" = { source = "../../../config/gh/config.yml", merge = true }
+"~/.config/tealdeer/config.toml" = "../../../config/tealdeer/config.toml"
+"~/.config/tealdeer/pages/emergency.page.md" = "../../../config/tealdeer/pages/emergency.page.md"
+"~/.config/tealdeer/pages/fnox.page.md" = "../../../config/tealdeer/pages/fnox.page.md"
+"~/.config/tealdeer/pages/git.patch.md" = "../../../config/tealdeer/pages/git.patch.md"
+"~/.config/tealdeer/pages/hk.page.md" = "../../../config/tealdeer/pages/hk.page.md"
+"~/.config/tealdeer/pages/jj.patch.md" = "../../../config/tealdeer/pages/jj.patch.md"
+"~/.config/tealdeer/pages/launchctl.patch.md" = "../../../config/tealdeer/pages/launchctl.patch.md"
+"~/.config/tealdeer/pages/mise.patch.md" = "../../../config/tealdeer/pages/mise.patch.md"
+"~/.config/tealdeer/pages/nomos.page.md" = "../../../config/tealdeer/pages/nomos.page.md"
+"~/.config/tealdeer/pages/ovnfs.page.md" = "../../../config/tealdeer/pages/ovnfs.page.md"
+"~/.config/tealdeer/pages/pitchfork.page.md" = "../../../config/tealdeer/pages/pitchfork.page.md"
+"~/.config/tealdeer/pages/tailscale.patch.md" = "../../../config/tealdeer/pages/tailscale.patch.md"
+"~/.config/tealdeer/pages/wiki.page.md" = "../../../config/tealdeer/pages/wiki.page.md"
+"~/.config/navi/config.yaml" = "../../../config/navi/config.yaml"
+"~/.config/navi/cheats/files-text.cheat" = "../../../config/navi/cheats/files-text.cheat"
+"~/.config/navi/cheats/macos-ops.cheat" = "../../../config/navi/cheats/macos-ops.cheat"
+"~/.config/navi/cheats/nomos.cheat" = "../../../config/navi/cheats/nomos.cheat"
+"~/.config/navi/cheats/secrets-ssh.cheat" = "../../../config/navi/cheats/secrets-ssh.cheat"
+"~/.config/navi/cheats/vcs.cheat" = "../../../config/navi/cheats/vcs.cheat"

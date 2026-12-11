@@ -1,0 +1,93 @@
+% nomos, mise, fleet
+
+# Preview bootstrap plan for this host
+mise run plan
+
+# Apply fleet configuration locally
+mise run switch
+
+# Run hk linters, Zsh/Node/Vale tests, and fleet bootstrap plans
+mise run check
+
+# Self-update mise, upgrade tools/packages, update repos, and apply
+mise run upgrade
+
+# Preview deploy to a remote fleet host
+mise run deploy --host <host> --dry-run
+
+# Deploy to a remote fleet host over SSH
+mise run deploy --host <host>
+
+# Preview removing a capability module
+mise -E <module> bootstrap unapply --dry-run
+
+# Inspect managed dotfile status and drift
+mise dot status && mise dot diff
+
+# Inspect signed pull mode status on sigil
+sudo /usr/local/libexec/mise bootstrap pull status
+
+# Force an immediate signed pull run on sigil
+sudo /usr/local/libexec/mise bootstrap pull run --force
+
+$ host: printf 'hyperion\naster\nsigil\n'
+$ module: printf 'agents\ndock\ngaming\nherdr\nhermes-agent\nmedia\novnfs\npi\nrex\ntailnet-ssh\ntern\nworkstation\n'
+
+% nomos, ovnfs
+
+# Open a copy-on-write checkout of the current directory
+P=$(ovnfs new --name <checkout_name>) && cd "$P"
+
+# List active ovnfs checkouts
+ovnfs ls
+
+# Inspect changes in an ovnfs checkout as a patch
+ovnfs diff <checkout> -p
+
+# Preview applying uncommitted edits from an ovnfs checkout
+ovnfs apply <checkout> --dry-run
+
+# Land commits from an ovnfs checkout onto the source branch
+ovnfs land <checkout>
+
+# Pull newer files from source directory into an ovnfs checkout
+ovnfs pull <checkout>
+
+# Remove a finished ovnfs checkout
+ovnfs rm <checkout>
+
+# Run a command in a disposable checkout of a Git revision
+ovnfs run --rev <rev> -- <command>
+
+$ checkout: ovnfs ls 2>/dev/null | awk '{print $1}'
+
+% nomos, pitchfork, wiki, hk
+
+# List pitchfork daemons
+pitchfork list
+
+# Restart a pitchfork daemon
+pitchfork restart <daemon>
+
+# Tail logs for a pitchfork daemon
+pitchfork logs <daemon>
+
+# Open pitchfork interactive dashboard
+pitchfork tui
+
+# Look up a concept in memory-wiki
+wiki lookup <name>
+
+# Full-text search memory-wiki
+wiki search <words>
+
+# Review pending memory-wiki drafts
+wiki review
+
+# Run hk checks across every file
+hk check --all
+
+# Auto-fix formatting and lints with hk
+hk fix --all
+
+$ daemon: pitchfork list 2>/dev/null | awk 'NR>1 {print $1}'
