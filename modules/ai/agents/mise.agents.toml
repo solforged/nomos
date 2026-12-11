@@ -1,0 +1,8 @@
+# Shared runtime and hook scripts for coding agent harnesses.
+
+[tools]
+node = "lts"
+
+[dotfiles]
+"~/.local/bin/nomos-diff-budget-stop" = { source = "../../../config/agents/hooks/diff-budget-stop.mjs", mode = "copy", permissions = "0755" }
+"~/.local/bin/nomos-agent-statusline" = { source = "../../../config/agents/hooks/statusline.mjs", mode = "copy", permissions = "0755" }

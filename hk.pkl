@@ -18,6 +18,9 @@ local shared_steps = new Mapping<String, Step> {
   ["taplo-format"] = (Builtins.taplo_format) {
     cache = true
   }
+  ["oxlint"] = (Builtins.ox_lint) {
+    cache = true
+  }
   ["rumdl"] = (Builtins.rumdl) {
     cache = true
   }

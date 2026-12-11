@@ -13,7 +13,7 @@ This repository separates application dotfiles (`config/`), user helpers (`bin/`
 ├── fnox.toml             # Pure-age + YubiKey PIV secrets manifest (fnox)
 ├── bin/                  # Executable user helper scripts
 ├── config/               # Application dotfiles grouped by tool
-├── modules/              # Domain modules (base, shell, editors, security, dev, apps, services, system)
+├── modules/              # Domain modules (base, shell, editors, ai, security, dev, apps, services, system)
 ├── hosts/                # Per-host overrides and host-owned files (hyperion, aster, sigil)
 ├── tasks/                # File tasks with #USAGE specs
 └── .config/mise/         # Adopted as ~/.config/mise (miserc.toml, config.toml, conf.d symlinks)
