@@ -2,6 +2,9 @@
 #MISE description="Apply this fleet configuration on the current host"
 #USAGE flag "--host <host>" help="Host from .config/mise/miserc.toml (defaults to local hostname)"
 #USAGE flag "-n --dry-run" help="Preview changes without applying"
+#USAGE flag "--self-update" help="Update mise itself before applying"
+#USAGE flag "--upgrade" help="Upgrade installed packages and tools during apply"
+#USAGE flag "--update" help="Refresh package metadata and fast-forward [bootstrap.repos]"
 set -eu
 
 host="${usage_host:-}"
@@ -14,7 +17,19 @@ if [ -z "$host" ]; then
     fi
 fi
 
+set -- -E "$host" bootstrap
+
 if [ "${usage_dry_run:-false}" = "true" ]; then
-    exec mise -E "$host" bootstrap --dry-run
+    set -- "$@" --dry-run
 fi
-exec mise -E "$host" bootstrap
+if [ "${usage_self_update:-false}" = "true" ]; then
+    set -- "$@" --self-update
+fi
+if [ "${usage_upgrade:-false}" = "true" ]; then
+    set -- "$@" --upgrade
+fi
+if [ "${usage_update:-false}" = "true" ]; then
+    set -- "$@" --update
+fi
+
+exec mise "$@"

@@ -22,6 +22,7 @@ mise run check                 # Run hk linters, Zsh tests, and host bootstrap p
 mise run fmt                   # Format TOML, Markdown, and shell scripts via hk
 mise run plan                  # Show the bootstrap plan for this host
 mise run switch                # Apply locally
+mise run upgrade               # Self-update mise, upgrade tools/packages, update repos, and apply
 mise run deploy --host sigil   # Apply to a remote host over SSH
 ```
 

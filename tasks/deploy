@@ -4,6 +4,7 @@
 #USAGE flag "--tag <tag>" help="Inventory tag (macos, workstation, headless)"
 #USAGE flag "--all" help="Deploy to every inventory host"
 #USAGE flag "-n --dry-run" help="Preview remote changes without applying"
+#USAGE flag "--update" help="Refresh package metadata and update repositories on targets"
 set -eu
 
 set -- bootstrap remote
@@ -21,6 +22,9 @@ fi
 
 if [ "${usage_dry_run:-false}" = "true" ]; then
     set -- "$@" --dry-run
+fi
+if [ "${usage_update:-false}" = "true" ]; then
+    set -- "$@" --update
 fi
 
 exec mise "$@"
