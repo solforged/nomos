@@ -13,7 +13,7 @@ if [ ! -f "$repo/bin/wiki.js" ]; then
 fi
 
 if [ ! -f "$repo/node_modules/yaml/package.json" ]; then
-    npm --prefix "$repo" install --omit=dev --no-audit --no-fund >/dev/null
+    npm --prefix "$repo" install --omit=dev --no-package-lock --no-audit --no-fund >/dev/null
 fi
 
 exec node "$repo/bin/wiki.js" "$@"
