@@ -1,0 +1,5 @@
+# Local development daemon supervisor (pitchfork).
+
+[tools]
+# Installed via packslip (signed manifest with version-matched completions).
+pitchfork = "latest"

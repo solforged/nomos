@@ -1,0 +1,11 @@
+# Biometric sudo (Touch ID + pam_reattach for terminal multiplexers).
+
+[bootstrap.packages]
+"brew:pam-reattach" = { os = "macos" }
+
+[bootstrap.files."/etc/pam.d/sudo_local"]
+source = "../../config/macos/sudo_local"
+owner = "root"
+group = "wheel"
+mode = "0644"
+os = "macos"

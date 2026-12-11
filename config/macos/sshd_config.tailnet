@@ -1,0 +1,13 @@
+# Managed by nomos via mise.
+Port 22022
+ListenAddress 127.0.0.1
+PidFile none
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+AllowUsers admin
+DisableForwarding yes
+AuthorizedKeysFile none
+AuthorizedKeysCommand /bin/cat /etc/nomos/tailnet-ssh-authorized-keys
+AuthorizedKeysCommandUser _sshd

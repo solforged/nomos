@@ -1,0 +1,4 @@
+# Tailscale standalone macOS application (workstations).
+
+[bootstrap.packages]
+"brew-cask:tailscale-app" = { os = "macos" }

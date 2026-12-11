@@ -1,0 +1,4 @@
+# Managed by nomos via mise.
+# pam_reattach keeps Touch ID working inside tmux/multiplexer sessions.
+auth       optional       /opt/homebrew/lib/pam/pam_reattach.so
+auth       sufficient     pam_tid.so

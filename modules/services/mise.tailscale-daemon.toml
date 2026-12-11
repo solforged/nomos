@@ -1,0 +1,4 @@
+# Tailscale CLI and daemon formula (headless hosts).
+
+[bootstrap.packages]
+"brew:tailscale" = { os = "macos" }

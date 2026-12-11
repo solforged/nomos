@@ -1,0 +1,30 @@
+# Tailnet-only OpenSSH LaunchDaemon bound to 127.0.0.1:22022.
+#
+# Kept separate from macOS Remote Login (leave Remote Login off): Remote Login's
+# launchd socket binds every interface regardless of ListenAddress. Each host
+# enabling this module provides /etc/nomos/tailnet-ssh-authorized-keys. Publish
+# over Tailscale once with:
+#   /Applications/Tailscale.app/Contents/MacOS/Tailscale serve --bg --tcp=22 tcp://127.0.0.1:22022
+
+[bootstrap.directories."/etc/nomos"]
+owner = "root"
+group = "wheel"
+mode = "0755"
+os = "macos"
+
+[bootstrap.files."/etc/nomos/sshd_config.tailnet"]
+source = "../../config/macos/sshd_config.tailnet"
+owner = "root"
+group = "wheel"
+mode = "0644"
+os = "macos"
+
+[bootstrap.macos.launchd.daemons.tailnet-sshd]
+program = "/usr/sbin/sshd"
+args = ["-D", "-f", "/etc/nomos/sshd_config.tailnet"]
+keep_alive = true
+run_at_load = true
+requires_paths = [
+  "/etc/nomos/sshd_config.tailnet",
+  "/etc/nomos/tailnet-ssh-authorized-keys",
+]

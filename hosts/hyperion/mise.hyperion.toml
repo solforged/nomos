@@ -1,1 +1,13 @@
 # hyperion — primary Apple Silicon workstation.
+
+[bootstrap.packages]
+"brew-cask:calibre" = { os = "macos" }
+"brew-cask:steam" = { os = "macos" }
+"brew-cask:tinycast" = { os = "macos" }
+
+[bootstrap.files."/etc/nomos/tailnet-ssh-authorized-keys"]
+source = "authorized_keys"
+owner = "root"
+group = "wheel"
+mode = "0644"
+os = "macos"

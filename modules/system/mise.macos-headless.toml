@@ -1,0 +1,15 @@
+# Always-on headless macOS settings (never sleep, auto-restart on power loss).
+
+[settings.dotfiles]
+# Headless hosts apply from root-owned pull checkouts; copy managed dotfiles so
+# the target user owns them directly.
+default_mode = "copy"
+
+[bootstrap.settings.macos.power]
+sleep = 0
+disksleep = 0
+displaysleep = 0
+autorestart = true
+womp = true
+powernap = false
+standby = 0

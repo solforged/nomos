@@ -1,0 +1,9 @@
+# Workstation GUI applications and cross-platform fonts.
+
+[bootstrap.packages]
+"brew-cask:brave-browser" = { os = "macos" }
+"brew-cask:obsidian" = { os = "macos" }
+"brew-cask:signal" = { os = "macos" }
+"brew-cask:font-ibm-plex-mono" = "latest"
+"brew-cask:font-ibm-plex-sans" = "latest"
+"brew-cask:font-symbols-only-nerd-font" = "latest"

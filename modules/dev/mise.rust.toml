@@ -1,0 +1,5 @@
+# Shared, self-pruning Rust build cache across git worktrees and CI (mr-boxington).
+
+[tools]
+# Installed via packslip (signed manifest with version-matched completions).
+mr-boxington = "latest"

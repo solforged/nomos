@@ -1,0 +1,40 @@
+# Interactive macOS desktop preferences (Dock, Finder, keyboard, trackpad, screenshots).
+
+[bootstrap.directories."~/Pictures/screenshots"]
+mode = "0755"
+os = "macos"
+
+[bootstrap.settings.macos.dock]
+autohide = true
+autohide_delay = 0.0
+autohide_time_modifier = 0.0
+show_recents = false
+orientation = "bottom"
+tilesize = 36
+
+[bootstrap.settings.macos.finder]
+show_all_files = true
+show_pathbar = true
+show_status_bar = true
+preferred_view_style = "list"
+show_extensions_warning = false
+sort_folders_first = true
+
+[bootstrap.settings.macos.keyboard]
+key_repeat = 1
+initial_key_repeat = 10
+press_and_hold = false
+automatic_capitalization = false
+automatic_spelling_correction = false
+
+[bootstrap.settings.macos.trackpad]
+tap_to_click = true
+
+[bootstrap.settings.macos.defaults]
+NSGlobalDomain = { AppleKeyboardUIMode = 3, AppleShowAllExtensions = true, NSAutomaticDashSubstitutionEnabled = false, NSAutomaticPeriodSubstitutionEnabled = false, NSAutomaticQuoteSubstitutionEnabled = false }
+"com.apple.dock" = { mru-spaces = false, minimize-to-application = true }
+"com.apple.finder" = { FXDefaultSearchScope = "SCcf" }
+"com.apple.desktopservices" = { DSDontWriteNetworkStores = true, DSDontWriteUSBStores = true }
+"com.apple.AppleMultitouchTrackpad" = { TrackpadRightClick = true }
+"com.apple.driver.AppleBluetoothMultitouch.trackpad" = { TrackpadRightClick = true }
+"com.apple.screencapture" = { location = "/Users/admin/Pictures/screenshots", disable-shadow = true, type = "png" }
