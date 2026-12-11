@@ -1,0 +1,28 @@
+# Core CLI utilities, moor pager, and scratch Python/uv runtime.
+
+[env]
+PAGER = "moor"
+MANPAGER = "moor"
+# Use the terminal's 16-color palette and fg/bg for moor while preserving ANSI
+# escapes from bat and delta.
+MOOR = "-colors 16 -terminal-fg"
+
+[bootstrap.packages]
+# aqua:aristocratos/btop ships Linux-only builds; use Homebrew bottle on macOS.
+"brew:btop" = { os = "macos" }
+
+[tools]
+"github:walles/moor" = "latest"
+bat = "latest"
+eza = "latest"
+fd = "latest"
+gh = "latest"
+jq = "latest"
+python = "3.14"
+ripgrep = "latest"
+uv = "latest"
+
+[dotfiles]
+"~/.config/bat/config" = "../../config/bat/config"
+"~/.config/btop/btop.conf" = "../../config/btop/btop.conf"
+"~/.config/gh/config.yml/nomos" = { source = "../../config/gh/config.yml", merge = true }

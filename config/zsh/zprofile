@@ -1,0 +1,5 @@
+# Login shell environment: expose mise shims so non-interactive launchers and
+# editors resolve project-scoped tools without freezing one directory's PATH.
+if command -v mise >/dev/null 2>&1; then
+    eval "$(mise activate zsh --shims)"
+fi

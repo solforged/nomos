@@ -1,0 +1,104 @@
+# Interactive Zsh configuration.
+
+# Activate mise first so managed tools and [env] values are available below.
+if command -v mise >/dev/null 2>&1; then
+    eval "$(mise activate zsh)"
+fi
+
+# Fallback defaults when not overridden by an editor or pager module.
+: "${EDITOR:=vi}"
+: "${VISUAL:=vi}"
+: "${PAGER:=less}"
+export EDITOR VISUAL PAGER
+
+# Directory navigation and named hashes.
+cdpath=("$HOME/src" $cdpath)
+hash -d src="$HOME/src"
+hash -d dl="$HOME/Downloads"
+hash -d doc="$HOME/Documents"
+hash -d cfg="$XDG_CONFIG_HOME"
+if [[ "$OSTYPE" == darwin* ]]; then
+    hash -d as="$HOME/Library/Application Support"
+    hash -d lib="$HOME/Library"
+fi
+
+# History in XDG state directory.
+mkdir -p "$XDG_STATE_HOME/zsh" "$XDG_CACHE_HOME/zsh"
+HISTFILE="$XDG_STATE_HOME/zsh/history"
+HISTSIZE=120000
+SAVEHIST=100000
+setopt APPEND_HISTORY EXTENDED_HISTORY HIST_EXPIRE_DUPS_FIRST
+setopt HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE HIST_REDUCE_BLANKS HIST_VERIFY
+unsetopt SHARE_HISTORY
+
+setopt AUTO_CD AUTO_PUSHD PUSHD_IGNORE_DUPS PUSHD_SILENT INTERACTIVE_COMMENTS
+
+# Completions (includes packslip/mise completions on fpath).
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}' 'r:|[._-]=* r:|=*' 'l:|=* r:|=*'
+zstyle ':completion:*' use-cache on
+zstyle ':completion:*' cache-path "$XDG_CACHE_HOME/zsh/zcompcache"
+zstyle ':completion:*' menu select
+zstyle ':completion:*' group-name ""
+zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
+autoload -Uz compinit
+compinit -i -d "$XDG_CACHE_HOME/zsh/zcompdump"
+
+# Emacs keys even when EDITOR names vi; ^W and Alt-Backspace stop at / and =.
+bindkey -e
+WORDCHARS=${WORDCHARS//[\/=]/}
+
+# Up and Down search history for lines starting with what is typed.
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search
+zle -N down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search '^[OA' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search '^[OB' down-line-or-beginning-search
+
+# Alt-E / ^X^E edits the command line in $EDITOR; Alt-H opens run-help.
+autoload -Uz edit-command-line
+zle -N edit-command-line
+bindkey '^X^E' edit-command-line '^[e' edit-command-line
+alias run-help >/dev/null && unalias run-help
+autoload -Uz run-help
+
+# Abbreviations.
+source "$ZDOTDIR/abbr.zsh"
+abbr g=git gg=lazygit gs='git status -sb' gd='git diff' gl='git log --oneline --graph'
+abbr gb='git branch' gw='git switch' ga='git add' gf='git fetch'
+abbr mk='mkdir -p' sz='du -sh'
+abbr e='ms'
+abbr cdn='cd ~/src/nomos'
+abbr --set-cursor gm='git commit -m "%"'
+
+# CLI aliases when installed.
+if command -v eza >/dev/null 2>&1; then
+    alias ls='eza --git --icons=auto'
+    alias ll='eza -l --git --icons=auto'
+    alias la='eza -la --git --icons=auto'
+    alias lt='eza --tree --git --icons=auto'
+fi
+if command -v bat >/dev/null 2>&1; then
+    alias cat='bat'
+fi
+
+# Tool integrations.
+if command -v direnv >/dev/null 2>&1; then
+    eval "$(direnv hook zsh)"
+fi
+if command -v fzf >/dev/null 2>&1; then
+    eval "$(fzf --zsh)"
+fi
+if command -v zoxide >/dev/null 2>&1; then
+    eval "$(zoxide init zsh)"
+fi
+if command -v atuin >/dev/null 2>&1; then
+    eval "$(atuin init zsh --disable-up-arrow)"
+fi
+
+# Prompt.
+source "$ZDOTDIR/prompt.zsh"
+
+# Load custom Fish-style suggestions and syntax highlighting last so
+# accept widgets wrap everything registered above (fzf, atuin, abbr).
+source "$ZDOTDIR/autosuggest.zsh"
+source "$ZDOTDIR/highlighting.zsh"
