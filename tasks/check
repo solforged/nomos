@@ -20,13 +20,13 @@ fi
 printf '==> Running Node tests\n'
 node --test
 
-printf '==> Evaluating bootstrap plans for all fleet hosts\n'
-for host in hyperion aster sigil; do
-    printf '    %s\n' "$host"
-    plan_json="$(mise -E "$host" bootstrap plan --json)"
+printf '==> Evaluating bootstrap plans for all fleet hosts and opt-in modules\n'
+for env_name in hyperion aster sigil rex; do
+    printf '    %s\n' "$env_name"
+    plan_json="$(mise -E "$env_name" bootstrap plan --json)"
     case "$plan_json" in
         *'"resources": []'*)
-            printf 'error: %s bootstrap plan resolved zero resources\n' "$host" >&2
+            printf 'error: %s bootstrap plan resolved zero resources\n' "$env_name" >&2
             exit 1
             ;;
     esac

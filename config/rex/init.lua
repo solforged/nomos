@@ -1,0 +1,8 @@
+-- Rex configuration (~/.config/rex/init.lua).
+-- Reload after edits with `rex config reload`.
+-- Visual themes and appearance stay in Rex's Settings > Interface / Themes.
+--
+-- Examples:
+-- rex.set("resume.trust.nvim", true)
+-- rex.bind("cmd+d", "pane.split", { direction = "right" })
+-- rex.bind("shift+cmd+d", "pane.split", { direction = "down" })

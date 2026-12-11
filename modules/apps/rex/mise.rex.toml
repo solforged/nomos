@@ -1,0 +1,14 @@
+# Rex terminal multiplexer (Superlogical / libghostty).
+# Swappable terminal capability: add "rex" to a host set in .config/mise/miserc.toml.
+
+[env]
+# Expose the bundled Rex CLI when Rex Server is installed.
+_.path = [
+  "~/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS",
+]
+
+[bootstrap.packages]
+"brew-cask:rex-app" = { os = "macos" }
+
+[dotfiles]
+"~/.config/rex/init.lua" = "../../../config/rex/init.lua"
