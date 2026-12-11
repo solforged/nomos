@@ -1,0 +1,5 @@
+# Gaming applications and launchers.
+# Opt-in capability: enable "gaming" in .config/mise/miserc.toml.
+
+[bootstrap.packages]
+"brew-cask:steam" = { os = "macos" }

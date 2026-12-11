@@ -18,6 +18,7 @@ hyperion = [
   "tailnet-ssh",
   "pi",
   "hermes-agent",
+  "gaming",
   "hyperion",
 ]
 aster = [
