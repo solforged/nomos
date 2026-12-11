@@ -6,6 +6,6 @@
 # so hosts/<host>/mise.<host>.toml always overrides module defaults.
 
 [env_sets]
-hyperion = ["agents", "workstation", "tailnet-ssh", "pi", "hyperion"]
-aster = ["agents", "workstation", "aster"]
-sigil = ["agents", "headless", "sigil"]
+hyperion = ["agents", "workstation", "herdr-core", "herdr", "tailnet-ssh", "pi", "hyperion"]
+aster = ["agents", "workstation", "herdr-core", "herdr", "aster"]
+sigil = ["agents", "headless", "herdr-core", "sigil"]

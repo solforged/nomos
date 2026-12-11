@@ -1,0 +1,4 @@
+# Herdr core runtime (hc) for persistent terminal sessions across the fleet.
+
+[tools]
+herdr = "latest"

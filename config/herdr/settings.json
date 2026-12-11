@@ -1,0 +1,14 @@
+{
+  "font": "IBM Plex Mono",
+  "font_ligatures": false,
+  "font_size": 12,
+  "layouts": {
+    "main": {
+      "pane_gaps": "off"
+    }
+  },
+  "sounds": {
+    "enabled": true
+  },
+  "telemetry": false
+}

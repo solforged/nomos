@@ -1,0 +1,17 @@
+#!/bin/sh
+# LaunchAgent wrapper for the terminal-browser <-> Herdr.app socket bridge.
+set -eu
+
+data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
+cache_home="${XDG_CACHE_HOME:-$HOME/.cache}"
+
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+export XDG_STATE_HOME="$state_home"
+export PATH="$HOME/.local/bin:$data_home/mise/shims:/opt/homebrew/bin:/usr/bin:/bin"
+
+mkdir -p "$state_home/herdr-app" "$cache_home/terminal-browser"
+
+exec node \
+    "$data_home/nomos/terminal-browser/herdr-bridge.mjs" \
+    "$state_home/herdr-app/terminal-browser.sock"

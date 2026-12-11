@@ -26,13 +26,31 @@
       "Read(~/.config/fnox/**)",
       "Read(~/.config/age/**)",
       "Read(~/Library/Application Support/Proton Pass/**)",
-      "Read(~/Library/Application Support/BraveSoftware/**)"
+      "Read(~/Library/Application Support/BraveSoftware/**)",
+      "Read(~/.local/share/memory-wiki/.vaults/**)",
+      "Read(~/.local/share/memory-wiki/personal/**)",
+      "Read(~/.local/share/memory-wiki/work/**)",
+      "Read(~/.local/share/memory-wiki/.memory-wiki.local.yml)",
+      "Edit(~/.local/share/memory-wiki/.vaults/**)",
+      "Edit(~/.local/share/memory-wiki/personal/**)",
+      "Edit(~/.local/share/memory-wiki/work/**)",
+      "Edit(~/.local/share/memory-wiki/.memory-wiki.local.yml)"
     ]
   },
   "sandbox": {
     "autoAllowBashIfSandboxed": true,
     "enabled": true,
+    "excludedCommands": [
+      "ovnfs *",
+      "terminal-browser"
+    ],
     "filesystem": {
+      "allowWrite": [
+        "~/checkouts",
+        "~/.local/state/ovnfs/git",
+        "~/.local/state/ovnfs/bases",
+        "~/.local/share/memory-wiki"
+      ],
       "denyRead": [
         "~/.config/git/github-readonly-token",
         "~/.config/gh",
@@ -40,7 +58,17 @@
         "~/.config/fnox",
         "~/.config/age",
         "~/Library/Application Support/Proton Pass",
-        "~/Library/Application Support/BraveSoftware"
+        "~/Library/Application Support/BraveSoftware",
+        "~/.local/share/memory-wiki/.vaults",
+        "~/.local/share/memory-wiki/personal",
+        "~/.local/share/memory-wiki/work",
+        "~/.local/share/memory-wiki/.memory-wiki.local.yml"
+      ],
+      "denyWrite": [
+        "~/.local/share/memory-wiki/.vaults",
+        "~/.local/share/memory-wiki/personal",
+        "~/.local/share/memory-wiki/work",
+        "~/.local/share/memory-wiki/.memory-wiki.local.yml"
       ]
     }
   },

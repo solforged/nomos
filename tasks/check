@@ -1,6 +1,6 @@
 #!/bin/sh
-#MISE description="Run hk linters, Zsh tests, and evaluate bootstrap plans for every host"
-#MISE tools={hk="latest", gitleaks="latest", oxlint="latest", rumdl="latest", shellcheck="latest", shfmt="latest", stylua="latest", taplo="latest", typos="latest"}
+#MISE description="Run hk linters, Zsh and Node tests, and evaluate bootstrap plans for every host"
+#MISE tools={hk="latest", gitleaks="latest", node="lts", oxlint="latest", rumdl="latest", shellcheck="latest", shfmt="latest", stylua="latest", taplo="latest", typos="latest"}
 set -eu
 
 printf '==> Running hk check --all\n'
@@ -16,6 +16,9 @@ done
 if [ "$found_tests" -eq 0 ]; then
     printf '    (no *.test.zsh files yet)\n'
 fi
+
+printf '==> Running Node tests\n'
+node --test
 
 printf '==> Evaluating bootstrap plans for all fleet hosts\n'
 for host in hyperion aster sigil; do

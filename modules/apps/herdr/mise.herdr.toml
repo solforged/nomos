@@ -1,0 +1,43 @@
+# Herdr desktop app, terminal-browser, and the Herdr terminal-socket bridge.
+# Swappable terminal capability: toggle "herdr" in .config/mise/miserc.toml.
+
+[env]
+TERMINAL_BROWSER_NO_TELEMETRY = "1"
+# herdr-core answers DA1 before Herdr.app replies to Kitty graphics queries
+# (a=q), causing probeGraphics() to false-negative even though Herdr.app renders
+# Kitty graphics and Unicode placeholders natively.
+PIXEL_SKIP_GRAPHICS_CHECK = "1"
+TERMINAL_BROWSER_TERMINAL_SOCKET = "{{ env.HOME }}/.local/state/herdr-app/terminal-browser.sock"
+
+[tools]
+herdr = "latest"
+
+[bootstrap.packages]
+"brew-cask:herdr-app" = { os = "macos" }
+"brew-cask:terminal-browser" = { os = "macos" }
+
+[bootstrap.directories."~/.local/state/herdr-app"]
+os = "macos"
+
+[bootstrap.directories."~/.cache/terminal-browser"]
+os = "macos"
+
+[dotfiles]
+"~/.config/herdr-app/settings.json/nomos" = { source = "../../../config/herdr/settings.json", merge = true }
+"~/.local/state/terminal-browser/skills-choice" = { source = "../../../config/terminal-browser/skills-choice", mode = "copy" }
+"~/.local/share/nomos/terminal-browser/herdr-bridge.mjs" = "../../../config/terminal-browser/herdr-bridge.mjs"
+"~/.local/bin/nomos-herdr-bridge" = { source = "../../../bin/nomos-herdr-bridge", mode = "copy", permissions = "0755" }
+"~/.gemini/antigravity-cli/skills/terminal-browser/SKILL.md" = "../../../config/terminal-browser/skill/SKILL.md"
+"~/.claude/skills/terminal-browser/SKILL.md" = "../../../config/terminal-browser/skill/SKILL.md"
+"~/.codex/skills/terminal-browser/SKILL.md" = "../../../config/terminal-browser/skill/SKILL.md"
+"~/.omp/agent/skills/terminal-browser/SKILL.md" = "../../../config/terminal-browser/skill/SKILL.md"
+
+[bootstrap.macos.launchd.agents.terminal-browser-herdr-bridge]
+program = "~/.local/bin/nomos-herdr-bridge"
+run_at_load = true
+keep_alive = true
+throttle_interval = 2
+process_type = "Background"
+stdout_path = "~/.cache/terminal-browser/herdr-bridge.log"
+stderr_path = "~/.cache/terminal-browser/herdr-bridge.log"
+environment = { PATH = "/opt/homebrew/bin:/usr/bin:/bin" }
