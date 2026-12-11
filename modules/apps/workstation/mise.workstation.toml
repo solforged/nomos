@@ -1,6 +1,7 @@
 # Workstation GUI applications and cross-platform fonts.
 
 [bootstrap.packages]
+"brew-cask:bramble" = { os = "macos" }
 "brew-cask:brave-browser" = { os = "macos" }
 "brew-cask:obsidian" = { os = "macos" }
 "brew-cask:signal" = { os = "macos" }
