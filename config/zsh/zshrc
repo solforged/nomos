@@ -66,7 +66,7 @@ source "$ZDOTDIR/abbr.zsh"
 abbr g=git gg=lazygit gs='git status -sb' gd='git diff' gl='git log --oneline --graph'
 abbr gb='git branch' gw='git switch' ga='git add' gf='git fetch'
 abbr mk='mkdir -p' sz='du -sh'
-abbr e='ms'
+abbr e='nvim'
 abbr cdn='cd ~/src/nomos'
 abbr --set-cursor gm='git commit -m "%"'
 

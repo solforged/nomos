@@ -21,6 +21,9 @@ local shared_steps = new Mapping<String, Step> {
   ["rumdl"] = (Builtins.rumdl) {
     cache = true
   }
+  ["stylua"] = (Builtins.stylua) {
+    cache = true
+  }
   ["typos"] = (Builtins.typos) {
     cache = true
   }

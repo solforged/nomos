@@ -1,0 +1,21 @@
+# Neovim editor with LazyVim starter, GitHub Default themes, and mise integration.
+
+[env]
+EDITOR = "nvim"
+VISUAL = "nvim"
+
+[tools]
+neovim = "latest"
+tree-sitter = "latest"
+
+[dotfiles]
+# Deploy individual files so symlinks work on workstations, copies work on
+# headless hosts, and lazy-lock.json / lazyvim.json remain machine-local state.
+"~/.config/nvim/init.lua" = "../../../config/nvim/init.lua"
+"~/.config/nvim/stylua.toml" = "../../../config/nvim/stylua.toml"
+"~/.config/nvim/lua/config/lazy.lua" = "../../../config/nvim/lua/config/lazy.lua"
+"~/.config/nvim/lua/config/options.lua" = "../../../config/nvim/lua/config/options.lua"
+"~/.config/nvim/lua/config/keymaps.lua" = "../../../config/nvim/lua/config/keymaps.lua"
+"~/.config/nvim/lua/config/autocmds.lua" = "../../../config/nvim/lua/config/autocmds.lua"
+"~/.config/nvim/lua/plugins/colorscheme.lua" = "../../../config/nvim/lua/plugins/colorscheme.lua"
+"~/.config/nvim/lua/plugins/mise.lua" = "../../../config/nvim/lua/plugins/mise.lua"

@@ -1,6 +1,6 @@
 #!/bin/sh
 #MISE description="Run hk linters, Zsh tests, and evaluate bootstrap plans for every host"
-#MISE tools={hk="latest", gitleaks="latest", rumdl="latest", shellcheck="latest", shfmt="latest", taplo="latest", typos="latest"}
+#MISE tools={hk="latest", gitleaks="latest", rumdl="latest", shellcheck="latest", shfmt="latest", stylua="latest", taplo="latest", typos="latest"}
 set -eu
 
 printf '==> Running hk check --all\n'
