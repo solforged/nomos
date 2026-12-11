@@ -86,10 +86,12 @@ fi
    find "$HOME" -maxdepth 5 -type l -lname '/nix/store/*' -delete 2>/dev/null
    ```
 
-3. Remove stale theme names in writable app configs if you are dropping the old custom theme files:
+3. Remove stale theme names or `/nix/store` paths in writable app configs:
    - Delete the `theme` block from `~/.config/herdr-app/settings.json` (previously `nord-dark` / `nord-light`).
    - Delete the `theme` block from `~/.omp/agent/config.yml` (previously `solforge-dark` / `solforge-light`).
    - Delete `auto_update: false` from `~/Library/Application Support/Tern/settings.json` if you want `/Applications/Tern.app` to self-update.
+   - Remove any `/nix/store/...` server entries from `~/.pi/agent/mcp.json` (such as the old `computer` MCP server).
+   - Remove or replace old `use flake` `.envrc` files in project repositories if you still have `direnv` installed elsewhere.
 
 ## Step 4: Bootstrap with `mise`
 
@@ -128,12 +130,13 @@ Open a new terminal window and verify the cutover:
    mise run pull-setup --env sigil --repo https://github.com/solforged/nomos.git --apply
    ```
 
-## Step 6: Optionally remove Determinate Nix
+## Step 6: Optionally remove Determinate Nix and old state
 
-After rebooting and confirming that login shells, Touch ID `sudo`, `tailnet-sshd`, YubiKey signing, coding agents, and `memory-wiki` jobs all work cleanly without `/nix` on `PATH`, you can remove Nix itself:
+After rebooting and confirming that login shells, Touch ID `sudo`, `tailnet-sshd`, YubiKey signing, coding agents, and `memory-wiki` jobs all work cleanly without `/nix` on `PATH`, you can remove Nix and leftover Nix/Home Manager state directories:
 
 ```sh
 /nix/nix-installer uninstall
+rm -rf ~/.local/state/nix ~/.local/state/home-manager ~/.cache/nix ~/.config/nix ~/.config/direnv ~/.local/share/direnv
 ```
 
-Leave Nix installed if you still work in repositories that rely on `flake.nix`.
+Remove `~/.config/sops` once you have confirmed `~/.config/fnox/age.txt` decrypts your secrets. Leave Nix installed if you still work in repositories that rely on `flake.nix`.

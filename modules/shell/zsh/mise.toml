@@ -7,13 +7,11 @@ login_shell = "/bin/zsh"
 [env]
 ATUIN_CONFIG_DIR = "{{ env.HOME }}/.config/atuin"
 ATUIN_HOME = "{{ env.HOME }}/.local/share/atuin"
-DIRENV_LOG_FORMAT = ""
 FZF_CTRL_R_COMMAND = ""
 FZF_DEFAULT_OPTS = "--color=16,bg:-1,bg+:-1,border:8,fg:-1,fg+:-1:bold,gutter:-1,header:4,hl:4,hl+:6:bold,info:8,marker:2,pointer:6,prompt:4,spinner:6"
 
 [tools]
 atuin = "latest"
-direnv = "latest"
 fzf = "latest"
 zoxide = "latest"
 
