@@ -17,6 +17,7 @@ hyperion = [
   "ovnfs",
   "tailnet-ssh",
   "pi",
+  "hermes-agent",
   "hyperion",
 ]
 aster = [

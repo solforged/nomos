@@ -1,0 +1,57 @@
+#!/bin/sh
+# LaunchAgent wrapper for the Hermes Agent background gateway.
+set -eu
+
+data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+cache_home="${XDG_CACHE_HOME:-$HOME/.cache}"
+state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
+hermes_home="${HERMES_HOME:-$HOME/.hermes}"
+hermes_bin="$HOME/.local/bin/hermes"
+
+export XDG_CONFIG_HOME="$config_home"
+export XDG_DATA_HOME="$data_home"
+export XDG_CACHE_HOME="$cache_home"
+export XDG_STATE_HOME="$state_home"
+export HERMES_HOME="$hermes_home"
+export HERMES_SUPERVISED_CHILD=1
+export PATH="$HOME/.local/bin:$data_home/mise/shims:/opt/homebrew/bin:/usr/bin:/bin"
+
+ulimit -n 4096 2>/dev/null || true
+mkdir -p "$hermes_home/logs"
+
+if [ ! -x "$hermes_bin" ]; then
+    printf 'nomos-hermes-gateway: %s not found; run nomos-hermes-install first\n' "$hermes_bin" >&2
+    exit 0
+fi
+
+"$hermes_bin" --profile default gateway run --external-supervisor &
+child=$!
+
+trap 'kill -TERM "$child" 2>/dev/null || true' TERM
+trap 'kill -INT "$child" 2>/dev/null || true' INT
+trap 'kill -HUP "$child" 2>/dev/null || true' HUP
+trap 'kill -USR1 "$child" 2>/dev/null || true' USR1
+trap 'kill -USR2 "$child" 2>/dev/null || true' USR2
+
+rc=0
+while :; do
+    if wait "$child"; then
+        rc=0
+        break
+    else
+        rc=$?
+        if kill -0 "$child" 2>/dev/null; then
+            continue
+        fi
+        break
+    fi
+done
+
+# Map EX_CONFIG (78) to 0 so KeepAlive.SuccessfulExit=false parks the
+# LaunchAgent instead of crash-looping before providers or platforms are set up.
+if [ "$rc" -eq 78 ]; then
+    exit 0
+fi
+
+exit "$rc"

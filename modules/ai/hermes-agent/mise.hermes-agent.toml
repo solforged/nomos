@@ -1,0 +1,37 @@
+# Hermes Agent (Nous Research) installer helper, config, shared skills, and gateway LaunchAgent.
+# Opt-in capability: toggle "hermes-agent" in .config/mise/miserc.toml.
+# Run `nomos-hermes-install` once after bootstrap, then `hermes setup` (or `hermes setup --portal`).
+
+[bootstrap.directories."~/.hermes/logs"]
+os = "macos"
+
+[dotfiles]
+"~/.local/bin/nomos-hermes-install" = { source = "../../../bin/nomos-hermes-install", mode = "copy", permissions = "0755" }
+"~/.local/bin/nomos-hermes-gateway" = { source = "../../../bin/nomos-hermes-gateway", mode = "copy", permissions = "0755" }
+"~/.hermes/SOUL.md" = "../../../config/agents/AGENTS.md"
+"~/.hermes/config.yaml/nomos" = { source = "../../../config/agents/hermes-agent/config.yaml", merge = true }
+"~/.local/share/nomos/hermes-skills/commit/SKILL.md" = "../../../config/agents/skills/commit/SKILL.md"
+"~/.local/share/nomos/hermes-skills/land/SKILL.md" = "../../../config/agents/skills/land/SKILL.md"
+"~/.local/share/nomos/hermes-skills/pr/SKILL.md" = "../../../config/agents/skills/pr/SKILL.md"
+"~/.local/share/nomos/hermes-skills/reviewing-change-complexity/SKILL.md" = "../../../config/agents/skills/reviewing-change-complexity/SKILL.md"
+"~/.local/share/nomos/hermes-skills/suggest-skills/SKILL.md" = "../../../config/agents/skills/suggest-skills/SKILL.md"
+"~/.local/share/nomos/hermes-skills/suggest-skills/scripts/digest.mjs" = "../../../config/agents/skills/suggest-skills/scripts/digest.mjs"
+
+[bootstrap.macos.launchd.agents.hermes-gateway]
+# Launch through JXA osascript so macOS Local Network Privacy attributes LAN
+# connections to an Apple platform binary rather than a bare venv Python.
+program = "/usr/bin/osascript"
+args = [
+  "-l",
+  "JavaScript",
+  "-e",
+  'ObjC.import("stdlib"); const s = $.system("exec \"$HOME/.local/bin/nomos-hermes-gateway\""); const sig = s & 127; $.exit(s === -1 ? 1 : sig === 0 ? (s >> 8) & 255 : 128 + sig);',
+]
+working_directory = "~"
+run_at_load = true
+keep_alive_on_failure = true
+throttle_interval = 30
+process_type = "Background"
+stdout_path = "~/.hermes/logs/gateway.log"
+stderr_path = "~/.hermes/logs/gateway.error.log"
+environment = { PATH = "/opt/homebrew/bin:/usr/bin:/bin", HERMES_SUPERVISED_CHILD = "1" }

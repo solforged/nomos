@@ -1,0 +1,101 @@
+#!/bin/sh
+# Idempotent CLI installer for Hermes Agent (Nous Research).
+# Runs upstream install.sh non-interactively without creating a duplicate
+# launchd unit or leaving stray shell rc files outside ZDOTDIR.
+set -eu
+
+hermes_home="${HERMES_HOME:-$HOME/.hermes}"
+hermes_bin="$HOME/.local/bin/hermes"
+install_url="${HERMES_INSTALL_URL:-https://hermes-agent.nousresearch.com/install.sh}"
+
+usage() {
+    cat <<'EOF'
+Usage: nomos-hermes-install [--reinstall] [install.sh flags...]
+
+Install Hermes Agent non-interactively while preserving nomos ZDOTDIR and
+launchd management. Remaining arguments are forwarded to upstream install.sh
+(for example: --channel main, --skip-browser, --skip-computer-use).
+EOF
+}
+
+reinstall=0
+has_passthrough=0
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        -h | --help)
+            usage
+            exit 0
+            ;;
+        --reinstall | --force)
+            reinstall=1
+            shift
+            ;;
+        --)
+            shift
+            if [ "$#" -gt 0 ]; then
+                has_passthrough=1
+            fi
+            break
+            ;;
+        *)
+            has_passthrough=1
+            break
+            ;;
+    esac
+done
+
+if [ "$reinstall" -eq 0 ] &&
+    [ "$has_passthrough" -eq 0 ] &&
+    [ -x "$hermes_bin" ] &&
+    [ -f "$hermes_home/hermes-agent/.hermes-bootstrap-complete" ]; then
+    printf "ok: hermes-agent is already installed (run 'hermes update' to upgrade, or 'nomos-hermes-install --reinstall')\n"
+    exit 0
+fi
+
+for cmd in bash curl; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+        printf 'error: required command not found: %s\n' "$cmd" >&2
+        exit 1
+    fi
+done
+
+tmp_dir="$(mktemp -d)"
+
+# Record shell rc files that did not exist before install.sh so we can remove
+# stray PATH stubs when nomos manages Zsh under ZDOTDIR.
+absent_zshrc=0
+absent_zprofile=0
+absent_bashrc=0
+absent_profile=0
+[ -e "$HOME/.zshrc" ] || absent_zshrc=1
+[ -e "$HOME/.zprofile" ] || absent_zprofile=1
+[ -e "$HOME/.bashrc" ] || absent_bashrc=1
+[ -e "$HOME/.profile" ] || absent_profile=1
+
+prune_stray_rc() {
+    file="$1"
+    was_absent="$2"
+    if [ "$was_absent" -eq 1 ] && [ -f "$file" ] && grep -Fq '# Hermes Agent command' "$file"; then
+        rm -f "$file"
+    fi
+}
+
+cleanup() {
+    rm -rf "$tmp_dir"
+    prune_stray_rc "$HOME/.zshrc" "$absent_zshrc"
+    prune_stray_rc "$HOME/.zprofile" "$absent_zprofile"
+    prune_stray_rc "$HOME/.bashrc" "$absent_bashrc"
+    prune_stray_rc "$HOME/.profile" "$absent_profile"
+}
+trap cleanup EXIT
+
+curl -fsSL "$install_url" -o "$tmp_dir/install.sh"
+
+HERMES_HOME="$hermes_home" bash "$tmp_dir/install.sh" \
+    --non-interactive \
+    --no-gateway-service \
+    "$@"
+
+printf "ok: hermes-agent installed into %s\n" "$hermes_home"
+printf "next: run 'hermes setup' (or 'hermes setup --portal'), then start the gateway with:\n"
+printf "      launchctl kickstart -k gui/%s/dev.mise.hermes-gateway\n" "$(id -u)"

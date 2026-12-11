@@ -83,7 +83,7 @@ fnox exec -- mise run deploy --host sigil
 
 The managed `[mcp]` table restricts `fnox mcp` to `exec` and `request_secret`, omitting `get_secret`. Agents can run commands with secrets injected (stdout and stderr scrubbed to `[REDACTED]`) or open a local one-time `127.0.0.1` form when a key is missing, while never reading raw values.
 
-`agy`, `codex`, `omp`, and `pi` register the `fnox` MCP server automatically via `[dotfiles]`. For Claude Code, register it once with its CLI so `mise` stays out of Claude's runtime `~/.claude.json`:
+`agy`, `codex`, `hermes-agent`, `omp`, and `pi` register the `fnox` MCP server automatically via `[dotfiles]`. For Claude Code, register it once with its CLI so `mise` stays out of Claude's runtime `~/.claude.json`:
 
 ```sh
 claude mcp add -s user fnox -- fnox mcp
@@ -133,3 +133,16 @@ mise -C ~/src/pi-mono run install -- --with predict --with herdr-title --with an
 ```sh
 nomos-wiki-link
 ```
+
+## Hermes Agent
+
+`modules/ai/hermes-agent` is an opt-in capability (`"hermes-agent"` in `.config/mise/miserc.toml`, enabled on `hyperion`). It merges `fnox` MCP, `auth.adopt_external_logins: false`, and `skills.external_dirs` into `~/.hermes/config.yaml`, links `config/agents/AGENTS.md` to `~/.hermes/SOUL.md`, deploys shared skills to `~/.local/share/nomos/hermes-skills`, and registers a `dev.mise.hermes-gateway` LaunchAgent.
+
+Because Hermes manages its own pinned Python 3.14 and `uv` runtime, install the CLI once after bootstrap:
+
+```sh
+nomos-hermes-install
+hermes setup
+```
+
+`nomos-hermes-install` passes `--non-interactive --no-gateway-service` to the upstream installer and removes stray `~/.zshrc` or `~/.zprofile` files it would otherwise write outside `ZDOTDIR`. Use `hermes update` for upgrades afterward.

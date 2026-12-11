@@ -1,0 +1,18 @@
+# Managed Hermes Agent defaults (merged into ~/.hermes/config.yaml).
+# Model, provider, and messaging settings stay unmanaged so `hermes setup`
+# and `hermes model` own interactive choices.
+
+auth:
+  # Codex CLI (~/.codex/auth.json) and Claude Code use single-use refresh
+  # tokens; keep Hermes on its own logins so harnesses do not log each other out.
+  adopt_external_logins: false
+
+mcp_servers:
+  fnox:
+    command: fnox
+    args:
+      - mcp
+
+skills:
+  external_dirs:
+    - ~/.local/share/nomos/hermes-skills
