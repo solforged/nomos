@@ -1,0 +1,6 @@
+.DS_Store
+._*
+.direnv/
+.miserc.local.toml
+mise.local.toml
+mise.*.local.toml

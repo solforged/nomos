@@ -1,0 +1,18 @@
+[user]
+name = "solforged"
+email = "sol@sowilo.io"
+
+[ui]
+default-command = "log"
+pager = "delta"
+diff-formatter = ":git"
+
+[signing]
+behavior = "drop"
+backend = "ssh"
+
+[signing.backends.ssh]
+allowed-signers = "{{ env.HOME }}/.config/git/allowed_signers"
+
+[revsets]
+git-sign-on-push = "~signed() & mine()"

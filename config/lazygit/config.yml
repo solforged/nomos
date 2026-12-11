@@ -1,0 +1,20 @@
+git:
+  diffRenderers:
+    - colorArg: always
+      command: delta --paging=never
+gui:
+  theme:
+    activeBorderColor:
+      - cyan
+      - bold
+    inactiveBorderColor:
+      - default
+    searchingActiveBorderColor:
+      - yellow
+      - bold
+    optionsTextColor:
+      - blue
+    unstagedChangesColor:
+      - red
+    defaultFgColor:
+      - default

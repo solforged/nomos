@@ -1,0 +1,5 @@
+[signing]
+key = "{{ env.HOME }}/.ssh/id_ed25519_sk_signing.pub"
+
+[signing.backends.ssh]
+program = "nomos-ssh-sign"

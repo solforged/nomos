@@ -1,0 +1,165 @@
+#!/bin/sh
+# Sign outgoing unsigned commits on the current branch before pushing.
+# Usage: git sign [--root | <base-ref>]
+set -eu
+
+SSH_AGENT="${SSH_AGENT:-ssh-agent}"
+SSH_ADD="${SSH_ADD:-ssh-add}"
+ephemeral_agent_pid=""
+
+cleanup() {
+    if [ -n "$ephemeral_agent_pid" ]; then
+        SSH_AGENT_PID="$ephemeral_agent_pid" "$SSH_AGENT" -k >/dev/null 2>&1 || true
+        ephemeral_agent_pid=""
+    fi
+}
+
+trap cleanup EXIT
+trap 'cleanup; exit 130' INT
+trap 'cleanup; exit 143' TERM
+trap 'cleanup; exit 129' HUP
+
+usage() {
+    cat <<'EOF'
+Usage: git sign [--root | <base-ref>]
+
+Signs unsigned commits on the current branch using your configured SSH/YubiKey
+signing key, skipping any already-signed prefix commits to minimize taps.
+Unlocks the SSH signing key once in an ephemeral ssh-agent for the duration of
+the run so passphrases are not prompted on every commit.
+
+  (no args)   Sign unsigned commits since the upstream tracking branch (@{u}),
+              or, without one, commits not yet on any remote.
+  <base-ref>  Sign unsigned commits in <base-ref>..HEAD.
+  --root      Sign from the oldest unsigned commit back to the root commit.
+EOF
+}
+
+die() {
+    printf 'error: %s\n' "$*" >&2
+    exit 1
+}
+
+is_unsigned() {
+    status="$(git log -1 --format='%G?' "$1")"
+    case "$status" in
+        N | B | R) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+key_loaded_in_agent() {
+    pub_key="$1"
+    [ -n "${SSH_AUTH_SOCK:-}" ] || return 1
+    key_blob="$(awk '{print $1 " " $2}' "$pub_key" 2>/dev/null || true)"
+    [ -n "$key_blob" ] || return 1
+    "$SSH_ADD" -L 2>/dev/null | awk '{print $1 " " $2}' | grep -Fqx -- "$key_blob"
+}
+
+prepare_ssh_agent() {
+    [ "$(git config --get gpg.format 2>/dev/null || true)" = "ssh" ] || return 0
+    signing_key="$(git config --path --get user.signingkey 2>/dev/null || true)"
+    [ -n "$signing_key" ] || return 0
+
+    case "$signing_key" in
+        key::*) return 0 ;;
+        *.pub)
+            pub_key="$signing_key"
+            priv_key="${signing_key%.pub}"
+            ;;
+        *) return 0 ;;
+    esac
+
+    [ -f "$pub_key" ] && [ -f "$priv_key" ] || return 0
+    if key_loaded_in_agent "$pub_key"; then
+        return 0
+    fi
+
+    # Unlock the signing key once in a short-lived agent so git rebase does not
+    # re-prompt for the key passphrase on every commit.
+    eval "$("$SSH_AGENT" -s)" >/dev/null
+    ephemeral_agent_pid="$SSH_AGENT_PID"
+    "$SSH_ADD" "$priv_key"
+
+    case "$(awk '{print $1}' "$pub_key" 2>/dev/null || true)" in
+        sk-*)
+            printf 'Signing key unlocked for this run; tap your YubiKey as each commit is signed.\n'
+            ;;
+    esac
+}
+
+sign_from_commit() {
+    commit="$1"
+    if parent="$(git rev-parse --verify --quiet "${commit}^" 2>/dev/null)"; then
+        git rebase --rebase-merges --exec 'git commit --amend --no-edit -S' "$parent"
+    else
+        git rebase --rebase-merges --root --exec 'git commit --amend --no-edit -S'
+    fi
+}
+
+main() {
+    mode="upstream"
+    base=""
+
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --root)
+                mode="root"
+                ;;
+            -h | --help)
+                usage
+                exit 0
+                ;;
+            -*)
+                printf 'error: unknown option: %s\n\n' "$1" >&2
+                usage >&2
+                exit 2
+                ;;
+            *)
+                [ -z "$base" ] || die "expected at most one base ref"
+                mode="base"
+                base="$1"
+                ;;
+        esac
+        shift
+    done
+
+    git rev-parse --is-inside-work-tree >/dev/null 2>&1 || die "not inside a git repository"
+
+    case "$mode" in
+        root)
+            commits="$(git rev-list --reverse HEAD)"
+            ;;
+        base)
+            git rev-parse --verify --quiet "$base" >/dev/null 2>&1 || die "unknown base ref: $base"
+            commits="$(git rev-list --reverse "${base}..HEAD")"
+            ;;
+        upstream)
+            if git rev-parse --verify --quiet '@{u}' >/dev/null 2>&1; then
+                commits="$(git rev-list --reverse '@{u}..HEAD')"
+            else
+                # New branch: everything not on any remote, as pre-push checks.
+                commits="$(git rev-list --reverse HEAD --not --remotes)"
+            fi
+            ;;
+    esac
+
+    oldest_unsigned=""
+    for commit in $commits; do
+        if is_unsigned "$commit"; then
+            oldest_unsigned="$commit"
+            break
+        fi
+    done
+
+    if [ -z "$oldest_unsigned" ]; then
+        printf 'ok: all commits in range are already signed\n'
+        exit 0
+    fi
+
+    prepare_ssh_agent
+    printf 'Signing commits starting at %s...\n' "$(git rev-parse --short "$oldest_unsigned")"
+    sign_from_commit "$oldest_unsigned"
+}
+
+main "$@"
