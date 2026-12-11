@@ -1,4 +1,5 @@
-# Biometric sudo (Touch ID + pam_reattach for terminal multiplexers).
+# Biometric sudo (Apple Watch + Touch ID + pam_reattach for terminal multiplexers).
+# Build and install /usr/local/lib/pam/pam_watchid.so once with `mise run sudo-watchid`.
 
 [bootstrap.packages]
 "brew:pam-reattach" = { os = "macos" }

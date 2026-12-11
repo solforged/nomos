@@ -1,4 +1,6 @@
 # Managed by nomos via mise.
-# pam_reattach keeps Touch ID working inside tmux/multiplexer sessions.
+# pam_reattach keeps biometric and Apple Watch auth working in multiplexers.
+# Build and install pam_watchid.so once per Mac with `mise run sudo-watchid`.
 auth       optional       /opt/homebrew/lib/pam/pam_reattach.so
+auth       sufficient     /usr/local/lib/pam/pam_watchid.so
 auth       sufficient     pam_tid.so

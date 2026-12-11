@@ -1,0 +1,35 @@
+#!/bin/sh
+#MISE description="Compile and install /usr/local/lib/pam/pam_watchid.so for Apple Watch sudo"
+#USAGE flag "-n --dry-run" help="Compile only without installing into /usr/local/lib/pam"
+set -eu
+
+src="config/macos/pam_watchid.m"
+dest="/usr/local/lib/pam/pam_watchid.so"
+
+[ "$(uname -s)" = "Darwin" ] || {
+    printf 'error: pam_watchid is macOS-only\n' >&2
+    exit 1
+}
+[ -f "$src" ] || {
+    printf 'error: missing %s\n' "$src" >&2
+    exit 1
+}
+
+tmp_dir="$(mktemp -d)"
+trap 'rm -rf "$tmp_dir"' EXIT
+out="$tmp_dir/pam_watchid.so"
+
+printf '==> Compiling %s\n' "$src"
+clang -fobjc-arc -shared -O2 -Wall -Wextra -Werror \
+    -framework Foundation -framework LocalAuthentication \
+    "$src" -o "$out"
+
+if [ "${usage_dry_run:-false}" = "true" ]; then
+    printf 'ok: compiled %s (dry-run; would install root:wheel 0644 to %s)\n' "$out" "$dest"
+    exit 0
+fi
+
+printf '==> Installing %s (root:wheel 0644)\n' "$dest"
+sudo install -d -o root -g wheel -m 755 /usr/local/lib/pam
+sudo install -o root -g wheel -m 644 "$out" "$dest"
+printf 'ok: installed %s\n' "$dest"
