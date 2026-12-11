@@ -1,0 +1,15 @@
+# Workstation memory-wiki additions: hourly leaf dream digests and Obsidian vault.
+
+[dotfiles]
+"~/Library/Application Support/obsidian/obsidian.json/memory-wiki" = { source = "../../../config/memory-wiki/obsidian.json", merge = true }
+
+[bootstrap.macos.launchd.agents.memory-wiki-dream]
+program = "~/.local/bin/nomos-wiki-job"
+args = ["dream"]
+start_interval = 3600
+process_type = "Background"
+low_priority_io = true
+nice = 10
+stdout_path = "~/.cache/memory-wiki/dream/launchd.log"
+stderr_path = "~/.cache/memory-wiki/dream/launchd.log"
+environment = { PATH = "/opt/homebrew/bin:/usr/bin:/bin", MEMORY_WIKI_DEFAULT_ONLY = "1", GIT_TERMINAL_PROMPT = "0" }

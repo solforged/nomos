@@ -94,3 +94,11 @@ mise -C ~/src/pi-mono run install -- --with predict --with herdr-title --with an
 - **`herdr`**: installs `Herdr.app`, `hc`, `terminal-browser`, and the `terminal-browser` Herdr socket LaunchAgent.
 - **`rex`**: opt-in (`"rex"`), installs `Rex.app`, exposes the Rex Server CLI on `PATH`, and links `~/.config/rex/init.lua`.
 - **`tern`**: merges font/theme defaults into `~/Library/Application Support/Tern/settings.json` and exposes `/Applications/Tern.app/Contents/MacOS` on `PATH`. Because `Tern.app` is invite-only, install it once into `/Applications/Tern.app` and let it self-update. Pair with `"ovnfs"` to pin `ovnfs` and enable Claude/Codex worktree hooks.
+
+## `memory-wiki`
+
+`modules/apps/memory-wiki` clones `solforged/memory-wiki` via `[bootstrap.repos]` into `~/.local/share/nomos/memory-wiki`, installs `~/.local/bin/wiki` and agent hooks, registers the Obsidian vault on workstations, and configures `launchd` agents (sync every 10m; hourly leaf `dream` on workstations; overnight `03:15`/`05:00` consolidation on `sigil`). After the first bootstrap clones the repo, link its skills, `omp` extension, and Tern plugin once:
+
+```sh
+nomos-wiki-link
+```

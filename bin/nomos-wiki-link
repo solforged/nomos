@@ -1,0 +1,41 @@
+#!/bin/sh
+# Idempotently link memory-wiki skills, omp extension, and Tern plugin from
+# the repository managed by [bootstrap.repos].
+set -eu
+
+data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+repo="$data_home/nomos/memory-wiki"
+if [ ! -d "$repo/skills" ] && [ -d "$HOME/src/memory-wiki/skills" ]; then
+    repo="$HOME/src/memory-wiki"
+fi
+[ -d "$repo/skills" ] || {
+    printf 'error: memory-wiki checkout not found at %s\n' "$repo" >&2
+    exit 1
+}
+
+for skill_dir in "$repo"/skills/*; do
+    [ -d "$skill_dir" ] || continue
+    name="$(basename "$skill_dir")"
+    for target_root in \
+        "$HOME/.claude/skills" \
+        "$HOME/.codex/skills" \
+        "$HOME/.gemini/antigravity-cli/skills" \
+        "$HOME/.omp/agent/skills"; do
+        [ -d "$(dirname "$target_root")" ] || continue
+        mkdir -p "$target_root"
+        ln -sfn "$skill_dir" "$target_root/$name"
+    done
+done
+
+if [ -d "$HOME/.omp/agent" ] && [ -f "$repo/omp/extension.ts" ]; then
+    mkdir -p "$HOME/.omp/agent/extensions"
+    ln -sfn "$repo/omp/extension.ts" "$HOME/.omp/agent/extensions/memory-wiki.ts"
+fi
+
+tern_dir="$HOME/Library/Application Support/Tern"
+if [ -d "$tern_dir" ] && [ -d "$repo/tern" ]; then
+    mkdir -p "$tern_dir/plugins"
+    printf '%s\n' "$repo/tern" >"$tern_dir/plugins/memory-wiki.path"
+fi
+
+printf 'ok: linked memory-wiki skills and extensions from %s\n' "$repo"

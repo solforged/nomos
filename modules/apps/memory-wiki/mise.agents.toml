@@ -1,0 +1,29 @@
+# memory-wiki CLI repo checkout, agent hooks, and periodic background sync.
+
+[bootstrap.repos]
+"~/.local/share/nomos/memory-wiki" = { url = "https://github.com/solforged/memory-wiki.git", ref = "main" }
+
+[bootstrap.directories."~/.cache/memory-wiki/sync"]
+os = "macos"
+
+[bootstrap.directories."~/.cache/memory-wiki/dream"]
+os = "macos"
+
+[dotfiles]
+"~/.local/bin/wiki" = { source = "../../../bin/nomos-wiki", mode = "copy", permissions = "0755" }
+"~/.local/bin/nomos-wiki-job" = { source = "../../../bin/nomos-wiki-job", mode = "copy", permissions = "0755" }
+"~/.local/bin/nomos-wiki-link" = { source = "../../../bin/nomos-wiki-link", mode = "copy", permissions = "0755" }
+"~/.gemini/config/hooks.json/memory-wiki" = { source = "../../../config/memory-wiki/agy-hooks.json", merge = true }
+"~/.claude/settings.json/memory-wiki" = { source = "../../../config/memory-wiki/claude-hooks.json", merge = true }
+
+[bootstrap.macos.launchd.agents.memory-wiki-sync]
+program = "~/.local/bin/nomos-wiki-job"
+args = ["sync"]
+start_interval = 600
+throttle_interval = 15
+process_type = "Background"
+low_priority_io = true
+nice = 10
+stdout_path = "~/.cache/memory-wiki/sync/launchd.log"
+stderr_path = "~/.cache/memory-wiki/sync/launchd.log"
+environment = { PATH = "/opt/homebrew/bin:/usr/bin:/bin", MEMORY_WIKI_DEFAULT_ONLY = "1", GIT_TERMINAL_PROMPT = "0" }

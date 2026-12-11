@@ -1,0 +1,19 @@
+# Headless memory-wiki schedule: overnight dream consolidation at 03:15 and 05:00.
+
+[bootstrap.macos.launchd.agents.memory-wiki-dream]
+program = "~/.local/bin/nomos-wiki-job"
+args = ["dream"]
+process_type = "Background"
+low_priority_io = true
+nice = 10
+stdout_path = "~/.cache/memory-wiki/dream/launchd.log"
+stderr_path = "~/.cache/memory-wiki/dream/launchd.log"
+environment = { PATH = "/opt/homebrew/bin:/usr/bin:/bin", MEMORY_WIKI_DEFAULT_ONLY = "1", GIT_TERMINAL_PROMPT = "0" }
+
+[[bootstrap.macos.launchd.agents.memory-wiki-dream.start_calendar_interval]]
+hour = 3
+minute = 15
+
+[[bootstrap.macos.launchd.agents.memory-wiki-dream.start_calendar_interval]]
+hour = 5
+minute = 0

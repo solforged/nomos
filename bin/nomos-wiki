@@ -1,0 +1,19 @@
+#!/bin/sh
+# Wrapper for the memory-wiki CLI checked out by mise [bootstrap.repos].
+set -eu
+
+data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+repo="$data_home/nomos/memory-wiki"
+if [ ! -f "$repo/bin/wiki.js" ] && [ -f "$HOME/src/memory-wiki/bin/wiki.js" ]; then
+    repo="$HOME/src/memory-wiki"
+fi
+if [ ! -f "$repo/bin/wiki.js" ]; then
+    printf 'error: memory-wiki checkout not found at %s\n' "$repo" >&2
+    exit 1
+fi
+
+if [ ! -f "$repo/node_modules/yaml/package.json" ]; then
+    npm --prefix "$repo" install --omit=dev --no-audit --no-fund >/dev/null
+fi
+
+exec node "$repo/bin/wiki.js" "$@"
