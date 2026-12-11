@@ -23,6 +23,6 @@ ripgrep = "latest"
 uv = "latest"
 
 [dotfiles]
-"~/.config/bat/config" = "../../config/bat/config"
-"~/.config/btop/btop.conf" = "../../config/btop/btop.conf"
-"~/.config/gh/config.yml/nomos" = { source = "../../config/gh/config.yml", merge = true }
+"~/.config/bat/config" = "../../../config/bat/config"
+"~/.config/btop/btop.conf" = "../../../config/btop/btop.conf"
+"~/.config/gh/config.yml/nomos" = { source = "../../../config/gh/config.yml", merge = true }

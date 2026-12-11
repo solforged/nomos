@@ -13,7 +13,7 @@ mode = "0755"
 os = "macos"
 
 [bootstrap.files."/etc/nomos/sshd_config.tailnet"]
-source = "../../config/macos/sshd_config.tailnet"
+source = "../../../config/macos/sshd_config.tailnet"
 owner = "root"
 group = "wheel"
 mode = "0644"

@@ -14,7 +14,7 @@ identities_only = true
 identities_only = true
 
 [dotfiles]
-"~/.local/bin/ssh-askpass-keychain" = { source = "../../bin/ssh-askpass-keychain", mode = "copy", permissions = "0755" }
+"~/.local/bin/ssh-askpass-keychain" = { source = "../../../bin/ssh-askpass-keychain", mode = "copy", permissions = "0755" }
 "~/.ssh/config/nomos-defaults" = { block = """
 Host *
   AddKeysToAgent yes

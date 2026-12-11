@@ -13,5 +13,5 @@ signingkey = "~/.ssh/id_ed25519_sk_signing.pub"
 program = "nomos-ssh-sign"
 
 [dotfiles]
-"~/.local/bin/nomos-ssh-sign" = { source = "../../bin/nomos-ssh-sign", mode = "copy", permissions = "0755" }
-"~/.config/jj/conf.d/yubikey.toml" = { source = "../../config/jj/yubikey.toml", mode = "template" }
+"~/.local/bin/nomos-ssh-sign" = { source = "../../../bin/nomos-ssh-sign", mode = "copy", permissions = "0755" }
+"~/.config/jj/conf.d/yubikey.toml" = { source = "../../../config/jj/yubikey.toml", mode = "template" }

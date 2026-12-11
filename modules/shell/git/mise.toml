@@ -67,9 +67,9 @@ format = "ssh"
 allowedSignersFile = "~/.config/git/allowed_signers"
 
 [dotfiles]
-"~/.config/git/allowed_signers" = "../../config/git/allowed_signers"
-"~/.config/git/ignore" = "../../config/git/ignore"
-"~/.config/git/hooks/pre-push" = { source = "../../config/git/pre-push", mode = "copy", permissions = "0755" }
-"~/.local/bin/nomos-git-sign" = { source = "../../bin/nomos-git-sign", mode = "copy", permissions = "0755" }
-"~/.config/lazygit/config.yml" = "../../config/lazygit/config.yml"
-"~/.config/jj/config.toml" = { source = "../../config/jj/config.toml", mode = "template" }
+"~/.config/git/allowed_signers" = "../../../config/git/allowed_signers"
+"~/.config/git/ignore" = "../../../config/git/ignore"
+"~/.config/git/hooks/pre-push" = { source = "../../../config/git/pre-push", mode = "copy", permissions = "0755" }
+"~/.local/bin/nomos-git-sign" = { source = "../../../bin/nomos-git-sign", mode = "copy", permissions = "0755" }
+"~/.config/lazygit/config.yml" = "../../../config/lazygit/config.yml"
+"~/.config/jj/config.toml" = { source = "../../../config/jj/config.toml", mode = "template" }

@@ -167,6 +167,7 @@ trust_repo_configs() {
         "$REPO_MISE_DIR"/config*.toml \
         "$REPO_MISE_DIR"/conf.d/*/*.toml \
         "$REPO_DIR"/modules/*/*.toml \
+        "$REPO_DIR"/modules/*/*/*.toml \
         "$REPO_DIR"/hosts/*/*.toml; do
         [ -f "$cfg" ] || continue
         "$mise_bin" trust --yes "$cfg" >/dev/null

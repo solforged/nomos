@@ -20,7 +20,13 @@ fi
 printf '==> Evaluating bootstrap plans for all fleet hosts\n'
 for host in hyperion aster sigil; do
     printf '    %s\n' "$host"
-    mise -E "$host" bootstrap plan --json >/dev/null
+    plan_json="$(mise -E "$host" bootstrap plan --json)"
+    case "$plan_json" in
+        *'"resources": []'*)
+            printf 'error: %s bootstrap plan resolved zero resources\n' "$host" >&2
+            exit 1
+            ;;
+    esac
 done
 
 printf 'ok: all fleet checks passed\n'
