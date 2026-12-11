@@ -1,0 +1,22 @@
+# Local per-machine mise configuration and overrides
+.miserc.local.toml
+mise.local.toml
+mise.*.local.toml
+.config/mise/miserc.local.toml
+.config/mise/config.local.toml
+.config/mise/config.*.local.toml
+modules/*/mise.local.toml
+modules/*/mise.*.local.toml
+hosts/*/mise.local.toml
+hosts/*/mise.*.local.toml
+
+# Local secrets and decrypted outputs
+*.local
+.env
+.env.*
+!.env.example
+
+# macOS and caches
+.DS_Store
+._*
+.rumdl_cache/

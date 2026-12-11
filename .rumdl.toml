@@ -1,0 +1,4 @@
+[global]
+disable = [
+  "MD013", # Line length: prose and tables wrap in editors and viewers
+]

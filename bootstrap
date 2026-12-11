@@ -1,0 +1,276 @@
+#!/bin/sh
+# Idempotent bootstrap for this mise fleet repository:
+#   Stage 0: ensure mise is installed (~/.local/bin/mise or on PATH).
+#   Stage 1: adopt .config/mise into ~/.config/mise, pin this host's env set
+#            in ~/.config/mise/miserc.local.toml, and run `mise bootstrap`.
+# Assumes only stock macOS (/bin/sh, curl, scutil).
+set -eu
+
+REPO_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
+REPO_MISE_DIR="$REPO_DIR/.config/mise"
+INSTALLER_URL="https://mise.run"
+LOCAL_MISE_BIN="${HOME}/.local/bin/mise"
+
+tmp_dir=""
+
+usage() {
+    cat <<'EOF'
+Usage: ./bootstrap [--check] [--dry-run] [--host <name>] [--no-adopt] [-h|--help]
+
+Idempotently ensures mise is installed, adopts .config/mise as your global
+mise config, selects this host's environment set, and applies the fleet config.
+
+Options:
+  --check        Verify mise installation, host entry, and bootstrap plan only.
+  --dry-run      Run `mise bootstrap --dry-run` without modifying the host.
+  --host <name>  Target a host from .config/mise/miserc.toml instead of auto-detecting.
+  --no-adopt     Run from this checkout without linking ~/.config/mise.
+  -h, --help     Show this help message.
+
+After bootstrap:
+  mise bootstrap --dry-run    Preview changes on this host
+  mise bootstrap              Re-apply configuration on this host
+  mise run check              Run repo linters, tests, and plan checks
+EOF
+}
+
+die() {
+    printf 'error: %s\n' "$*" >&2
+    exit 1
+}
+
+cleanup() {
+    if [ -n "$tmp_dir" ] && [ -d "$tmp_dir" ]; then
+        rm -rf "$tmp_dir"
+    fi
+}
+
+find_mise_bin() {
+    if command -v mise >/dev/null 2>&1; then
+        command -v mise
+    elif [ -x "$LOCAL_MISE_BIN" ]; then
+        printf '%s\n' "$LOCAL_MISE_BIN"
+    elif [ -x /opt/homebrew/bin/mise ]; then
+        printf '%s\n' "/opt/homebrew/bin/mise"
+    elif [ -x /usr/local/bin/mise ]; then
+        printf '%s\n' "/usr/local/bin/mise"
+    else
+        return 1
+    fi
+}
+
+validate_host_name() {
+    case "$1" in
+        '' | *[!A-Za-z0-9._-]*)
+            die "invalid host name: '$1'"
+            ;;
+    esac
+}
+
+detect_host() {
+    os="$1"
+    if [ "$os" = "Darwin" ] && command -v scutil >/dev/null 2>&1; then
+        scutil --get LocalHostName
+    else
+        node="$(uname -n)"
+        printf '%s\n' "${node%%.*}"
+    fi
+}
+
+host_defined_in_miserc() {
+    host="$1"
+    miserc="$REPO_MISE_DIR/miserc.toml"
+    [ -f "$miserc" ] || return 1
+    grep -Eq "^[[:space:]]*${host}[[:space:]]*=" "$miserc"
+}
+
+install_mise() {
+    command -v curl >/dev/null 2>&1 || die "curl is required to download mise"
+
+    tmp_base="${TMPDIR:-/tmp}"
+    tmp_dir="$(mktemp -d "${tmp_base%/}/nomos-bootstrap.XXXXXX")"
+    trap cleanup EXIT
+    trap 'cleanup; exit 130' INT
+    trap 'cleanup; exit 143' TERM
+
+    installer="$tmp_dir/mise-install.sh"
+
+    printf 'Downloading mise installer from %s...\n' "$INSTALLER_URL"
+    curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+        "$INSTALLER_URL" -o "$installer"
+
+    printf 'Installing mise into %s...\n' "$LOCAL_MISE_BIN"
+    sh "$installer"
+
+    cleanup
+    tmp_dir=""
+    trap - EXIT INT TERM
+
+    mise_bin="$(find_mise_bin)" || die "installer exited cleanly, but no mise binary was found"
+    printf 'Installed: %s\n' "$("$mise_bin" --version)"
+}
+
+adopt_global_config() {
+    host="$1"
+    mode="$2"
+    xdg_config="${XDG_CONFIG_HOME:-$HOME/.config}"
+    target_dir="$xdg_config/mise"
+    local_miserc="$REPO_MISE_DIR/miserc.local.toml"
+
+    if [ -L "$target_dir" ]; then
+        current_target="$(readlink "$target_dir")"
+        if [ "$current_target" = "$REPO_MISE_DIR" ]; then
+            printf 'ok: %s already links to %s\n' "$target_dir" "$REPO_MISE_DIR"
+        else
+            die "$target_dir is a symlink to $current_target (expected $REPO_MISE_DIR); move it aside first"
+        fi
+    elif [ -e "$target_dir" ]; then
+        if [ -d "$target_dir" ] && [ -z "$(ls -A "$target_dir")" ]; then
+            if [ "$mode" = "apply" ]; then
+                rmdir "$target_dir"
+                ln -s "$REPO_MISE_DIR" "$target_dir"
+                printf 'linked: %s -> %s\n' "$target_dir" "$REPO_MISE_DIR"
+            else
+                printf 'would link: %s -> %s\n' "$target_dir" "$REPO_MISE_DIR"
+            fi
+        else
+            die "$target_dir already exists and is not empty; back it up or move it aside before adopting"
+        fi
+    else
+        if [ "$mode" = "apply" ]; then
+            mkdir -p "$xdg_config"
+            ln -s "$REPO_MISE_DIR" "$target_dir"
+            printf 'linked: %s -> %s\n' "$target_dir" "$REPO_MISE_DIR"
+        else
+            printf 'would link: %s -> %s\n' "$target_dir" "$REPO_MISE_DIR"
+        fi
+    fi
+
+    desired_line="env = [\"${host}\"]"
+    if [ -f "$local_miserc" ] && grep -Fqx -- "$desired_line" "$local_miserc"; then
+        printf 'ok: %s selects %s\n' "$local_miserc" "$host"
+    elif [ "$mode" = "apply" ]; then
+        cat >"$local_miserc" <<EOF
+# Managed by ./bootstrap for this machine (gitignored).
+env = ["${host}"]
+EOF
+        printf 'wrote: %s (%s)\n' "$local_miserc" "$host"
+    else
+        printf 'would write: %s (%s)\n' "$local_miserc" "$host"
+    fi
+}
+
+trust_repo_configs() {
+    mise_bin="$1"
+    for cfg in \
+        "$REPO_DIR/mise.toml" \
+        "$REPO_MISE_DIR"/config*.toml \
+        "$REPO_MISE_DIR"/conf.d/*/*.toml \
+        "$REPO_DIR"/modules/*/*.toml \
+        "$REPO_DIR"/hosts/*/*.toml; do
+        [ -f "$cfg" ] || continue
+        "$mise_bin" trust --yes "$cfg" >/dev/null
+    done
+}
+
+print_path_hint_if_needed() {
+    if ! command -v mise >/dev/null 2>&1; then
+        printf 'note: mise is not on PATH in this shell yet.\n'
+        printf '      open a new shell, or run:\n'
+        # shellcheck disable=SC2016
+        printf '        export PATH="$HOME/.local/bin:$PATH"\n'
+    fi
+}
+
+main() {
+    mode="apply"
+    adopt=1
+    host=""
+
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --check)
+                mode="check"
+                ;;
+            --dry-run)
+                mode="dry-run"
+                ;;
+            --no-adopt)
+                adopt=0
+                ;;
+            --host)
+                shift
+                [ "$#" -gt 0 ] || {
+                    printf 'error: --host requires a value\n\n' >&2
+                    usage >&2
+                    exit 2
+                }
+                host="$1"
+                ;;
+            --host=*)
+                host="${1#--host=}"
+                ;;
+            -h | --help)
+                usage
+                exit 0
+                ;;
+            *)
+                printf 'error: unknown argument: %s\n\n' "$1" >&2
+                usage >&2
+                exit 2
+                ;;
+        esac
+        shift
+    done
+
+    os="$(uname -s)"
+    case "$os" in
+        Darwin)
+            ;;
+        *)
+            die "unsupported OS: $os (this fleet currently targets macOS hosts)"
+            ;;
+    esac
+
+    if [ -z "$host" ]; then
+        host="$(detect_host "$os")"
+    fi
+    validate_host_name "$host"
+
+    if mise_bin="$(find_mise_bin)"; then
+        printf 'ok: mise installed (%s)\n' "$("$mise_bin" --version)"
+    elif [ "$mode" = "apply" ]; then
+        install_mise
+        mise_bin="$(find_mise_bin)"
+    else
+        printf 'not installed: mise is not present on this Mac\n'
+        exit 1
+    fi
+
+    [ -f "$REPO_MISE_DIR/config.toml" ] || exit 0
+
+    host_defined_in_miserc "$host" || die "host '${host}' is not defined under [env_sets] in $REPO_MISE_DIR/miserc.toml"
+    printf 'ok: host %s found in %s\n' "$host" "$REPO_MISE_DIR/miserc.toml"
+
+    if [ "$adopt" -eq 1 ]; then
+        adopt_global_config "$host" "$mode"
+    fi
+
+    trusted_paths="${MISE_TRUSTED_CONFIG_PATHS:+${MISE_TRUSTED_CONFIG_PATHS}:}${REPO_DIR}"
+    case "$mode" in
+        check)
+            (cd "$REPO_DIR" && MISE_TRUSTED_CONFIG_PATHS="$trusted_paths" "$mise_bin" -E "$host" bootstrap plan)
+            ;;
+        dry-run)
+            (cd "$REPO_DIR" && MISE_TRUSTED_CONFIG_PATHS="$trusted_paths" "$mise_bin" -E "$host" bootstrap --dry-run)
+            ;;
+        apply)
+            trust_repo_configs "$mise_bin"
+            (cd "$REPO_DIR" && "$mise_bin" -E "$host" bootstrap)
+            ;;
+    esac
+
+    print_path_hint_if_needed
+}
+
+main "$@"

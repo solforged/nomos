@@ -1,0 +1,33 @@
+[files]
+ignore-hidden = false
+ignore-global = false
+ignore-parent = false
+extend-exclude = ["/.git", "/.typos.toml", "/config/git/allowed_signers"]
+
+[default]
+locale = "en-us"
+extend-ignore-re = [
+  '\bage1[a-z0-9]+\b', # age public recipients
+]
+
+[default.extend-identifiers]
+calibre = "calibre"
+Calibre = "Calibre"
+jj_anc_bm = "jj_anc_bm"
+pam_reattach = "pam_reattach"
+pam_tid = "pam_tid"
+womp = "womp"
+
+[default.extend-words]
+grey = "gray"
+greyed = "grayed"
+greyer = "grayer"
+greyest = "grayest"
+greying = "greying"
+greys = "grays"
+practise = "practice"
+practised = "practiced"
+practises = "practices"
+practising = "practicing"
+programme = "program"
+programmes = "programs"
