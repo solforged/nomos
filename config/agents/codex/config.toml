@@ -5,3 +5,7 @@ sandbox_mode = "workspace-write"
 
 [tui]
 theme = "ansi"
+
+[mcp_servers.fnox]
+command = "fnox"
+args = ["mcp"]

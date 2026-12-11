@@ -12,6 +12,7 @@ agy = "latest"
 "~/.gemini/antigravity-cli/settings.json/nomos" = { source = "../../../config/agents/agy/settings.json", merge = true }
 "~/.gemini/antigravity-cli/settings.json/defaults" = { source = "../../../config/agents/agy/defaults.json", merge = "missing" }
 "~/.gemini/config/hooks.json/nomos" = { source = "../../../config/agents/agy/hooks.json", merge = true }
+"~/.gemini/config/mcp_config.json/fnox" = { source = "../../../config/agents/mcp/fnox.json", merge = true }
 "~/.gemini/antigravity-cli/skills/commit/SKILL.md" = "../../../config/agents/skills/commit/SKILL.md"
 "~/.gemini/antigravity-cli/skills/land/SKILL.md" = "../../../config/agents/skills/land/SKILL.md"
 "~/.gemini/antigravity-cli/skills/pr/SKILL.md" = "../../../config/agents/skills/pr/SKILL.md"

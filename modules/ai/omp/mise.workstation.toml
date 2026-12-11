@@ -8,6 +8,7 @@ oh-my-pi = "latest"
 "~/.omp/agent/AGENTS.md" = "../../../config/agents/AGENTS.md"
 "~/.omp/agent/config.yml/defaults" = { source = "../../../config/agents/omp/defaults.yml", merge = "missing" }
 "~/.omp/agent/config.yml/presets" = { source = "../../../config/agents/omp/presets.yml", merge = true }
+"~/.omp/agent/mcp.json/fnox" = { source = "../../../config/agents/mcp/fnox.json", merge = true }
 "~/.omp/agent/extensions/ultrafast-sol.ts" = "../../../config/agents/omp/ultrafast-sol.ts"
 "~/.omp/agent/skills/land/SKILL.md" = "../../../config/agents/skills/land/SKILL.md"
 "~/.omp/agent/skills/pr/SKILL.md" = "../../../config/agents/skills/pr/SKILL.md"

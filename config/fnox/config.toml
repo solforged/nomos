@@ -1,0 +1,9 @@
+# Managed fnox defaults (merged into ~/.config/fnox/config.toml).
+# Local providers and encrypted secrets remain in ~/.config/fnox/config.toml
+# outside this repository.
+
+[audit]
+enabled = true
+
+[mcp]
+tools = ["exec", "request_secret"]

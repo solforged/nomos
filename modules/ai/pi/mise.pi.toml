@@ -7,5 +7,6 @@ pi = "latest"
 
 [dotfiles]
 "~/.pi/agent/AGENTS.md" = "../../../config/agents/AGENTS.md"
+"~/.pi/agent/mcp.json/fnox" = { source = "../../../config/agents/mcp/fnox.json", merge = true }
 "~/.pi/agent/skills/reviewing-change-complexity/SKILL.md" = "../../../config/agents/skills/reviewing-change-complexity/SKILL.md"
 "~/.pi/agent/prompts/pr.md" = "../../../config/agents/pi/prompts/pr.md"

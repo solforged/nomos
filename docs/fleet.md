@@ -45,13 +45,32 @@ The `pre-push` hook blocks unsigned commits and runs `gitleaks` across outgoing 
 
 ## Secrets with `fnox`
 
-[fnox.toml](../fnox.toml) uses the pure-`age` provider encrypted to your primary and backup YubiKey PIV recipients. `fnox` looks for your age/YubiKey identity file at `~/.config/fnox/age.txt` by default (override with `FNOX_AGE_KEY_FILE`).
+Fleet secrets split into two layers:
+
+- [fnox.toml](../fnox.toml) in this repository defines the `age` provider with your primary and backup YubiKey PIV recipients (`~/.config/fnox/age.txt` by default, override with `FNOX_AGE_KEY_FILE`) for shared infrastructure templates and deploys.
+- `~/.config/fnox/config.toml` stays local and untracked for personal API keys (Tailscale, Cloudflare, read-only GitHub tokens), encrypted to each Mac's Secure Enclave with `age-plugin-se` so decryption requires Touch ID or your login password.
+
+`modules/security/secrets` installs `fnox`, `age`, and `age-plugin-se` (on macOS) and merges `[audit]` and `[mcp]` defaults from [config/fnox/config.toml](../config/fnox/config.toml) into `~/.config/fnox/config.toml` without touching local providers or secrets.
+
+### Initializing a Mac's Secure Enclave key
+
+Generate a hardware-bound identity on a new Mac (for example `aster`):
+
+```sh
+age-plugin-se keygen -o ~/.config/fnox/age-se.txt --access-control=any-biometry-or-passcode
+chmod 600 ~/.config/fnox/age-se.txt
+```
+
+Add the printed `age1se1...` recipient under `[providers.age-se.recipients]` in `~/.config/fnox/config.toml` (optionally alongside a backup `age1yubikey1...` recipient for recovery), then re-encrypt from an existing Mac with `fnox reencrypt -p age-se -g`.
 
 ### Storing and using secrets
 
 ```sh
-# Store a new secret encrypted in fnox.toml
-fnox set EXAMPLE_TOKEN --provider age
+# Store a personal API key in ~/.config/fnox/config.toml
+fnox set CLOUDFLARE_API_TOKEN --provider age-se -g
+
+# Inspect secret access logs (names and commands only, never values)
+fnox audit
 
 # Inject secrets into a bootstrap run (for [bootstrap.secrets] templates)
 fnox exec -- mise bootstrap
@@ -59,6 +78,18 @@ fnox exec -- mise bootstrap
 # Forward secrets to a remote deploy via [bootstrap.remote] forward = [...]
 fnox exec -- mise run deploy --host sigil
 ```
+
+### Coding agent brokering (`fnox mcp` and `fnox proxy`)
+
+The managed `[mcp]` table restricts `fnox mcp` to `exec` and `request_secret`, omitting `get_secret`. Agents can run commands with secrets injected (stdout and stderr scrubbed to `[REDACTED]`) or open a local one-time `127.0.0.1` form when a key is missing, while never reading raw values.
+
+`agy`, `codex`, `omp`, and `pi` register the `fnox` MCP server automatically via `[dotfiles]`. For Claude Code, register it once with its CLI so `mise` stays out of Claude's runtime `~/.claude.json`:
+
+```sh
+claude mcp add -s user fnox -- fnox mcp
+```
+
+For strict per-domain and per-path isolation (where even the child process only receives placeholder environment variables and `fnox` injects real headers on matching HTTPS endpoints), add `[[proxy.rules]]` entries to `~/.config/fnox/config.toml` and launch commands with `fnox proxy run --sandbox -- <cmd>`. Under `fnox proxy run`, `fnox mcp` relays placeholders as well.
 
 ### Adding a non-interactive host key (for `sigil`)
 
