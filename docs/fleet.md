@@ -78,3 +78,11 @@ When `sigil` needs to decrypt secrets unattended during pull runs:
 2. Add `sigil = "age1..."` under `[providers.age.recipients]` in `fnox.toml`.
 
 3. Re-encrypt with `fnox reencrypt -p age` and commit.
+
+## Private Pi extensions (`pi-mono`)
+
+On `hyperion`, `modules/ai/pi` installs `pi`, `AGENTS.md`, skills, and slash prompts while leaving private extensions in `~/src/pi-mono` decoupled from this public repository. After cloning `pi-mono`, link its extensions and opt-in tools with its own `mise` task:
+
+```sh
+mise -C ~/src/pi-mono run install -- --with predict --with herdr-title --with antigravity
+```

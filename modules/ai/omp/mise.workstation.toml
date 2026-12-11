@@ -1,0 +1,16 @@
+# Oh My Pi (omp) default profile, model presets, extensions, and shared skills.
+# Omits the commit skill because omp uses its own commit model role.
+
+[tools]
+oh-my-pi = "latest"
+
+[dotfiles]
+"~/.omp/agent/AGENTS.md" = "../../../config/agents/AGENTS.md"
+"~/.omp/agent/config.yml/defaults" = { source = "../../../config/agents/omp/defaults.yml", merge = "missing" }
+"~/.omp/agent/config.yml/presets" = { source = "../../../config/agents/omp/presets.yml", merge = true }
+"~/.omp/agent/extensions/ultrafast-sol.ts" = "../../../config/agents/omp/ultrafast-sol.ts"
+"~/.omp/agent/skills/land/SKILL.md" = "../../../config/agents/skills/land/SKILL.md"
+"~/.omp/agent/skills/pr/SKILL.md" = "../../../config/agents/skills/pr/SKILL.md"
+"~/.omp/agent/skills/reviewing-change-complexity/SKILL.md" = "../../../config/agents/skills/reviewing-change-complexity/SKILL.md"
+"~/.omp/agent/skills/suggest-skills/SKILL.md" = "../../../config/agents/skills/suggest-skills/SKILL.md"
+"~/.omp/agent/skills/suggest-skills/scripts/digest.mjs" = "../../../config/agents/skills/suggest-skills/scripts/digest.mjs"

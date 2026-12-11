@@ -1,0 +1,57 @@
+{
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "autoMemoryEnabled": false,
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "command": "~/.local/bin/nomos-diff-budget-stop --harness claude",
+            "timeout": 5,
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "defaultMode": "bypassPermissions",
+    "deny": [
+      "Read(~/.config/git/github-readonly-token)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.config/git/guard/**)",
+      "Read(~/.config/fnox/**)",
+      "Read(~/.config/age/**)",
+      "Read(~/Library/Application Support/Proton Pass/**)",
+      "Read(~/Library/Application Support/BraveSoftware/**)"
+    ]
+  },
+  "sandbox": {
+    "autoAllowBashIfSandboxed": true,
+    "enabled": true,
+    "filesystem": {
+      "denyRead": [
+        "~/.config/git/github-readonly-token",
+        "~/.config/gh",
+        "~/.config/git/guard",
+        "~/.config/fnox",
+        "~/.config/age",
+        "~/Library/Application Support/Proton Pass",
+        "~/Library/Application Support/BraveSoftware"
+      ]
+    }
+  },
+  "skipDangerousModePermissionPrompt": true,
+  "statusLine": {
+    "command": "~/.local/bin/nomos-agent-statusline --harness claude",
+    "refreshInterval": 10,
+    "type": "command"
+  },
+  "theme": "auto",
+  "worktree": {
+    "baseRef": "fresh"
+  }
+}

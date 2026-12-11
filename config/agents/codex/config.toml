@@ -1,0 +1,7 @@
+# Managed Codex defaults (merged into ~/.codex/config.toml).
+approval_policy = "on-request"
+approvals_reviewer = "auto_review"
+sandbox_mode = "workspace-write"
+
+[tui]
+theme = "ansi"

@@ -1,0 +1,11 @@
+# Pi coding agent (pi) instructions, skills, and slash prompts.
+# settings.json remains unmanaged so Pi owns interactive model/provider changes.
+# Private extensions live in ~/src/pi-mono (`mise -C ~/src/pi-mono run install`).
+
+[tools]
+pi = "latest"
+
+[dotfiles]
+"~/.pi/agent/AGENTS.md" = "../../../config/agents/AGENTS.md"
+"~/.pi/agent/skills/reviewing-change-complexity/SKILL.md" = "../../../config/agents/skills/reviewing-change-complexity/SKILL.md"
+"~/.pi/agent/prompts/pr.md" = "../../../config/agents/pi/prompts/pr.md"

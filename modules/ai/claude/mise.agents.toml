@@ -1,0 +1,14 @@
+# Claude Code CLI (claude) settings, sandbox denials, hooks, and shared skills.
+
+[tools]
+claude = "latest"
+
+[dotfiles]
+"~/.claude/CLAUDE.md" = "../../../config/agents/AGENTS.md"
+"~/.claude/settings.json/nomos" = { source = "../../../config/agents/claude/settings.json", merge = true }
+"~/.claude/skills/commit/SKILL.md" = "../../../config/agents/skills/commit/SKILL.md"
+"~/.claude/skills/land/SKILL.md" = "../../../config/agents/skills/land/SKILL.md"
+"~/.claude/skills/pr/SKILL.md" = "../../../config/agents/skills/pr/SKILL.md"
+"~/.claude/skills/reviewing-change-complexity/SKILL.md" = "../../../config/agents/skills/reviewing-change-complexity/SKILL.md"
+"~/.claude/skills/suggest-skills/SKILL.md" = "../../../config/agents/skills/suggest-skills/SKILL.md"
+"~/.claude/skills/suggest-skills/scripts/digest.mjs" = "../../../config/agents/skills/suggest-skills/scripts/digest.mjs"
