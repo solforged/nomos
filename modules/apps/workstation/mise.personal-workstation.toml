@@ -1,0 +1,5 @@
+# Personal-only workstation GUI applications.
+
+[bootstrap.packages]
+"brew-cask:signal" = { os = "macos" }
+"pacman:signal-desktop" = { os = "linux" }

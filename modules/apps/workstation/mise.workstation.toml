@@ -1,13 +1,12 @@
-# Workstation GUI applications and cross-platform fonts.
+# Shared workstation GUI applications and cross-platform fonts.
+# Personal-only GUI apps live in mise.personal-workstation.toml.
 
 [bootstrap.packages]
 "brew-cask:bramble" = { os = "macos" }
 "brew-cask:brave-browser" = { os = "macos" }
 "brew-cask:obsidian" = { os = "macos" }
-"brew-cask:signal" = { os = "macos" }
 "brew-cask:font-ibm-plex-mono" = { os = "macos" }
 "brew-cask:font-ibm-plex-sans" = { os = "macos" }
 "brew-cask:font-symbols-only-nerd-font" = { os = "macos" }
-"pacman:signal-desktop" = { os = "linux" }
 "pacman:ttf-ibm-plex" = { os = "linux" }
 "pacman:ttf-nerd-fonts-symbols" = { os = "linux" }

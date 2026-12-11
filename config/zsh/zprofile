@@ -1,5 +1,23 @@
-# Login shell environment: expose mise shims so non-interactive launchers and
-# editors resolve project-scoped tools without freezing one directory's PATH.
+# Re-assert user and Homebrew PATH precedence after macOS /etc/zprofile runs
+# path_helper (which moves /usr/local/bin and /usr/bin back to the front).
+if [[ "$OSTYPE" == darwin* ]]; then
+    typeset -U path PATH
+    path=(
+        "$HOME/.local/bin"
+        /opt/homebrew/bin
+        /opt/homebrew/sbin
+        $path
+    )
+    export PATH
+fi
+
+for _zsh_rc in "$ZDOTDIR"/zprofile.d/*.zsh(N); do
+    source "$_zsh_rc"
+done
+unset _zsh_rc
+
+# Expose mise shims so non-interactive launchers and editors resolve
+# project-scoped tools without freezing one directory's PATH.
 if command -v mise >/dev/null 2>&1; then
     eval "$(mise activate zsh --shims)"
 fi

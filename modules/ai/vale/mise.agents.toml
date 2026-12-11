@@ -1,4 +1,4 @@
-# Vale prose linter, global LLMTics style, and Claude PostToolUse prose hook.
+# Vale prose linter, global LLMTics style, and post-edit hook script.
 
 [env]
 VALE_STYLES_PATH = "{{ env.HOME }}/.local/share/vale/styles"
@@ -8,7 +8,6 @@ vale = "latest"
 
 [dotfiles]
 "~/.local/bin/nomos-vale-post-edit" = { source = "../../../config/agents/hooks/vale-post-edit.mjs", mode = "copy", permissions = "0755" }
-"~/.claude/settings.json/vale" = { source = "../../../config/agents/vale/claude-hooks.json", merge = true }
 "~/.local/share/vale/styles/LLMTics/Arrows.yml" = "../../../styles/LLMTics/Arrows.yml"
 "~/.local/share/vale/styles/LLMTics/BoldLeadBullets.yml" = "../../../styles/LLMTics/BoldLeadBullets.yml"
 "~/.local/share/vale/styles/LLMTics/ChatResidue.yml" = "../../../styles/LLMTics/ChatResidue.yml"

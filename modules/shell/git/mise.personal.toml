@@ -1,0 +1,7 @@
+# Personal global Git pre-push hook wiring (gitleaks + signed-push guard).
+
+[bootstrap.settings.git.core]
+hooksPath = "~/.config/git/hooks"
+
+[dotfiles]
+"~/.config/git/hooks/pre-push" = { source = "../../../config/git/pre-push", mode = "copy", permissions = "0755" }

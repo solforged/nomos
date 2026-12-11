@@ -21,3 +21,8 @@ else
     )
 fi
 export PATH
+
+for _zsh_rc in "$ZDOTDIR"/zshenv.d/*.zsh(N); do
+    source "$_zsh_rc"
+done
+unset _zsh_rc

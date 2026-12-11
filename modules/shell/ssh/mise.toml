@@ -1,23 +1,6 @@
-# OpenSSH client configuration.
+# Shared OpenSSH directory permissions.
+# macOS Login Keychain askpass wiring lives in mise.macos.toml.
+# Personal host entries and Host * defaults live in mise.personal.toml.
 
-[bootstrap.ssh.config."github.com"]
-hostname = "github.com"
-user = "git"
-identity_file = "~/.ssh/id_ed25519_github"
-identities_only = true
-
-[bootstrap.ssh.config."*"]
-identities_only = true
-
-[dotfiles]
-"~/.ssh/config/nomos-defaults" = { block = """
-Host *
-  AddKeysToAgent yes
-  ForwardAgent no
-  HashKnownHosts no
-  ServerAliveInterval 60
-  ServerAliveCountMax 3
-  ControlMaster auto
-  ControlPersist 10m
-  ControlPath ~/.ssh/cm-%C
-""" }
+[bootstrap.directories."~/.ssh"]
+mode = "0700"

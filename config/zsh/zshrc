@@ -85,6 +85,12 @@ abbr cdn='cd ~/src/nomos'
 abbr --set-cursor gm='git commit -m "%"'
 abbr --set-cursor jd='jj describe -m "%"'
 
+# Host or overlay interactive hooks (can define aliases, functions, and abbrs).
+for _zsh_rc in "$ZDOTDIR"/zshrc.d/*.zsh(N); do
+    source "$_zsh_rc"
+done
+unset _zsh_rc
+
 # CLI aliases when installed.
 if command -v eza >/dev/null 2>&1; then
     alias ls='eza --git --icons=auto'
