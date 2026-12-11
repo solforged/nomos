@@ -1,0 +1,36 @@
+# Tailnet-only OpenSSH server configuration for Linux hosts.
+# Each host enabling "linux-tailnet-ssh" provides /etc/nomos/tailnet-ssh-authorized-keys.
+# Keep Tailscale SSH off (`tailscale up --ssh=false`) so sshd + keys stay the sole boundary.
+
+[bootstrap.packages]
+"pacman:openssh" = { os = "linux" }
+
+[bootstrap.directories."/etc/nomos"]
+owner = "root"
+group = "root"
+mode = "0755"
+os = "linux"
+
+[bootstrap.directories."/etc/ssh/sshd_config.d"]
+owner = "root"
+group = "root"
+mode = "0755"
+os = "linux"
+
+[bootstrap.files."/etc/ssh/sshd_config.d/05-nomos-tailnet.conf"]
+source = "../../../config/linux/sshd_config.tailnet"
+owner = "root"
+group = "root"
+mode = "0644"
+os = "linux"
+
+[bootstrap.services.sshd]
+state = "running"
+enabled = true
+
+[[bootstrap.linux.firewall.rules]]
+name = "tailnet-ssh"
+port = 22
+protocol = "tcp"
+interface = "tailscale0"
+action = "allow"

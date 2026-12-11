@@ -1,0 +1,93 @@
+# Linux security hardening baseline for Omarchy/Arch hosts.
+# Layers kernel sysctls, module blacklists, coredump limits, sudoers tightening,
+# polkit authentication for Omarchy curated installs, service masking, and a
+# default-deny UFW policy without fighting Omarchy package ownership.
+
+[bootstrap.packages]
+"pacman:tailscale" = { os = "linux" }
+"pacman:ufw" = { os = "linux" }
+
+[bootstrap.directories."/etc/polkit-1/rules.d"]
+owner = "root"
+group = "root"
+mode = "0755"
+os = "linux"
+
+[bootstrap.directories."/etc/systemd/coredump.conf.d"]
+owner = "root"
+group = "root"
+mode = "0755"
+os = "linux"
+
+[bootstrap.files."/etc/polkit-1/rules.d/50-nomos-curated-auth.rules"]
+source = "../../../config/linux/polkit-curated-auth.rules"
+owner = "root"
+group = "root"
+mode = "0644"
+os = "linux"
+
+[bootstrap.files."/etc/sudoers.d/99-nomos-hardening"]
+source = "../../../config/linux/sudoers-hardening"
+owner = "root"
+group = "root"
+mode = "0440"
+os = "linux"
+
+[bootstrap.files."/etc/sysctl.d/99-nomos-hardening.conf"]
+source = "../../../config/linux/sysctl-hardening.conf"
+owner = "root"
+group = "root"
+mode = "0644"
+os = "linux"
+
+[bootstrap.files."/etc/modprobe.d/99-nomos-blacklist.conf"]
+source = "../../../config/linux/modprobe-blacklist.conf"
+owner = "root"
+group = "root"
+mode = "0644"
+os = "linux"
+
+[bootstrap.files."/etc/systemd/coredump.conf.d/99-nomos.conf"]
+source = "../../../config/linux/coredump-none.conf"
+owner = "root"
+group = "root"
+mode = "0644"
+os = "linux"
+
+[bootstrap.services.avahi-daemon]
+state = "stopped"
+enabled = false
+masked = true
+
+[bootstrap.services."cups.socket"]
+state = "stopped"
+enabled = false
+masked = true
+
+[bootstrap.services."cups.path"]
+state = "stopped"
+enabled = false
+masked = true
+
+[bootstrap.services."docker.socket"]
+state = "stopped"
+enabled = false
+masked = true
+
+[bootstrap.services.bolt]
+state = "stopped"
+enabled = false
+masked = true
+
+[bootstrap.services."pcscd.socket"]
+state = "running"
+enabled = true
+
+[bootstrap.services.tailscaled]
+state = "running"
+enabled = true
+
+[bootstrap.linux.firewall]
+backend = "ufw"
+default_incoming = "deny"
+default_outgoing = "allow"

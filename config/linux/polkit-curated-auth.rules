@@ -1,0 +1,8 @@
+// Managed by nomos via mise.
+// Require administrator authentication for Omarchy's curated package installer
+// (upstream policy defaults to allow_active=yes with no prompt).
+polkit.addRule(function (action, _subject) {
+  if (action.id.indexOf("org.omarchy.pkg-add-curated.") === 0) {
+    return polkit.Result.AUTH_ADMIN;
+  }
+});
