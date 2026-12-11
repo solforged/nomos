@@ -1,0 +1,28 @@
+# Base environment and core fleet tooling loaded on every host.
+
+[env]
+XDG_CONFIG_HOME = "{{ env.HOME }}/.config"
+XDG_CACHE_HOME = "{{ env.HOME }}/.cache"
+XDG_DATA_HOME = "{{ env.HOME }}/.local/share"
+XDG_STATE_HOME = "{{ env.HOME }}/.local/state"
+
+CARGO_HOME = "{{ env.HOME }}/.local/share/cargo"
+DOCKER_CONFIG = "{{ env.HOME }}/.config/docker"
+GNUPGHOME = "{{ env.HOME }}/.local/share/gnupg"
+GOMODCACHE = "{{ env.HOME }}/.cache/go/mod"
+GOPATH = "{{ env.HOME }}/.local/share/go"
+KUBECACHEDIR = "{{ env.HOME }}/.cache/kube"
+KUBECONFIG = "{{ env.HOME }}/.config/kube/config"
+LESSHISTFILE = "{{ env.HOME }}/.local/state/less_history"
+NODE_REPL_HISTORY = "{{ env.HOME }}/.local/state/node_repl_history"
+NPM_CONFIG_CACHE = "{{ env.HOME }}/.cache/npm"
+NPM_CONFIG_USERCONFIG = "{{ env.HOME }}/.config/npm/npmrc"
+PYTHON_HISTORY = "{{ env.HOME }}/.local/state/python_history"
+RUSTUP_HOME = "{{ env.HOME }}/.local/share/rustup"
+SQLITE_HISTORY = "{{ env.HOME }}/.local/state/sqlite_history"
+VIMINIT = "set viminfofile={{ env.HOME }}/.local/state/viminfo"
+
+[tools]
+# Installed via packslip (signed release manifests with version-matched completions).
+usage = "latest"
+hk = "latest"

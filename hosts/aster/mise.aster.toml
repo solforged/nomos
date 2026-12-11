@@ -1,0 +1,2 @@
+# aster — secondary Apple Silicon workstation.
+# Uses the workstation module set from .config/mise/miserc.toml without host overrides.

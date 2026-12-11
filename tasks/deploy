@@ -1,0 +1,26 @@
+#!/bin/sh
+#MISE description="Apply this fleet configuration to remote hosts over SSH"
+#USAGE flag "--host <host>" help="Inventory host name (hyperion, aster, sigil)"
+#USAGE flag "--tag <tag>" help="Inventory tag (macos, workstation, headless)"
+#USAGE flag "--all" help="Deploy to every inventory host"
+#USAGE flag "-n --dry-run" help="Preview remote changes without applying"
+set -eu
+
+set -- bootstrap remote
+
+if [ "${usage_all:-false}" = "true" ]; then
+    set -- "$@" --all
+elif [ -n "${usage_tag:-}" ]; then
+    set -- "$@" --tag "$usage_tag"
+elif [ -n "${usage_host:-}" ]; then
+    set -- "$@" "$usage_host"
+else
+    printf 'error: pass --host <name>, --tag <tag>, or --all\n' >&2
+    exit 2
+fi
+
+if [ "${usage_dry_run:-false}" = "true" ]; then
+    set -- "$@" --dry-run
+fi
+
+exec mise "$@"

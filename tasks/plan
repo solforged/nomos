@@ -1,0 +1,20 @@
+#!/bin/sh
+#MISE description="Show the mise bootstrap plan for a fleet host"
+#USAGE flag "--host <host>" help="Host from .config/mise/miserc.toml (defaults to local hostname)"
+#USAGE flag "--json" help="Emit machine-readable JSON plan"
+set -eu
+
+host="${usage_host:-}"
+if [ -z "$host" ]; then
+    if [ "$(uname -s)" = "Darwin" ] && command -v scutil >/dev/null 2>&1; then
+        host="$(scutil --get LocalHostName)"
+    else
+        node="$(uname -n)"
+        host="${node%%.*}"
+    fi
+fi
+
+if [ "${usage_json:-false}" = "true" ]; then
+    exec mise -E "$host" bootstrap plan --json
+fi
+exec mise -E "$host" bootstrap plan

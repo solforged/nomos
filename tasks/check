@@ -1,0 +1,26 @@
+#!/bin/sh
+#MISE description="Run hk linters, Zsh tests, and evaluate bootstrap plans for every host"
+#MISE tools={hk="latest", gitleaks="latest", rumdl="latest", shellcheck="latest", shfmt="latest", taplo="latest", typos="latest"}
+set -eu
+
+printf '==> Running hk check --all\n'
+hk check --all
+
+printf '==> Running Zsh tests\n'
+found_tests=0
+for test_file in $(find . -name '*.test.zsh' -not -path './.git/*' | sort); do
+    found_tests=1
+    printf '    %s\n' "$test_file"
+    zsh -f "$test_file"
+done
+if [ "$found_tests" -eq 0 ]; then
+    printf '    (no *.test.zsh files yet)\n'
+fi
+
+printf '==> Evaluating bootstrap plans for all fleet hosts\n'
+for host in hyperion aster sigil; do
+    printf '    %s\n' "$host"
+    mise -E "$host" bootstrap plan --json >/dev/null
+done
+
+printf 'ok: all fleet checks passed\n'

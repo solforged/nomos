@@ -1,0 +1,6 @@
+#!/bin/sh
+#MISE description="Format TOML, Markdown, and shell scripts with hk"
+#MISE tools={hk="latest", gitleaks="latest", rumdl="latest", shellcheck="latest", shfmt="latest", taplo="latest", typos="latest"}
+set -eu
+
+exec hk fix --all

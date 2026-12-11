@@ -1,0 +1,51 @@
+#!/bin/sh
+#MISE description="Print (or run with --apply) signed mise bootstrap pull installation for a host"
+#USAGE flag "--repo <url>" help="Git repository URL to follow" default="https://github.com/solforged/nomos.git"
+#USAGE flag "--ref <ref>" help="Git branch or ref to follow" default="main"
+#USAGE flag "--env <env>" help="Host environment set" default="sigil"
+#USAGE flag "--user <user>" help="Target macOS account" default="admin"
+#USAGE flag "--interval <duration>" help="Pull interval" default="30m"
+#USAGE flag "--apply" help="Execute the sudo install commands on this host"
+set -eu
+
+signers="config/git/allowed_signers"
+[ -f "$signers" ] || {
+    printf 'error: missing allowed signers file: %s\n' "$signers" >&2
+    exit 1
+}
+
+repo="${usage_repo:-https://github.com/solforged/nomos.git}"
+ref="${usage_ref:-main}"
+env_name="${usage_env:-sigil}"
+user_name="${usage_user:-admin}"
+interval="${usage_interval:-30m}"
+
+mise_bin="$(command -v mise || printf '%s\n' "$HOME/.local/bin/mise")"
+
+if [ "${usage_apply:-false}" != "true" ]; then
+    cat <<EOF
+# Run on ${env_name} to install root-owned mise and signed pull mode:
+sudo install -d -o root -g wheel -m 755 /usr/local/libexec
+sudo install -o root -g wheel -m 755 "${mise_bin}" /usr/local/libexec/mise
+sudo /usr/local/libexec/mise bootstrap pull install \\
+    --repo "${repo}" \\
+    --ref "${ref}" \\
+    --allowed-signers "${signers}" \\
+    --env "${env_name}" \\
+    --user "${user_name}" \\
+    --interval "${interval}" \\
+    --self-update
+EOF
+    exit 0
+fi
+
+sudo install -d -o root -g wheel -m 755 /usr/local/libexec
+sudo install -o root -g wheel -m 755 "$mise_bin" /usr/local/libexec/mise
+exec sudo /usr/local/libexec/mise bootstrap pull install \
+    --repo "$repo" \
+    --ref "$ref" \
+    --allowed-signers "$signers" \
+    --env "$env_name" \
+    --user "$user_name" \
+    --interval "$interval" \
+    --self-update

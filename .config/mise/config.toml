@@ -1,0 +1,21 @@
+# Shared fleet defaults loaded on every host.
+# Domain modules live in modules/<area>/ and host overrides in hosts/<host>/,
+# wired through relative symlinks in .config/mise/conf.d/.
+
+min_version = "2026.12.0"
+
+[settings]
+lockfile_mode = "generate"
+lockfile_auto_prune = true
+packslip.compinit = true
+
+[settings.status]
+show_env = false
+show_tools = false
+
+[bootstrap.macos]
+command_line_tools = true
+
+[bootstrap.brew]
+# Adopt existing /Applications bundles without resetting macOS TCC permissions.
+adopt = true

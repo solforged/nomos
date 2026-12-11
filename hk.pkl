@@ -1,0 +1,97 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+local shell_scripts = List(
+  "bootstrap",
+  "bin/*",
+  "tasks/*",
+  "config/git/pre-push",
+)
+
+local shared_steps = new Mapping<String, Step> {
+  ["gitleaks"] = (Builtins.gitleaks) {
+    scan = "dir"
+  }
+  ["taplo"] = (Builtins.taplo) {
+    cache = true
+  }
+  ["taplo-format"] = (Builtins.taplo_format) {
+    cache = true
+  }
+  ["rumdl"] = (Builtins.rumdl) {
+    cache = true
+  }
+  ["typos"] = (Builtins.typos) {
+    cache = true
+  }
+  ["shellcheck"] = (Builtins.shellcheck) {
+    match_any = null
+    glob = shell_scripts
+    cache = true
+  }
+  ["shfmt"] = (Builtins.shfmt) {
+    match_any = null
+    glob = shell_scripts
+    check_diff = null
+    check = new CommandSpec {
+      command = "shfmt -i 4 -ci -d {{ files }}"
+      effect = "read"
+    }
+    fix = new CommandSpec {
+      command = "shfmt -i 4 -ci -w {{ files }}"
+      effect = "write"
+    }
+    cache = true
+  }
+  ["zsh-syntax"] {
+    glob = List("**/*.zsh")
+    check = new CommandSpec {
+      command = "for f in {{ files }}; do zsh -n \"$f\"; done"
+      effect = "read"
+    }
+    cache = true
+  }
+}
+
+hooks {
+  ["check"] {
+    steps = shared_steps
+  }
+  ["fix"] {
+    fix = true
+    steps = shared_steps
+  }
+  ["pre-commit"] {
+    fix = true
+    stash = "git"
+    steps = shared_steps
+  }
+  ["pre-push"] {
+    steps {
+      ["gitleaks-commits"] = (Builtins.gitleaks) {
+        scan = "commits"
+      }
+      ["signed-commits"] {
+        check = new CommandSpec {
+          command = """
+            unsigned=""
+            for commit in $(git rev-list HEAD --not --remotes); do
+              status="$(git log -1 --format='%G?' "$commit")"
+              case "$status" in
+                N | B | R)
+                  unsigned="$unsigned  $(git log -1 --format='%h %s (sig=%G?)' "$commit")
+            "
+                  ;;
+              esac
+            done
+            if [ -n "$unsigned" ]; then
+              printf 'error: refusing to push unsigned commits:\n%s' "$unsigned" >&2
+              exit 1
+            fi
+          """
+          effect = "read"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,82 @@
+# Fleet roles and host environment sets (single source of truth for host selection).
+#
+# mise expands [env_sets] one level, so each host lists its active modules in
+# precedence order. The host name comes last so hosts/<host>/mise.<host>.toml
+# always overrides module defaults.
+
+[env_sets]
+workstation = [
+  "zsh",
+  "cli",
+  "git",
+  "ssh",
+  "secrets",
+  "yubikey",
+  "sudo",
+  "daemons",
+  "rust",
+  "workstation",
+  "containers",
+  "tailscale",
+  "macos-desktop",
+]
+
+headless = [
+  "zsh",
+  "cli",
+  "git",
+  "ssh",
+  "secrets",
+  "daemons",
+  "containers",
+  "tailscale-daemon",
+  "macos-headless",
+]
+
+hyperion = [
+  "zsh",
+  "cli",
+  "git",
+  "ssh",
+  "secrets",
+  "yubikey",
+  "sudo",
+  "daemons",
+  "rust",
+  "workstation",
+  "containers",
+  "tailscale",
+  "tailnet-ssh",
+  "macos-desktop",
+  "hyperion",
+]
+
+aster = [
+  "zsh",
+  "cli",
+  "git",
+  "ssh",
+  "secrets",
+  "yubikey",
+  "sudo",
+  "daemons",
+  "rust",
+  "workstation",
+  "containers",
+  "tailscale",
+  "macos-desktop",
+  "aster",
+]
+
+sigil = [
+  "zsh",
+  "cli",
+  "git",
+  "ssh",
+  "secrets",
+  "daemons",
+  "containers",
+  "tailscale-daemon",
+  "macos-headless",
+  "sigil",
+]

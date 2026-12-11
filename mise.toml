@@ -1,0 +1,38 @@
+# Repo-local orchestration: SSH fleet inventory and development tasks.
+# Kept separate from .config/mise/config.toml so repo tasks do not leak globally.
+
+min_version = "2026.12.0"
+
+[task_config]
+includes = ["tasks"]
+
+[bootstrap.remote]
+source = "."
+install_mise = true
+exclude = [
+  ".git",
+  ".DS_Store",
+  ".rumdl_cache",
+  ".miserc.local.toml",
+  ".config/mise/miserc.local.toml",
+  "mise.local.toml",
+  "mise.*.local.toml",
+]
+
+[bootstrap.remote.hosts.hyperion]
+host = "hyperion"
+user = "admin"
+tags = ["macos", "workstation"]
+mise_env = ["hyperion"]
+
+[bootstrap.remote.hosts.aster]
+host = "aster"
+user = "admin"
+tags = ["macos", "workstation"]
+mise_env = ["aster"]
+
+[bootstrap.remote.hosts.sigil]
+host = "sigil"
+user = "admin"
+tags = ["macos", "headless"]
+mise_env = ["sigil"]
