@@ -86,3 +86,11 @@ On `hyperion`, `modules/ai/pi` installs `pi`, `AGENTS.md`, skills, and slash pro
 ```sh
 mise -C ~/src/pi-mono run install -- --with predict --with herdr-title --with antigravity
 ```
+
+## Swapping terminals (`herdr`, `rex`, `tern`)
+
+`herdr`, `rex`, and `tern` are independent capability modules in `modules/apps/`. Toggle them on any host in [.config/mise/miserc.toml](../.config/mise/miserc.toml) and run `mise run switch` (or preview removing one with `mise -E <name> bootstrap unapply --dry-run`).
+
+- **`herdr`**: installs `Herdr.app`, `hc`, `terminal-browser`, and the `terminal-browser` Herdr socket LaunchAgent.
+- **`rex`**: opt-in (`"rex"`), installs `Rex.app`, exposes the Rex Server CLI on `PATH`, and links `~/.config/rex/init.lua`.
+- **`tern`**: merges font/theme defaults into `~/Library/Application Support/Tern/settings.json` and exposes `/Applications/Tern.app/Contents/MacOS` on `PATH`. Because `Tern.app` is invite-only, install it once into `/Applications/Tern.app` and let it self-update. Pair with `"ovnfs"` to pin `ovnfs` and enable Claude/Codex worktree hooks.

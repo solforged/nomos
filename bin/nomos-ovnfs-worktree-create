@@ -1,0 +1,11 @@
+#!/bin/sh
+# Claude Code WorktreeCreate hook backed by ovnfs copy-on-write checkouts.
+set -eu
+
+input="$(cat)"
+cwd="$(printf '%s' "$input" | jq -er .cwd)"
+name="$(printf '%s' "$input" | jq -er .name)"
+top="$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null || printf '%s' "$cwd")"
+
+# stdout must be only the checkout path; ovnfs prints it last.
+ovnfs new --name "$(basename "$top")-$name" "$top" | tail -n 1

@@ -1,0 +1,7 @@
+# Allow Codex workspace-write sandboxes to write ovnfs checkouts and state.
+[sandbox_workspace_write]
+writable_roots = [
+  "/Users/admin/checkouts",
+  "/Users/admin/.local/state/ovnfs/git",
+  "/Users/admin/.local/state/ovnfs/bases",
+]

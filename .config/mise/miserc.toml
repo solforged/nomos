@@ -4,8 +4,32 @@
 # capability-scoped modules use mise.<env>.toml so host sets stay compact and
 # well within mise's 64-entry project [env_sets] limit. The host name comes last
 # so hosts/<host>/mise.<host>.toml always overrides module defaults.
+#
+# Swappable terminal/workspace capabilities: herdr, rex, tern (plus herdr-core, ovnfs).
 
 [env_sets]
-hyperion = ["agents", "workstation", "herdr-core", "herdr", "tailnet-ssh", "pi", "hyperion"]
-aster = ["agents", "workstation", "herdr-core", "herdr", "aster"]
-sigil = ["agents", "headless", "herdr-core", "sigil"]
+hyperion = [
+  "agents",
+  "workstation",
+  "herdr-core",
+  "herdr",
+  "tern",
+  "ovnfs",
+  "tailnet-ssh",
+  "pi",
+  "hyperion",
+]
+aster = [
+  "agents",
+  "workstation",
+  "herdr-core",
+  "herdr",
+  "tern",
+  "aster",
+]
+sigil = [
+  "agents",
+  "headless",
+  "herdr-core",
+  "sigil",
+]

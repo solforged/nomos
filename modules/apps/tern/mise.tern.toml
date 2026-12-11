@@ -1,0 +1,10 @@
+# Tern terminal settings and CLI PATH.
+# Swappable terminal capability: toggle "tern" in .config/mise/miserc.toml.
+# Tern.app is invite-only and self-updates in /Applications/Tern.app.
+
+[env]
+_.path = ["/Applications/Tern.app/Contents/MacOS"]
+
+[dotfiles]
+"~/Library/Application Support/Tern/settings.json/defaults" = { source = "../../../config/tern/defaults.json", merge = "missing" }
+"~/Library/Application Support/Tern/settings.json/nomos" = { source = "../../../config/tern/settings.json", merge = true }
