@@ -63,6 +63,12 @@ mise run upgrade --dry-run
 
 These commands inspect or change the **local** machine. For a preview on another machine, use [remote deployment](fleet.md#remote-deploys-over-ssh). `upgrade` can fast-forward the linked checkout before applying. On Linux, it skips system packages. Use `omarchy update` for system upgrades and `mise run switch` to install missing packages.
 
+### Adopt the Neovim config
+
+Nomos links the entire `~/.config/nvim` directory. If it is still a real directory, close Neovim and move it to a sibling backup before running `mise dot apply ~/.config/nvim`. To retain plugin revisions and LazyExtras selections, copy `lazy-lock.json` and `lazyvim.json` from that backup into `~/.local/state/nvim/` before starting Neovim. Leave `~/.local/share/nvim/` in place.
+
+On Omarchy, skip the Neovim setup and refresh commands: they reinstall Omarchy's theme configuration. In shells that inherited Nomos's old `VIMINIT` setting, run `unset VIMINIT` before starting Neovim.
+
 ## Rollback
 
 - **Dotfiles:** `mise dot diff` shows drift; `mise dot status` lists managed links.

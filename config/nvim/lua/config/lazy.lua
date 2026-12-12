@@ -14,7 +14,12 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
+-- Keep plugin state out of the linked configuration directory.
+local state = vim.fn.stdpath("state")
+vim.g.lazyvim_json = state .. "/lazyvim.json"
+
 require("lazy").setup({
+  lockfile = state .. "/lazy-lock.json",
   spec = {
     { "LazyVim/LazyVim", import = "lazyvim.plugins" },
     { import = "lazyvim.plugins.extras.lang.toml" },

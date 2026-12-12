@@ -20,7 +20,6 @@ NPM_CONFIG_USERCONFIG = "{{ env.HOME }}/.config/npm/npmrc"
 PYTHON_HISTORY = "{{ env.HOME }}/.local/state/python_history"
 RUSTUP_HOME = "{{ env.HOME }}/.local/share/rustup"
 SQLITE_HISTORY = "{{ env.HOME }}/.local/state/sqlite_history"
-VIMINIT = "set viminfofile={{ env.HOME }}/.local/state/viminfo"
 
 [tools]
 # Installed via packslip (signed release manifests with version-matched completions).
