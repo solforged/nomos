@@ -16,10 +16,12 @@ This repository separates application dotfiles (`config/`), user helpers (`bin/`
 ├── modules/              # Domain modules (base, shell, editors, ai, security, dev, apps, services, system)
 ├── hosts/                # Per-host overrides and host-owned files
 ├── styles/               # Vale LLMTics prose style rules and fixtures
-├── templates/            # Starter mise.toml manifests (python, node, rust)
+├── templates/            # Starter mise.toml manifests (bun, node, python, rust)
 ├── tasks/                # File tasks with #USAGE specs
 └── .config/mise/         # Adopted as ~/.config/mise (miserc.toml, config.toml, conf.d symlinks)
 ```
+
+For a new project, copy the matching template to its root, then run `mise lock` and commit the lockfile. The Bun and Node (pnpm) templates use `mise run install` with an existing dependency lock. For Python, `mise run sync` lets uv create `.venv` with mise's interpreter. Rust builds share the Mr Boxington cache.
 
 ## Existing checkout
 

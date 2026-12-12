@@ -1,0 +1,24 @@
+# Bun project toolchain (Bun, TypeScript, and oxlint).
+
+[env]
+_.path = ["node_modules/.bin"]
+
+[tools]
+bun = "1"
+oxlint = "latest"
+
+[tasks.install]
+description = "Install dependencies from bun.lock"
+run = "bun install --frozen-lockfile"
+
+[tasks.lint]
+description = "Lint JavaScript and TypeScript with oxlint"
+run = "oxlint"
+
+[tasks.typecheck]
+description = "Type-check with the project's TypeScript compiler"
+run = "bun run tsc --noEmit"
+
+[tasks.test]
+description = "Run tests via Bun"
+run = "bun test"

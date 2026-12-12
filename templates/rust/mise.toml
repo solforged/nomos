@@ -1,11 +1,8 @@
 # Rust project toolchain (stable rustc/cargo, rust-analyzer, and mr-boxington).
 
-[settings]
-lockfile_mode = "generate"
-
 [tools]
 mr-boxington = "latest"
-rust = "stable"
+rust = { version = "stable", mr_boxington = true }
 rust-analyzer = "latest"
 
 [tasks.fmt]
