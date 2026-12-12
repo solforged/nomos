@@ -1,29 +1,42 @@
 #!/bin/sh
 #MISE description="Apply this fleet configuration on the current host"
-#USAGE flag "--host <host>" help="Host from .config/mise/miserc.toml (defaults to local hostname)"
+#USAGE flag "--host <host>" help="Override the active mise environments with a fleet host"
 #USAGE flag "-n --dry-run" help="Preview changes without applying"
-#USAGE flag "--self-update" help="Update mise itself before applying"
-#USAGE flag "--upgrade" help="Upgrade installed packages and tools during apply"
-#USAGE flag "--update" help="Refresh package metadata and fast-forward [bootstrap.repos]"
+#USAGE flag "--self-update" help="Update mise itself before applying (macOS only)"
+#USAGE flag "--upgrade" help="Upgrade tools and, on macOS, packages"
+#USAGE flag "--update" help="Fast-forward [bootstrap.repos] and, on macOS, refresh package metadata"
 set -eu
 
-host="${usage_host:-}"
-if [ -z "$host" ]; then
-    if [ "$(uname -s)" = "Darwin" ] && command -v scutil >/dev/null 2>&1; then
-        host="$(scutil --get LocalHostName)"
-    else
-        node="$(uname -n)"
-        host="${node%%.*}"
-    fi
+set -- bootstrap
+if [ "${usage_host+x}" = x ]; then
+    host="$usage_host"
+    set -- -E "$host" "$@"
+else
+    # mise exports the expanded set. Require a host but keep any extra modules.
+    host=""
+    for dir in hosts/*; do
+        case ",${MISE_ENV:-}," in
+            *,"${dir##*/}",*) host="${dir##*/}" ;;
+        esac
+    done
+    : "${host:?select a host with --host <name> or run ./bootstrap first}"
 fi
+mise config get --file .miserc.toml "env_sets.'$host'" >/dev/null
 
-set -- -E "$host" bootstrap
-
+os="$(uname -s)"
 if [ "${usage_dry_run:-false}" = "true" ]; then
     set -- "$@" --dry-run
 fi
 if [ "${usage_self_update:-false}" = "true" ]; then
+    if [ "$os" = "Linux" ]; then
+        printf '%s\n' "switch: --self-update is unavailable on Linux; use 'omarchy update' for system mise." >&2
+        exit 2
+    fi
     set -- "$@" --self-update
+fi
+if [ "$os" = "Linux" ] && { [ "${usage_upgrade:-false}" = "true" ] || [ "${usage_update:-false}" = "true" ]; }; then
+    printf '%s\n' "switch: skipping packages; use 'omarchy update' for system updates." >&2
+    set -- "$@" --skip packages
 fi
 if [ "${usage_upgrade:-false}" = "true" ]; then
     set -- "$@" --upgrade

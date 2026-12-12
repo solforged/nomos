@@ -12,11 +12,25 @@ install_mise = true
 exclude = [
   ".git",
   ".DS_Store",
+  "._*",
   ".rumdl_cache",
+  ".env",
+  ".env.*",
+  "*.local",
   ".miserc.local.toml",
-  ".config/mise/miserc.local.toml",
+  "miserc.local.toml",
+  "config.local.toml",
+  "config.*.local.toml",
+  ".mise.local.toml",
+  ".mise.*.local.toml",
   "mise.local.toml",
   "mise.*.local.toml",
+  "mise.local.lock",
+  "mise.*.local.lock",
+  ".mise/locks/mise.local",
+  ".mise/locks/mise.*.local",
+  ".config/mise/locks/mise.local",
+  ".config/mise/locks/mise.*.local",
 ]
 
 [bootstrap.remote.hosts.hyperion]

@@ -2,20 +2,22 @@
 
 ## Remote deploys over SSH
 
-Host inventory is declared under `[bootstrap.remote.hosts]` in [mise.toml](../mise.toml). Preview or apply changes to any host or tag from a workstation:
+Choose exactly one selector from the [inventory](../mise.toml): `--host` (`hyperion`, `aster`, `sigil`, `amarna`), `--tag` (`macos`, `linux`, `workstation`, `headless`), or `--all`. Prefer signed pull for `sigil`: `--all` includes it and SSH deploys bypass pull verification.
 
 ```sh
-mise run deploy --host sigil --dry-run
-mise run deploy --host sigil
-mise run deploy --tag workstation --dry-run
+mise run deploy --host aster --dry-run
+mise run deploy --host aster
+mise run deploy --tag workstation --update --dry-run
 mise run deploy --all --dry-run
 ```
 
-`mise bootstrap remote` packages this checkout (excluding local overrides and `.git`), stages `mise` on the remote Mac, and runs `mise bootstrap` with that host's `mise_env`.
+Even a [remote dry run](https://mise.jdx.dev/bootstrap/remote.html#first-run) connects over SSH, uploads the working tree, stages `mise`, and inspects the host with its `mise_env`. Review the archive exclusions before sending: uncommitted edits, untracked files, and Git-ignored files can all travel unless excluded. Keep secrets outside the source tree.
+
+`workstation` includes `amarna` alongside `hyperion` and `aster`. `deploy --update` skips the Linux package phase even for mixed selections such as `--tag workstation` and `--all`. On `amarna`, use `omarchy update` for the OS and system `mise`, then plain `mise run switch` for missing packages. [Restore Tern](amarna-omarchy.md#step-4-bootstrap-nomos) before the first apply.
 
 ## Signed pull mode on `sigil`
 
-For an unattended Mac Studio, `mise bootstrap pull` runs a root `LaunchDaemon` (`/Library/LaunchDaemons/dev.mise.bootstrap-pull.plist`) that fetches the pinned Git repository on a schedule, verifies that each new commit is SSH-signed by a key in [config/git/allowed_signers](../config/git/allowed_signers), fast-forwards, and applies `mise bootstrap` acting for user `admin`. Failed applies roll back to the last good commit.
+On `sigil`, a root `LaunchDaemon` (`/Library/LaunchDaemons/dev.mise.bootstrap-pull.plist`) fetches the pinned Git ref on a schedule and runs `mise bootstrap` acting for `admin`. [Pull mode](https://mise.jdx.dev/bootstrap/pull.html) requires a fast-forward and verifies the SSH signature of only the commit it applies, not every intervening commit. The signer vouches for the whole tree.
 
 Print the exact setup commands (or add `--apply` directly on `sigil`):
 
@@ -23,14 +25,18 @@ Print the exact setup commands (or add `--apply` directly on `sigil`):
 mise run pull-setup --env sigil --repo https://github.com/solforged/nomos.git
 ```
 
-Because the root service executes `mise`, the binary must live in a root-owned directory such as `/usr/local/libexec/mise` (handled by `mise run pull-setup`). `--self-update` keeps that binary current on a 24-hour release cooldown.
+`mise run pull-setup --apply` installs the root-owned binary at `/usr/local/libexec/mise`. `--self-update` checks for eligible releases on apply and, by default, daily when the commit is unchanged.
 
-Inspect or force a run on `sigil`:
+### Recovery
+
+After a failed apply, `mise` restores the last good checkout, **not host state**. Inspect `status` and `/var/db/mise/bootstrap-pull/pull.log` for partial changes. After fixing a host issue, use `--force` to retry immediately or reapply an unchanged commit. It still verifies the commit.
 
 ```sh
 sudo /usr/local/libexec/mise bootstrap pull status
 sudo /usr/local/libexec/mise bootstrap pull run --force
 ```
+
+For a bad configuration, push a new signed fix or revert. Pull refuses a rewind past the last good commit. Repair any remaining host changes separately.
 
 ### Signing workflow
 
@@ -41,7 +47,13 @@ git sign
 git push
 ```
 
-`git sign` signs outgoing commits with the host's per-device SSH key (`~/.ssh/id_ed25519_github.pub`), unlocked via the running `ssh-agent` or `ssh-askpass-keychain`. The global `pre-push` hook runs `gitleaks` across every repository and enforces commit signatures on `nomos` (or any repository with `git config nomos.requireSignedPush true`). `config/git/allowed_signers` is the single owner for Git verification, Jujutsu verification, and `mise bootstrap pull`.
+`git sign` signs outgoing commits with the host's per-device SSH key (`~/.ssh/id_ed25519_github.pub`), unlocked via the running `ssh-agent` or `ssh-askpass-keychain`. The global `pre-push` hook runs `gitleaks` across every repository and enforces commit signatures on `nomos` (or any repository with `git config nomos.requireSignedPush true`).
+
+Git and Jujutsu use [config/git/allowed_signers](../config/git/allowed_signers). Pull pins a root-owned copy by SHA-256 at installation. Pushing edits cannot rotate that pin. Before switching keys, verify the new signer file independently on `sigil` and reinstall the pin from the reviewed checkout:
+
+```sh
+sudo /usr/local/libexec/mise bootstrap pull install --allowed-signers config/git/allowed_signers
+```
 
 ## Secrets with `fnox`
 
@@ -74,10 +86,9 @@ fnox audit
 
 # Inject secrets into a bootstrap run (for [bootstrap.secrets] templates)
 fnox exec -- mise bootstrap
-
-# Forward secrets to a remote deploy via [bootstrap.remote] forward = [...]
-fnox exec -- mise run deploy --host sigil
 ```
+
+`fnox exec` alone never forwards secrets over SSH. Supply them on the host or explicitly enable each named `[bootstrap.secrets]` input under [`[bootstrap.remote.forward]`](https://mise.jdx.dev/bootstrap/secrets.html#forward-a-secret-from-this-machine). The fleet inventory enables none. Forwarded values reach every selected host on apply, not on dry runs.
 
 ### Coding agent brokering (`fnox mcp` and `fnox proxy`)
 

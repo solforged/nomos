@@ -1,8 +1,7 @@
 #!/bin/sh
 # Idempotent bootstrap for this mise fleet repository:
 #   Stage 0: ensure mise is installed (~/.local/bin/mise or on PATH).
-#   Stage 1: adopt .config/mise into ~/.config/mise, pin this host's env set
-#            in ~/.config/mise/miserc.local.toml, and run `mise bootstrap`.
+#   Stage 1: link .config/mise and let `mise bootstrap --save-env` save this host.
 # Assumes POSIX sh and curl (with scutil on macOS or uname on Linux).
 set -eu
 
@@ -24,7 +23,7 @@ Options:
   --check        Verify mise installation, host entry, and bootstrap plan only.
   --dry-run      Run `mise bootstrap --dry-run` without modifying the host.
   --host <name>  Target a host from .config/mise/miserc.toml instead of auto-detecting.
-  --no-adopt     Run from this checkout without linking ~/.config/mise.
+  --no-adopt     Run from this checkout without linking or saving a host.
   -h, --help     Show this help message.
 
 After bootstrap:
@@ -77,13 +76,6 @@ detect_host() {
     fi
 }
 
-host_defined_in_miserc() {
-    host="$1"
-    miserc="$REPO_MISE_DIR/miserc.toml"
-    [ -f "$miserc" ] || return 1
-    grep -Eq "^[[:space:]]*${host}[[:space:]]*=" "$miserc"
-}
-
 install_mise() {
     command -v curl >/dev/null 2>&1 || die "curl is required to download mise"
 
@@ -111,53 +103,30 @@ install_mise() {
 }
 
 adopt_global_config() {
-    host="$1"
-    mode="$2"
-    xdg_config="${XDG_CONFIG_HOME:-$HOME/.config}"
-    target_dir="$xdg_config/mise"
-    local_miserc="$REPO_MISE_DIR/miserc.local.toml"
+    target_dir="${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}"
 
     if [ -L "$target_dir" ]; then
         current_target="$(readlink "$target_dir")"
-        if [ "$current_target" = "$REPO_MISE_DIR" ]; then
-            printf 'ok: %s already links to %s\n' "$target_dir" "$REPO_MISE_DIR"
-        else
+        [ "$current_target" = "$REPO_MISE_DIR" ] ||
             die "$target_dir is a symlink to $current_target (expected $REPO_MISE_DIR); move it aside first"
-        fi
-    elif [ -e "$target_dir" ]; then
-        if [ -d "$target_dir" ] && [ -z "$(ls -A "$target_dir")" ]; then
-            if [ "$mode" = "apply" ]; then
-                rmdir "$target_dir"
-                ln -s "$REPO_MISE_DIR" "$target_dir"
-                printf 'linked: %s -> %s\n' "$target_dir" "$REPO_MISE_DIR"
-            else
-                printf 'would link: %s -> %s\n' "$target_dir" "$REPO_MISE_DIR"
-            fi
-        else
-            die "$target_dir already exists and is not empty; back it up or move it aside before adopting"
-        fi
-    else
-        if [ "$mode" = "apply" ]; then
-            mkdir -p "$xdg_config"
-            ln -s "$REPO_MISE_DIR" "$target_dir"
-            printf 'linked: %s -> %s\n' "$target_dir" "$REPO_MISE_DIR"
-        else
-            printf 'would link: %s -> %s\n' "$target_dir" "$REPO_MISE_DIR"
-        fi
+        printf 'ok: %s already links to %s\n' "$target_dir" "$REPO_MISE_DIR"
+        return
+    fi
+    if [ -e "$target_dir" ] && { [ ! -d "$target_dir" ] || [ -n "$(ls -A "$target_dir")" ]; }; then
+        die "$target_dir already exists and is not empty; back it up or move it aside before adopting"
+    fi
+    if [ "$1" != "apply" ]; then
+        printf 'would link: %s -> %s\n' "$target_dir" "$REPO_MISE_DIR"
+        return
     fi
 
-    desired_line="env = [\"${host}\"]"
-    if [ -f "$local_miserc" ] && grep -Fqx -- "$desired_line" "$local_miserc"; then
-        printf 'ok: %s selects %s\n' "$local_miserc" "$host"
-    elif [ "$mode" = "apply" ]; then
-        cat >"$local_miserc" <<EOF
-# Managed by ./bootstrap for this machine (gitignored).
-env = ["${host}"]
-EOF
-        printf 'wrote: %s (%s)\n' "$local_miserc" "$host"
+    if [ -d "$target_dir" ]; then
+        rmdir "$target_dir"
     else
-        printf 'would write: %s (%s)\n' "$local_miserc" "$host"
+        mkdir -p "$(dirname "$target_dir")"
     fi
+    ln -s "$REPO_MISE_DIR" "$target_dir"
+    printf 'linked: %s -> %s\n' "$target_dir" "$REPO_MISE_DIR"
 }
 
 trust_repo_configs() {
@@ -186,7 +155,7 @@ print_path_hint_if_needed() {
 main() {
     mode="apply"
     adopt=1
-    host=""
+    unset host
 
     while [ "$#" -gt 0 ]; do
         case "$1" in
@@ -233,9 +202,7 @@ main() {
             ;;
     esac
 
-    if [ -z "$host" ]; then
-        host="$(detect_host "$os")"
-    fi
+    host="${host-$(detect_host "$os")}"
     validate_host_name "$host"
 
     if mise_bin="$(find_mise_bin)"; then
@@ -250,26 +217,34 @@ main() {
 
     [ -f "$REPO_MISE_DIR/config.toml" ] || exit 0
 
-    host_defined_in_miserc "$host" || die "host '${host}' is not defined under [env_sets] in $REPO_MISE_DIR/miserc.toml"
+    cd "$REPO_DIR"
+    if [ "$mode" != "apply" ]; then
+        export MISE_TRUSTED_CONFIG_PATHS="${MISE_TRUSTED_CONFIG_PATHS:+${MISE_TRUSTED_CONFIG_PATHS}:}${REPO_DIR}"
+    fi
+    "$mise_bin" config get --file .miserc.toml "env_sets.'$host'" >/dev/null
     printf 'ok: host %s found in %s\n' "$host" "$REPO_MISE_DIR/miserc.toml"
 
     if [ "$adopt" -eq 1 ]; then
-        adopt_global_config "$host" "$mode"
+        adopt_global_config "$mode"
     fi
 
-    trusted_paths="${MISE_TRUSTED_CONFIG_PATHS:+${MISE_TRUSTED_CONFIG_PATHS}:}${REPO_DIR}"
+    set -- -E "$host" bootstrap
     case "$mode" in
         check)
-            (cd "$REPO_DIR" && MISE_TRUSTED_CONFIG_PATHS="$trusted_paths" "$mise_bin" -E "$host" bootstrap plan)
+            export MISE_SYSTEM_PACKAGES_SUDO=0
+            set -- "$@" plan --unprivileged
             ;;
         dry-run)
-            (cd "$REPO_DIR" && MISE_TRUSTED_CONFIG_PATHS="$trusted_paths" "$mise_bin" -E "$host" bootstrap --dry-run)
+            set -- "$@" --dry-run
             ;;
         apply)
             trust_repo_configs "$mise_bin"
-            (cd "$REPO_DIR" && "$mise_bin" -E "$host" bootstrap)
+            if [ "$adopt" -eq 1 ]; then
+                set -- "$@" --save-env
+            fi
             ;;
     esac
+    "$mise_bin" "$@"
 
     print_path_hint_if_needed
 }

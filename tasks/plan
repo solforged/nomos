@@ -1,20 +1,21 @@
 #!/bin/sh
 #MISE description="Show the mise bootstrap plan for a fleet host"
-#USAGE flag "--host <host>" help="Host from .config/mise/miserc.toml (defaults to local hostname)"
+#USAGE flag "--host <host>" help="Override the active mise environments with a fleet host"
 #USAGE flag "--json" help="Emit machine-readable JSON plan"
 set -eu
 
-host="${usage_host:-}"
-if [ -z "$host" ]; then
-    if [ "$(uname -s)" = "Darwin" ] && command -v scutil >/dev/null 2>&1; then
-        host="$(scutil --get LocalHostName)"
-    else
-        node="$(uname -n)"
-        host="${node%%.*}"
-    fi
+set -- bootstrap plan
+if [ ! -t 0 ]; then
+    export MISE_SYSTEM_PACKAGES_SUDO=0
+    set -- "$@" --unprivileged
 fi
-
+if [ "${usage_host+x}" = x ]; then
+    mise config get --file .miserc.toml "env_sets.'$usage_host'" >/dev/null
+    set -- -E "$usage_host" "$@"
+else
+    : "${MISE_ENV:?select a host with --host <name> or run ./bootstrap first}"
+fi
 if [ "${usage_json:-false}" = "true" ]; then
-    exec mise -E "$host" bootstrap plan --json
+    set -- "$@" --json
 fi
-exec mise -E "$host" bootstrap plan
+exec mise "$@"

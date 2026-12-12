@@ -1,14 +1,18 @@
 # Local per-machine mise configuration and overrides
 .miserc.local.toml
+miserc.local.toml
+config.local.toml
+config.*.local.toml
+.mise.local.toml
+.mise.*.local.toml
 mise.local.toml
 mise.*.local.toml
-.config/mise/miserc.local.toml
-.config/mise/config.local.toml
-.config/mise/config.*.local.toml
-modules/*/mise.local.toml
-modules/*/mise.*.local.toml
-hosts/*/mise.local.toml
-hosts/*/mise.*.local.toml
+mise.local.lock
+mise.*.local.lock
+**/.mise/locks/mise.local/
+**/.mise/locks/mise.*.local/
+**/.config/mise/locks/mise.local/
+**/.config/mise/locks/mise.*.local/
 
 # Local secrets and decrypted outputs
 *.local

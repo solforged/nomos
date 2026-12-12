@@ -1,13 +1,13 @@
 # nomos
 
-> Declarative macOS fleet management tasks (`hyperion`, `aster`, `sigil`).
+> Declarative macOS (`hyperion`, `aster`, `sigil`) and Linux (`amarna`) fleet management.
 > More information: <https://github.com/solforged/nomos>.
 
 - Preview the bootstrap plan for this host without applying changes:
 
 `mise run plan`
 
-- Apply fleet configuration locally:
+- Apply locally and install missing packages:
 
 `mise run switch`
 
@@ -15,13 +15,21 @@
 
 `mise run check`
 
-- Upgrade `mise`, tools, Homebrew packages, and repos, then apply:
+- Upgrade the OS and system `mise` on `amarna`:
+
+`omarchy update`
+
+- Upgrade tools and update repos (can fast-forward Nomos), upgrading packages and `mise` itself only on macOS:
 
 `mise run upgrade`
 
-- Preview or apply changes to a remote host over SSH:
+- Upload the working tree subject to exclusions and preview over SSH (choose one of `--host`, `--tag`, `--all`):
 
-`mise run deploy --host {{sigil}} --dry-run`
+`mise run deploy --host {{aster}} --dry-run`
+
+- Preview updates across workstations including `amarna`, skipping Linux packages:
+
+`mise run deploy --tag workstation --update --dry-run`
 
 - Preview removing an opt-in capability module (e.g., `rex`, `media`, `gaming`):
 
@@ -35,6 +43,10 @@
 
 `git sp`
 
-- Inspect or force signed pull mode on `sigil`:
+- Inspect signed pull on `sigil` (preferred over SSH deploys):
 
 `sudo /usr/local/libexec/mise bootstrap pull status`
+
+- Retry signed pull after fixing host state (failed applies only restore the checkout):
+
+`sudo /usr/local/libexec/mise bootstrap pull run --force`

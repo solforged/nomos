@@ -4,7 +4,7 @@ Declarative macOS and Linux fleet configuration built on [mise](https://mise.jdx
 
 ## Bootstrap and apply
 
-From a checkout on the target Mac:
+Run these commands from a checkout on the target host. On `amarna`, [restore the local Tern tarball](docs/amarna-omarchy.md#step-4-bootstrap-nomos) before applying.
 
 ```sh
 ./bootstrap --check            # Verify mise, host entry, and bootstrap plan
@@ -18,13 +18,17 @@ After bootstrap, run `mise bootstrap --dry-run` or `mise bootstrap` from any dir
 ## Development
 
 ```sh
-mise run check                 # Run hk linters, Zsh tests, and host bootstrap plans
-mise run fmt                   # Format TOML, Markdown, and shell scripts via hk
-mise run plan                  # Show the bootstrap plan for this host
-mise run switch                # Apply locally
-mise run upgrade               # Self-update mise, upgrade tools/packages, update repos, and apply
-mise run deploy --host sigil   # Apply to a remote host over SSH
+mise run check                        # Run hk linters, Zsh/Node/Vale tests, and fleet plans
+mise run fmt                          # Format TOML, Markdown, and shell scripts via hk
+mise run plan                         # Show the bootstrap plan for this host
+mise run switch                       # Apply locally, installing missing packages
+mise run upgrade                      # Upgrade tools, update repos, and apply
+mise run deploy --host aster -n       # Upload the working tree and preview over SSH
 ```
+
+On Linux, use `omarchy update` for the OS and system `mise`. `mise run upgrade`, `switch --update`, and `switch --upgrade` skip Linux packages to avoid partial Arch upgrades. On macOS, `mise run upgrade` also self-updates `mise` and upgrades Homebrew packages. `--update` (included in `upgrade`) can fast-forward the Nomos checkout linked from `~/.config/mise` before applying.
+
+Prefer [signed pull](docs/fleet.md#signed-pull-mode-on-sigil) on `sigil`.
 
 ## Guides
 

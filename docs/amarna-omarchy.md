@@ -92,6 +92,8 @@ Run these steps once on the freshly installed desktop before applying `nomos`:
 
 ## Step 4: Bootstrap `nomos`
 
+Before the first apply, restore `~/.local/share/nomos/archives/Tern-<version>-linux-x86_64.tar.gz` from backup on `amarna`. Use the version and SHA-256 in [the Linux Tern module](../modules/apps/tern/mise.linux-tern.toml). Neither Git nor a remote deploy supplies this archive.
+
 Clone `nomos`, preview the plan, and apply:
 
 ```sh
@@ -143,6 +145,8 @@ Confirm also that `pkexec /usr/bin/omarchy-pkg-add-curated github-cli` prompts f
 
 ## Notes on upgrades
 
-- `omarchy update` runs `MISE_MINIMUM_RELEASE_AGE=0 mise up` at the end of a system update, which can advance `mise`-managed tools ahead of `nomos`'s release cooldown. Keep `nomos` lockfiles synced with `mise run upgrade` when you update the fleet.
+- Use `omarchy update` for the OS and system `mise`. To avoid partial Arch upgrades, `mise run upgrade`, `mise run switch --update`, and `mise run switch --upgrade` skip the package phase. Run plain `mise run switch` to install missing packages.
+- `mise run upgrade` upgrades tools and includes `--update`, which can fast-forward the Nomos checkout linked from `~/.config/mise` as well as managed repositories.
+- `agy`, `claude`, `codex`, `oh-my-pi`, and `pi` explicitly set `minimum_release_age = "24h"`. This limits new releases for those tools, not the whole fleet. Omarchy runs `MISE_MINIMUM_RELEASE_AGE=0 mise up`; don't rely on a global lockfile or a later upgrade to roll back installed versions.
 - Omarchy's `omarchy-settings` upgrades overwrite `/etc/security/faillock.conf` (`deny = 10`) from `etc-overrides/`. Leaving `faillock` alone on a local workstation avoids fighting package scriptlets; SSH authentication is key-only and restricted to `tailscale0`.
 - Keep `Setup > Security > Passwordless Sudo` and `Setup > Security > Passwordless Login` off on `amarna`.

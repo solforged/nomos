@@ -3,20 +3,26 @@
 # Preview bootstrap plan for this host
 mise run plan
 
-# Apply fleet configuration locally
+# Apply locally and install missing packages
 mise run switch
 
 # Run hk linters, Zsh/Node/Vale tests, and fleet bootstrap plans
 mise run check
 
-# Self-update mise, upgrade tools/packages, update repos, and apply
+# Upgrade the OS and system mise on Amarna
+omarchy update
+
+# Upgrade tools and update repos (can fast-forward Nomos); upgrade packages and mise itself on macOS only
 mise run upgrade
 
-# Preview deploy to a remote fleet host
+# Upload the working tree under remote excludes and preview over SSH
 mise run deploy --host <host> --dry-run
 
-# Deploy to a remote fleet host over SSH
+# Deploy over SSH (prefer signed pull on sigil)
 mise run deploy --host <host>
+
+# Preview updates on workstations including Amarna, skipping Linux packages
+mise run deploy --tag workstation --update --dry-run
 
 # Preview removing a capability module
 mise -E <module> bootstrap unapply --dry-run
@@ -27,10 +33,10 @@ mise dot status && mise dot diff
 # Inspect signed pull mode status on sigil
 sudo /usr/local/libexec/mise bootstrap pull status
 
-# Force an immediate signed pull run on sigil
+# Retry signed pull on sigil after fixing host state
 sudo /usr/local/libexec/mise bootstrap pull run --force
 
-$ host: printf 'hyperion\naster\nsigil\n'
+$ host: printf 'hyperion\naster\nsigil\namarna\n'
 $ module: printf 'agents\ndock\ngaming\nghostty\nherdr\nhermes-agent\nlinux-tern\nmedia\novnfs\npi\nrex\ntailnet-ssh\ntern\nworkstation\n'
 
 % nomos, ovnfs

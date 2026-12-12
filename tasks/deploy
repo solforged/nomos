@@ -1,30 +1,68 @@
 #!/bin/sh
-#MISE description="Apply this fleet configuration to remote hosts over SSH"
-#USAGE flag "--host <host>" help="Inventory host name (hyperion, aster, sigil)"
-#USAGE flag "--tag <tag>" help="Inventory tag (macos, workstation, headless)"
+#MISE description="Deploy over SSH with exactly one of --host, --tag, or --all"
+#MISE tools={python="3.15"}
+#USAGE flag "--host <host>" help="Host name from the mise.toml inventory"
+#USAGE flag "--tag <tag>" help="Inventory tag (macos, linux, workstation, headless); workstation spans both platforms"
 #USAGE flag "--all" help="Deploy to every inventory host"
-#USAGE flag "-n --dry-run" help="Preview remote changes without applying"
-#USAGE flag "--update" help="Refresh package metadata and update repositories on targets"
+#USAGE flag "-n --dry-run" help="Connect, upload and inspect without applying changes"
+#USAGE flag "--update" help="Update repositories and refresh package metadata on macOS; skip packages on Linux"
 set -eu
 
-set -- bootstrap remote
+for value in "${usage_host:-}" "${usage_tag:-}"; do
+    case "$value" in
+        -*)
+            printf 'error: --tag and --host values cannot start with -\n' >&2
+            exit 2
+            ;;
+    esac
+done
 
-if [ "${usage_all:-false}" = "true" ]; then
-    set -- "$@" --all
-elif [ -n "${usage_tag:-}" ]; then
-    set -- "$@" --tag "$usage_tag"
-elif [ -n "${usage_host:-}" ]; then
-    set -- "$@" "$usage_host"
-else
-    printf 'error: pass --host <name>, --tag <tag>, or --all\n' >&2
-    exit 2
-fi
+case "${usage_all:-false}${usage_tag:+:tag}${usage_host:+:host}" in
+    true) set -- --all ;;
+    false:tag) set -- --tag "$usage_tag" ;;
+    false:host) set -- "$usage_host" ;;
+    *)
+        printf 'error: pass exactly one of --host <name>, --tag <tag>, or --all\n' >&2
+        exit 2
+        ;;
+esac
 
 if [ "${usage_dry_run:-false}" = "true" ]; then
     set -- "$@" --dry-run
 fi
-if [ "${usage_update:-false}" = "true" ]; then
-    set -- "$@" --update
+if [ "${usage_update:-false}" != "true" ]; then
+    exec mise bootstrap remote "$@"
 fi
 
-exec mise "$@"
+# --skip applies to a whole invocation. Keep pacman out of Linux updates
+# without disabling Homebrew for Macs in the same selection.
+exec python -c '
+import subprocess
+import sys
+import tomllib
+
+with open("mise.toml", "rb") as config:
+    hosts = tomllib.load(config)["bootstrap"]["remote"]["hosts"]
+
+selector = sys.argv[1]
+macos, linux = [], []
+for name, host in hosts.items():
+    tags = host.get("tags", [])
+    if selector == "--all" or selector == name or (selector == "--tag" and sys.argv[2] in tags):
+        if name.startswith("-") or ("linux" in tags) == ("macos" in tags):
+            sys.exit(f"error: invalid inventory name or platform tags for {name}")
+        (linux if "linux" in tags else macos).append(name)
+
+if not macos and not linux:
+    sys.exit("error: no matching inventory hosts")
+
+command = ["mise", "bootstrap", "remote", "--update"]
+if "--dry-run" in sys.argv:
+    command.append("--dry-run")
+status = 0
+for names, options in ((macos, []), (linux, ["--skip", "packages"])):
+    if names:
+        result = subprocess.run([*command, *options, *names])
+        status = status or result.returncode
+sys.exit(status)
+' "$@"

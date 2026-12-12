@@ -14,34 +14,56 @@ This repository separates application dotfiles (`config/`), user helpers (`bin/`
 ├── bin/                  # Executable user helper scripts
 ├── config/               # Application dotfiles grouped by tool
 ├── modules/              # Domain modules (base, shell, editors, ai, security, dev, apps, services, system)
-├── hosts/                # Per-host overrides and host-owned files (hyperion, aster, sigil)
+├── hosts/                # Per-host overrides and host-owned files
 ├── styles/               # Vale LLMTics prose style rules and fixtures
 ├── templates/            # Starter mise.toml manifests (python, node, rust)
 ├── tasks/                # File tasks with #USAGE specs
 └── .config/mise/         # Adopted as ~/.config/mise (miserc.toml, config.toml, conf.d symlinks)
 ```
 
-## First activation on a Mac
+## Existing checkout
 
-Preview changes first, then apply:
+Run these commands on the target machine. On `amarna`, [restore the Tern archive](amarna-omarchy.md#step-4-bootstrap-nomos) before applying.
 
 ```sh
+./bootstrap --check
 ./bootstrap --dry-run
 ./bootstrap
 ```
 
-`./bootstrap` performs four steps:
+The previews require `mise` 2026.12.0 or newer. `--check` verifies the host and runs a resource plan without asking for a sudo password. `--dry-run` previews the broader bootstrap, including dotfiles and tools. Neither links the checkout nor saves a host.
 
-1. Verifies or installs `mise` into `~/.local/bin/mise` via `https://mise.run`.
-2. Detects the host name via `scutil --get LocalHostName` (override with `--host`).
-3. Links `~/.config/mise` to `<repo>/.config/mise` and writes the gitignored `.config/mise/miserc.local.toml` selecting `env = ["<host>"]`.
-4. Trusts the repository configs and runs `mise -E <host> bootstrap`.
+On apply, `./bootstrap` installs a missing `mise` into `~/.local/bin/mise` via `https://mise.run`. It uses the Mac's local host name or the short Linux hostname. Pass `--host <name>` to select a different [host set](../.config/mise/miserc.toml).
 
-Use `--no-adopt` to run a dry run or plan without linking `~/.config/mise`.
+The script links `~/.config/mise` to `<repo>/.config/mise`, trusts the checkout's configs, then runs `mise -E <host> bootstrap --save-env`. Mise saves `env` in the gitignored `.config/mise/miserc.local.toml` and keeps other local settings. Move an existing nonempty config directory aside first, or pass `--no-adopt` to run from the checkout without linking or saving a host.
+
+## Fresh checkout with mise installed
+
+Mise can [clone the repository and link its nested config directory](https://mise.jdx.dev/bootstrap/from-repository.html#global-config-elsewhere) in one step. This command **applies** the configuration:
+
+```sh
+mise -E amarna bootstrap --from https://github.com/solforged/nomos.git --from-dir ~/src/nomos --config-dir .config/mise --save-env
+```
+
+For a full preview before applying, clone the repository yourself and use the existing-checkout workflow. With no checkout yet, `--from` with `--dry-run` only previews the clone.
+
+## Local changes
+
+After adoption, run `mise bootstrap --dry-run` or `mise bootstrap` from any directory. From the checkout, `plan`, `switch`, and `upgrade` use the saved host unless you select another environment with `-E` or `MISE_ENV`. A task's `--host` takes precedence for that run. Before adoption, select a host explicitly.
+
+```sh
+mise run plan
+mise -E aster run plan --json
+mise run switch --host amarna --dry-run
+mise run switch
+mise run upgrade --dry-run
+```
+
+These commands inspect or change the **local** machine. For a preview on another machine, use [remote deployment](fleet.md#remote-deploys-over-ssh). `upgrade` can fast-forward the linked checkout before applying. On Linux, it skips system packages. Use `omarchy update` for system upgrades and `mise run switch` to install missing packages.
 
 ## Rollback
 
 - **Dotfiles:** `mise dot diff` shows drift; `mise dot status` lists managed links.
 - **Unapplying a module:** `mise -E <module> bootstrap unapply --dry-run` previews removing a deselected module's resources.
 - **Reverting a change:** `git revert` or `git checkout <rev>` and re-run `mise bootstrap`.
-- **Removing global adoption:** remove the `~/.config/mise` symlink and delete `.config/mise/miserc.local.toml`.
+- **Removing global adoption:** remove the `~/.config/mise` symlink and only the `env` entry from `.config/mise/miserc.local.toml` if you want to forget the host.
