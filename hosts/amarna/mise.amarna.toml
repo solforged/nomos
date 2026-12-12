@@ -7,5 +7,13 @@ group = "root"
 mode = "0644"
 os = "linux"
 
+[bootstrap.files."/etc/udev/rules.d/99-razer-leviathan-v2-x.rules"]
+source = "99-razer-leviathan-v2-x.rules"
+owner = "root"
+group = "root"
+mode = "0644"
+os = "linux"
+
 [dotfiles]
 "~/.config/hypr/monitors.lua" = "monitors.lua"
+"~/.config/wireplumber/wireplumber.conf.d/51-razer-leviathan-v2-x-soft-mixer.conf" = "razer-leviathan-v2-x-soft-mixer.conf"
