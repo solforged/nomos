@@ -9,12 +9,12 @@ modelRoles:
   judge: anthropic/claude-haiku-5-5
   memory: openai-codex/gpt-6-luna:low
   plan: anthropic/claude-opus-5-5:high
-  slow: openai-codex/gpt-6.2-astra:xhigh
+  slow: openai-codex/gpt-6.3-astra:xhigh
   smol: anthropic/claude-sonnet-5-5:low
   speech: local/phonon-31m
   task: anthropic/claude-sonnet-5-5:medium
   tiny: anthropic/claude-haiku-5-5:low
-  vision: openai-codex/gpt-6.2-astra:medium
+  vision: openai-codex/gpt-6.3-astra:medium
   web: openai-codex/gpt-6-luna
   widget: anthropic/claude-haiku-5-5:low
 modelPresets:
@@ -37,18 +37,18 @@ modelPresets:
   openai:
     defaultThinkingLevel: high
     modelRoles:
-      advisor: openai-codex/gpt-6.2-sol:medium
+      advisor: openai-codex/gpt-6.3-astra:medium
       commit: openai-codex/gpt-6.1-terra:low
-      default: openai-codex/gpt-6.2-sol
+      default: openai-codex/gpt-6.3-astra
       image: openai-codex/gpt-image-2
       judge: openai-codex/gpt-6-luna
       memory: openai-codex/gpt-6-luna:low
-      plan: openai-codex/gpt-6.2-astra:high
-      slow: openai-codex/gpt-6.2-astra:xhigh
+      plan: openai-codex/gpt-6.3-astra:high
+      slow: openai-codex/gpt-6.3-astra:xhigh
       smol: openai-codex/gpt-6.1-terra:low
-      task: openai-codex/gpt-6.2-sol:medium
+      task: openai-codex/gpt-6.3-astra:medium
       tiny: openai-codex/gpt-6-luna:low
-      vision: openai-codex/gpt-6.2-astra:medium
+      vision: openai-codex/gpt-6.3-astra:medium
       web: openai-codex/gpt-6-luna
       widget: openai-codex/gpt-6-luna:low
   default:
@@ -56,17 +56,17 @@ modelPresets:
     modelRoles:
       advisor: anthropic/claude-opus-5-5:medium
       commit: anthropic/claude-sonnet-5-5:low
-      default: openai-codex/gpt-6.2-sol
+      default: openai-codex/gpt-6.3-astra
       dictation: local/nemotron-streaming-en-0.6b
       image: openai-codex/gpt-image-2
       judge: anthropic/claude-haiku-5-5
       memory: openai-codex/gpt-6-luna:low
       plan: anthropic/claude-opus-5-5:high
-      slow: openai-codex/gpt-6.2-astra:xhigh
+      slow: openai-codex/gpt-6.3-astra:xhigh
       smol: anthropic/claude-sonnet-5-5:low
       speech: local/phonon-31m
       task: anthropic/claude-sonnet-5-5:medium
       tiny: anthropic/claude-haiku-5-5:low
-      vision: openai-codex/gpt-6.2-astra:medium
+      vision: openai-codex/gpt-6.3-astra:medium
       web: openai-codex/gpt-6-luna
       widget: anthropic/claude-haiku-5-5:low
