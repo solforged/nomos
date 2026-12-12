@@ -86,6 +86,13 @@ fi
 '''
 hint = "Before applying, restore the tarball matching modules/apps/tern/mise.linux-tern.toml to ~/.local/share/nomos/archives/."
 
+[doctor.checks.linux-bramble]
+description = "Linux workstations have the Bramble desktop AppImage"
+os = "linux"
+depends = "host"
+run = 'if {{ "workstation" in mise_env }}; then test -x "$HOME/.local/share/bramble/Bramble.AppImage"; fi'
+hint = "Run `nomos-bramble-install` after bootstrap to install the signed Bramble AppImage."
+
 [doctor.checks.omarchy]
 description = "Omarchy provides the Hyprland defaults, pacman and systemd"
 os = "linux"

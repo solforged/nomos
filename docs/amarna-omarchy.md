@@ -121,7 +121,13 @@ Applying `amarna` installs Zsh, Ghostty, Tern (from the pinned tarball staged in
    xdg-settings set default-web-browser brave-browser.desktop
    ```
 
-4. When ready for gaming, install Steam through Omarchy's gaming menu (`omarchy-install-gaming-gpu-lib32`) so `multilib` and 32-bit NVIDIA libraries (`lib32-nvidia-utils`) are configured cleanly.
+4. Install the signed Bramble desktop AppImage and register its launcher entry (upgrades then happen in-app):
+
+   ```sh
+   nomos-bramble-install
+   ```
+
+5. When ready for gaming, install Steam through Omarchy's gaming menu (`omarchy-install-gaming-gpu-lib32`) so `multilib` and 32-bit NVIDIA libraries (`lib32-nvidia-utils`) are configured cleanly.
 
 Bootstrap links `memory-wiki` skills and extensions automatically. Run `nomos-wiki-link` if you install another client later.
 

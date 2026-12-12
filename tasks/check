@@ -81,6 +81,7 @@ for env_name in hyperion aster sigil amarna rex; do
         | expect("shell-zsh/mise.macos.toml"; $mac_desktop or $host == "sigil")
         | expect("shell-zsh/mise.linux.toml"; $amarna)
         | expect("apps-workstation/mise.workstation.toml"; $mac_desktop or $amarna)
+        | expect("apps-workstation/mise.linux.toml"; $amarna)
         | expect("system-macos-desktop/mise.macos-workstation.toml"; $mac_desktop)
         | expect("system-macos-headless/mise.headless.toml"; $host == "sigil")
         | expect("system-omarchy/mise.omarchy.toml"; $amarna)
