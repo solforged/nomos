@@ -9,8 +9,8 @@
 
 [bootstrap.directories."/etc/polkit-1/rules.d"]
 owner = "root"
-group = "root"
-mode = "0755"
+group = "polkitd"
+mode = "0750"
 os = "linux"
 
 [bootstrap.directories."/etc/systemd/coredump.conf.d"]
