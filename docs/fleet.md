@@ -140,11 +140,9 @@ mise -C ~/src/pi-mono run install -- --with predict --with herdr-title --with an
 
 ## `memory-wiki`
 
-`modules/apps/memory-wiki` clones `solforged/memory-wiki` via `[bootstrap.repos]` into `~/.local/share/nomos/memory-wiki`, installs `~/.local/bin/wiki` and agent hooks, registers the Obsidian vault on workstations, and configures `launchd` agents (sync every 10m; hourly leaf `dream` on workstations; overnight `03:15`/`05:00` consolidation on `sigil`). After the first bootstrap clones the repo, link its skills, `omp` extension, and Tern plugin once:
+`modules/apps/memory-wiki` clones `solforged/memory-wiki` via `[bootstrap.repos]` into `~/.local/share/nomos/memory-wiki`, installs `~/.local/bin/wiki` and agent hooks, registers the Obsidian vault on workstations, and configures `launchd` agents (sync every 10m; hourly leaf `dream` on workstations; overnight `03:15`/`05:00` consolidation on `sigil`).
 
-```sh
-nomos-wiki-link
-```
+The final bootstrap hook automatically links the skills, `omp` extension, and Tern plugin for installed clients. Run `nomos-wiki-link --check` to inspect the links without changing anything. Rerun `nomos-wiki-link` after installing a client or moving a conflicting entry aside.
 
 ## Hermes Agent
 

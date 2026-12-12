@@ -3,6 +3,16 @@
 [bootstrap.repos]
 "~/.local/share/nomos/memory-wiki" = { url = "https://github.com/solforged/memory-wiki.git", ref = "main" }
 
+[bootstrap.hooks.final]
+description = "Link memory-wiki skills and extensions"
+# A signed pull runs hooks as root, but the helper belongs to the target account.
+run = '''
+if [ "$(id -u)" = 0 ]; then
+    exec sudo -H -u "${MISE_BOOTSTRAP_USER:?set --user for signed pull}" -- /bin/sh -c 'exec "$HOME/.local/bin/nomos-wiki-link"'
+fi
+exec "$HOME/.local/bin/nomos-wiki-link"
+'''
+
 [bootstrap.directories."~/.cache/memory-wiki/sync"]
 
 [bootstrap.directories."~/.cache/memory-wiki/dream"]

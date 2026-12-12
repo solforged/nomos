@@ -3,9 +3,18 @@
 # the repository managed by [bootstrap.repos].
 set -eu
 
+case "$#:${1-}" in
+    0:) check=false ;;
+    1:--check) check=true ;;
+    *)
+        printf 'usage: nomos-wiki-link [--check]\n' >&2
+        exit 2
+        ;;
+esac
+
 data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
 repo="$data_home/nomos/memory-wiki"
-if [ ! -d "$repo/skills" ] && [ -d "$HOME/src/memory-wiki/skills" ]; then
+if ! "$check" && [ ! -d "$repo/skills" ] && [ -d "$HOME/src/memory-wiki/skills" ]; then
     repo="$HOME/src/memory-wiki"
 fi
 [ -d "$repo/skills" ] || {
@@ -13,23 +22,53 @@ fi
     exit 1
 }
 
+ensure_entry() {
+    source_path=$1
+    target=$2
+    kind=$3
+    if [ "$kind" = link ]; then
+        if [ -L "$target" ] && [ "$(readlink "$target")" = "$source_path" ]; then
+            return
+        fi
+    elif [ ! -L "$target" ] && [ -f "$target" ] && printf '%s\n' "$source_path" | cmp -s - "$target"; then
+        return
+    fi
+
+    if [ -e "$target" ] || [ -L "$target" ]; then
+        printf 'error: refusing to replace %s; move it aside before retrying\n' "$target" >&2
+        exit 1
+    fi
+    if "$check"; then
+        printf 'error: missing %s\n' "$target" >&2
+        exit 1
+    fi
+
+    mkdir -p "${target%/*}"
+    if [ "$kind" = link ]; then
+        ln -s "$source_path" "$target"
+    else
+        (
+            set -C
+            printf '%s\n' "$source_path" >"$target"
+        )
+    fi
+}
+
 for skill_dir in "$repo"/skills/*; do
     [ -d "$skill_dir" ] || continue
-    name="$(basename "$skill_dir")"
+    name=${skill_dir##*/}
     for target_root in \
         "$HOME/.claude/skills" \
         "$HOME/.codex/skills" \
         "$HOME/.gemini/antigravity-cli/skills" \
         "$HOME/.omp/agent/skills"; do
-        [ -d "$(dirname "$target_root")" ] || continue
-        mkdir -p "$target_root"
-        ln -sfn "$skill_dir" "$target_root/$name"
+        [ -d "${target_root%/*}" ] || continue
+        ensure_entry "$skill_dir" "$target_root/$name" link
     done
 done
 
 if [ -d "$HOME/.omp/agent" ] && [ -f "$repo/omp/extension.ts" ]; then
-    mkdir -p "$HOME/.omp/agent/extensions"
-    ln -sfn "$repo/omp/extension.ts" "$HOME/.omp/agent/extensions/memory-wiki.ts"
+    ensure_entry "$repo/omp/extension.ts" "$HOME/.omp/agent/extensions/memory-wiki.ts" link
 fi
 
 if [ "$(uname -s)" = "Darwin" ]; then
@@ -38,8 +77,7 @@ else
     tern_dir="${XDG_CONFIG_HOME:-$HOME/.config}/tern"
 fi
 if [ -d "$tern_dir" ] && [ -d "$repo/tern" ]; then
-    mkdir -p "$tern_dir/plugins"
-    printf '%s\n' "$repo/tern" >"$tern_dir/plugins/memory-wiki.path"
+    ensure_entry "$repo/tern" "$tern_dir/plugins/memory-wiki.path" marker
 fi
 
-printf 'ok: linked memory-wiki skills and extensions from %s\n' "$repo"
+printf 'ok: memory-wiki skills and extensions point to %s\n' "$repo"

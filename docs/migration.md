@@ -111,19 +111,15 @@ Open a new terminal window and verify the cutover:
 
 ## Step 5: Post-cutover one-time steps
 
-1. Link `memory-wiki` skills, its `omp` extension, and its Tern plugin after `[bootstrap.repos]` clones `~/.local/share/nomos/memory-wiki`:
+Bootstrap links the `memory-wiki` skills, `omp` extension, and Tern plugin for existing clients. Run `nomos-wiki-link` if you install a client later.
 
-   ```sh
-   nomos-wiki-link
-   ```
-
-2. On `hyperion`, re-link private `pi-mono` extensions:
+1. On `hyperion`, re-link private `pi-mono` extensions:
 
    ```sh
    mise -C ~/src/pi-mono run install -- --with predict --with herdr-title --with antigravity
    ```
 
-3. On `sigil`, once this repository is pushed with signed commits, install the root-owned signed pull daemon:
+2. On `sigil`, once this repository is pushed with signed commits, install the root-owned signed pull daemon:
 
    ```sh
    mise run pull-setup --env sigil --repo https://github.com/solforged/nomos.git --apply

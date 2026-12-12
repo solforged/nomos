@@ -115,19 +115,15 @@ Applying `amarna` installs Zsh, Ghostty, Tern (from the pinned tarball staged in
    sudo tailscale up --ssh=false
    ```
 
-3. Link `memory-wiki` skills and extensions:
-
-   ```sh
-   nomos-wiki-link
-   ```
-
-4. Install Brave from the AUR (`yay -S brave-bin` or via Omarchy's browser menu) and set it as default (`~/.config/brave-flags.conf` is already deployed by `nomos`):
+3. Install Brave from the AUR (`yay -S brave-bin` or via Omarchy's browser menu) and set it as default (`~/.config/brave-flags.conf` is already deployed by `nomos`):
 
    ```sh
    xdg-settings set default-web-browser brave-browser.desktop
    ```
 
-5. When ready for gaming, install Steam through Omarchy's gaming menu (`omarchy-install-gaming-gpu-lib32`) so `multilib` and 32-bit NVIDIA libraries (`lib32-nvidia-utils`) are configured cleanly.
+4. When ready for gaming, install Steam through Omarchy's gaming menu (`omarchy-install-gaming-gpu-lib32`) so `multilib` and 32-bit NVIDIA libraries (`lib32-nvidia-utils`) are configured cleanly.
+
+Bootstrap links `memory-wiki` skills and extensions automatically. Run `nomos-wiki-link` if you install another client later.
 
 ## Step 6: Verify security posture
 
