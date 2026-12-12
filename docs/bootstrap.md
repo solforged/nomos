@@ -25,7 +25,7 @@ For a new project, copy the matching template to its root, then run `mise lock` 
 
 ## Existing checkout
 
-Run these commands on the target machine. On `amarna`, [restore the Tern archive](amarna-omarchy.md#step-4-bootstrap-nomos) before applying.
+Run these commands on the target machine. On `amarna`, [restore the Tern archive](amarna-omarchy.md#step-4-bootstrap-nomos) before applying, then run the first apply from a terminal to authorize the machine in Tailscale.
 
 ```sh
 ./bootstrap --check
@@ -47,7 +47,7 @@ Mise can [clone the repository and link its nested config directory](https://mis
 mise -E amarna bootstrap --from https://github.com/solforged/nomos.git --from-dir ~/src/nomos --config-dir .config/mise --save-env
 ```
 
-For a full preview before applying, clone the repository yourself and use the existing-checkout workflow. With no checkout yet, `--from` with `--dry-run` only previews the clone.
+Run the apply from a terminal for Tailscale sign-in on `amarna`. For a full preview before applying, clone the repository yourself and use the existing-checkout workflow. With no checkout yet, `--from` with `--dry-run` only previews the clone.
 
 ## Local changes
 

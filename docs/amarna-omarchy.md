@@ -96,7 +96,7 @@ Before the first apply, restore `~/.local/share/nomos/archives/Tern-<version>-li
 
 Bootstrap enables Omarchy's graphical SSH agent (`gcr-ssh-agent.socket`). Log out and back in after applying to pick it up in desktop apps and terminals. The first use of a passphrase-protected key offers to remember its passphrase in GNOME Keyring; bootstrap does not store any passphrases.
 
-Clone `nomos`, preview the plan, and apply:
+Clone `nomos`, preview the plan, and apply from an Omarchy desktop terminal. Bootstrap adds the built-in Tailscale widget next to the network indicator, leaving it in place if it's already on the bar. If you bootstrap outside the desktop, add it later from an Omarchy terminal with `omarchy bar put omarchy.tailscale --after omarchy.network`.
 
 ```sh
 git clone https://github.com/solforged/nomos.git ~/src/nomos
@@ -107,29 +107,27 @@ cd ~/src/nomos
 
 Applying `amarna` installs Zsh, Ghostty, Tern (from the pinned tarball staged in `~/.local/share/nomos/archives/`, set as default in `~/.config/xdg-terminals.list`), IBM Plex fonts, YubiKey/PC/SC packages, and Tailscale; deploys `nomos` dotfiles and Hyprland overrides; writes kernel sysctls, module blacklists, coredump limits, `sudoers` tightening (`passwd_tries=3`, `timestamp_timeout=0`), and the `polkit` rule requiring admin authentication for `org.omarchy.pkg-add-curated.*`; masks `avahi-daemon`, `cups`, `docker.socket`, and `bolt`; configures Tailnet-only `sshd` (`05-nomos-tailnet.conf`) with UFW allowing port 22 on `tailscale0` only; and enables user `systemd` timers for `memory-wiki`.
 
+Run the first apply from an interactive terminal. If `amarna` needs a Tailscale login, bootstrap prints a sign-in URL after configuring `tailscaled`, OpenSSH, and UFW. Open the URL and authorize the device in your tailnet. Tailscale SSH stays off; OpenSSH handles key authentication. Reruns leave an already signed-in device alone. Dry runs, noninteractive runs, and remote deploys do not enroll the device.
+
+If sign-in times out or you ran bootstrap unattended, finish enrollment from a local terminal with `sudo tailscale up --ssh=false`.
+
 ## Step 5: Post-bootstrap one-time setup
 
 1. Restore `~/.ssh/id_ed25519_github` and `~/.config/fnox/age.txt` with `0600` permissions.
 
-2. Join Tailscale with Tailscale SSH disabled so `sshd` stays the sole SSH authentication boundary:
-
-   ```sh
-   sudo tailscale up --ssh=false
-   ```
-
-3. Install Brave from the AUR (`yay -S brave-bin` or via Omarchy's browser menu) and set it as default (`~/.config/brave-flags.conf` is already deployed by `nomos`):
+2. Install Brave from the AUR (`yay -S brave-bin` or via Omarchy's browser menu) and set it as default (`~/.config/brave-flags.conf` is already deployed by `nomos`):
 
    ```sh
    xdg-settings set default-web-browser brave-browser.desktop
    ```
 
-4. Install the signed Bramble desktop AppImage and register its launcher entry (upgrades then happen in-app):
+3. Install the signed Bramble desktop AppImage and register its launcher entry (upgrades then happen in-app):
 
    ```sh
    nomos-bramble-install
    ```
 
-5. When ready for gaming, install Steam through Omarchy's gaming menu (`omarchy-install-gaming-gpu-lib32`) so `multilib` and 32-bit NVIDIA libraries (`lib32-nvidia-utils`) are configured cleanly.
+4. When ready for gaming, install Steam through Omarchy's gaming menu (`omarchy-install-gaming-gpu-lib32`) so `multilib` and 32-bit NVIDIA libraries (`lib32-nvidia-utils`) are configured cleanly.
 
 Bootstrap links `memory-wiki` skills and extensions automatically. Run `nomos-wiki-link` if you install another client later.
 

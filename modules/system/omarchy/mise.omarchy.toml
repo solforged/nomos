@@ -15,6 +15,14 @@ os = "linux"
 os = "linux"
 content = "SSH_AUTH_SOCK=$XDG_RUNTIME_DIR/gcr/ssh\n"
 
+[bootstrap.hooks.final]
+description = "Add Tailscale beside the Omarchy network indicator"
+run = '''
+if [ "$(uname -s)" = Linux ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    exec omarchy bar put omarchy.tailscale --after omarchy.network
+fi
+'''
+
 [dotfiles]
 "~/.config/hypr/hyprland.lua" = "../../../config/omarchy/hypr/hyprland.lua"
 "~/.config/hypr/bindings.lua" = "../../../config/omarchy/hypr/bindings.lua"
