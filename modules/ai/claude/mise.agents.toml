@@ -1,7 +1,7 @@
 # Claude Code CLI (claude) settings, sandbox denials, hooks, and shared skills.
 
 [tools]
-claude = "latest"
+claude = { version = "latest", minimum_release_age = "24h" }
 
 [dotfiles]
 "~/.claude/CLAUDE.md" = "../../../config/agents/AGENTS.md"

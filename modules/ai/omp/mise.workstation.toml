@@ -2,7 +2,7 @@
 # Omits the commit skill because omp uses its own commit model role.
 
 [tools]
-oh-my-pi = "latest"
+oh-my-pi = { version = "latest", minimum_release_age = "24h" }
 
 [dotfiles]
 "~/.omp/agent/AGENTS.md" = "../../../config/agents/AGENTS.md"

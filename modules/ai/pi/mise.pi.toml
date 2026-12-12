@@ -3,7 +3,7 @@
 # Private extensions live in ~/src/pi-mono (`mise -C ~/src/pi-mono run install`).
 
 [tools]
-pi = "latest"
+pi = { version = "latest", minimum_release_age = "24h" }
 
 [dotfiles]
 "~/.pi/agent/AGENTS.md" = "../../../config/agents/AGENTS.md"

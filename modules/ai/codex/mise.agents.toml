@@ -1,7 +1,7 @@
 # OpenAI Codex CLI (codex) settings, instructions, and shared skills.
 
 [tools]
-codex = "latest"
+codex = { version = "latest", minimum_release_age = "24h" }
 
 [dotfiles]
 "~/.codex/AGENTS.md" = "../../../config/agents/AGENTS.md"

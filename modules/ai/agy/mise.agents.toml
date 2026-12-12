@@ -5,7 +5,7 @@
 AGY_CLI_AUTO_COMPACT_OVERRIDE = "500K"
 
 [tools]
-agy = "latest"
+agy = { version = "latest", minimum_release_age = "24h" }
 
 [dotfiles]
 "~/.gemini/AGENTS.md" = "../../../config/agents/AGENTS.md"
