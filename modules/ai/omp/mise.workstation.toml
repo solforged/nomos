@@ -1,4 +1,4 @@
-# Oh My Pi (omp) default profile, model presets, extensions, and shared skills.
+# Oh My Pi (omp) defaults, presets, extensions, commands, and shared skills.
 # Omits the commit skill because omp uses its own commit model role.
 
 [tools]
@@ -12,6 +12,7 @@ oh-my-pi = { version = "latest", minimum_release_age = "24h" }
 "~/.omp/agent/extensions/ultrafast-sol.ts" = "../../../config/agents/omp/ultrafast-sol.ts"
 "~/.omp/agent/extensions/pty-pager-guard.ts" = "../../../config/agents/omp/pty-pager-guard.ts"
 "~/.omp/agent/rules/python-inline-quote-escape.md" = "../../../config/agents/omp/rules/python-inline-quote-escape.md"
+"~/.omp/agent/commands/grill-me.md" = "../../../config/agents/omp/commands/grill-me.md"
 "~/.omp/agent/skills/land/SKILL.md" = "../../../config/agents/skills/land/SKILL.md"
 "~/.omp/agent/skills/pr/SKILL.md" = "../../../config/agents/skills/pr/SKILL.md"
 "~/.omp/agent/skills/reviewing-change-complexity/SKILL.md" = "../../../config/agents/skills/reviewing-change-complexity/SKILL.md"
