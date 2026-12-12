@@ -94,6 +94,8 @@ Run these steps once on the freshly installed desktop before applying `nomos`:
 
 Before the first apply, restore `~/.local/share/nomos/archives/Tern-<version>-linux-x86_64.tar.gz` from backup on `amarna`. Use the version and SHA-256 in [the Linux Tern module](../modules/apps/tern/mise.linux-tern.toml). Neither Git nor a remote deploy supplies this archive.
 
+Bootstrap enables Omarchy's graphical SSH agent (`gcr-ssh-agent.socket`). Log out and back in after applying to pick it up in desktop apps and terminals. The first use of a passphrase-protected key offers to remember its passphrase in GNOME Keyring; bootstrap does not store any passphrases.
+
 Clone `nomos`, preview the plan, and apply:
 
 ```sh

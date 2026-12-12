@@ -2,6 +2,19 @@
 # Keeps Omarchy's live defaults under /usr/share/omarchy/ intact while letting nomos
 # own the thin ~/.config/hypr/ user overrides, UWSM defaults, and Wayland app flags.
 
+# Match `omarchy setup security ssh-agent`; Omarchy supplies the keyring and unit.
+[bootstrap.services."gcr-ssh-agent.socket"]
+scope = "user"
+state = "running"
+enabled = true
+
+[bootstrap.directories."~/.config/environment.d"]
+os = "linux"
+
+[bootstrap.files."~/.config/environment.d/90-gcr-ssh-agent.conf"]
+os = "linux"
+content = "SSH_AUTH_SOCK=$XDG_RUNTIME_DIR/gcr/ssh\n"
+
 [dotfiles]
 "~/.config/hypr/hyprland.lua" = "../../../config/omarchy/hypr/hyprland.lua"
 "~/.config/hypr/bindings.lua" = "../../../config/omarchy/hypr/bindings.lua"

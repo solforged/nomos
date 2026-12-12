@@ -102,6 +102,8 @@ for env_name in hyperion aster sigil amarna rex; do
             | expect("file:/etc/ssh/sshd_config.d/05-nomos-tailnet.conf"; $amarna)
             | expect("service:sshd"; $amarna)
             | expect("service:tailscaled"; $amarna)
+            | expect("service:gcr-ssh-agent.socket"; $amarna)
+            | expect("file:\($ENV.HOME)/.config/environment.d/90-gcr-ssh-agent.conf"; $amarna)
           elif $os == "Darwin" then
             expect("package:brew:btop"; true)
             | expect("package:brew:tailscale"; $host == "sigil")
