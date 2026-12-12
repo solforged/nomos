@@ -10,11 +10,7 @@ os = "macos"
 "~/.local/bin/nomos-hermes-gateway" = { source = "../../../bin/nomos-hermes-gateway", mode = "copy", permissions = "0755" }
 "~/.hermes/SOUL.md" = "../../../config/agents/AGENTS.md"
 "~/.hermes/config.yaml/nomos" = { source = "../../../config/agents/hermes-agent/config.yaml", merge = true }
-"~/.local/share/nomos/hermes-skills/commit/SKILL.md" = "../../../config/agents/skills/commit/SKILL.md"
-"~/.local/share/nomos/hermes-skills/land/SKILL.md" = "../../../config/agents/skills/land/SKILL.md"
-"~/.local/share/nomos/hermes-skills/pr/SKILL.md" = "../../../config/agents/skills/pr/SKILL.md"
-"~/.local/share/nomos/hermes-skills/reviewing-change-complexity/SKILL.md" = "../../../config/agents/skills/reviewing-change-complexity/SKILL.md"
-"~/.local/share/nomos/hermes-skills/suggest-skills/SKILL.md" = "../../../config/agents/skills/suggest-skills/SKILL.md"
+"~/.local/share/nomos/hermes-skills/*/SKILL.md" = "../../../config/agents/skills/*/SKILL.md"
 "~/.local/share/nomos/hermes-skills/suggest-skills/scripts/digest.mjs" = "../../../config/agents/skills/suggest-skills/scripts/digest.mjs"
 
 [bootstrap.macos.launchd.agents.hermes-gateway]

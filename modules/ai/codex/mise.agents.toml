@@ -6,9 +6,5 @@ codex = { version = "latest", minimum_release_age = "24h" }
 [dotfiles]
 "~/.codex/AGENTS.md" = "../../../config/agents/AGENTS.md"
 "~/.codex/config.toml/nomos" = { source = "../../../config/agents/codex/config.toml", merge = true }
-"~/.codex/skills/commit/SKILL.md" = "../../../config/agents/skills/commit/SKILL.md"
-"~/.codex/skills/land/SKILL.md" = "../../../config/agents/skills/land/SKILL.md"
-"~/.codex/skills/pr/SKILL.md" = "../../../config/agents/skills/pr/SKILL.md"
-"~/.codex/skills/reviewing-change-complexity/SKILL.md" = "../../../config/agents/skills/reviewing-change-complexity/SKILL.md"
-"~/.codex/skills/suggest-skills/SKILL.md" = "../../../config/agents/skills/suggest-skills/SKILL.md"
+"~/.codex/skills/*/SKILL.md" = "../../../config/agents/skills/*/SKILL.md"
 "~/.codex/skills/suggest-skills/scripts/digest.mjs" = "../../../config/agents/skills/suggest-skills/scripts/digest.mjs"
