@@ -1,7 +1,13 @@
 #!/bin/sh
-#MISE description="Run hk linters, Zsh/Node/Vale tests, and evaluate bootstrap plans for every host"
-#MISE tools={hk="latest", gitleaks="latest", jq="latest", node="lts", oxlint="latest", rumdl="latest", shellcheck="latest", shfmt="latest", stylua="latest", taplo="latest", typos="latest", vale="latest"}
+#MISE description="Validate mise tasks and lock, run linters and tests, and check fleet profiles and plans"
+#MISE extends="quality"
+#MISE tools={jq="latest", node="lts"}
 set -eu
+export MISE_OFFLINE=1
+
+printf '==> Validating mise tasks and project lock\n'
+mise tasks validate
+mise lock --check
 
 printf '==> Running hk check --all\n'
 hk check --all
@@ -20,7 +26,8 @@ fi
 printf '==> Running Node tests\n'
 node --test
 
-if [ "$(uname -s)" = "Darwin" ] && command -v clang >/dev/null 2>&1; then
+os="$(uname -s)"
+if [ "$os" = "Darwin" ] && command -v clang >/dev/null 2>&1; then
     printf '==> Compiling pam_watchid.m\n'
     mise run sudo-watchid --dry-run
 fi
@@ -49,16 +56,60 @@ jq -r '[.[][] | .Check] | unique[]' "$vale_tmp/alerts.json" | sort >"$vale_tmp/f
 diff -u "$vale_tmp/expected" "$vale_tmp/fired"
 printf '    all %s LLMTics rules fired cleanly\n' "$(wc -l <"$vale_tmp/expected" | tr -d ' ')"
 
-printf '==> Evaluating bootstrap plans for all fleet hosts and opt-in modules\n'
+printf '==> Checking fleet profiles and bootstrap plans\n'
+# Keep Git subprocesses offline too, including ref lookups for the wiki.
+export MISE_SYSTEM_PACKAGES_SUDO=0 GIT_ALLOW_PROTOCOL=file
 for env_name in hyperion aster sigil amarna rex; do
     printf '    %s\n' "$env_name"
-    plan_json="$(mise -E "$env_name" bootstrap plan --json)"
-    case "$plan_json" in
-        *'"resources": []'*)
-            printf 'error: %s bootstrap plan resolved zero resources\n' "$env_name" >&2
-            exit 1
-            ;;
-    esac
+    config_json="$(mise -E "$env_name" config ls --json)"
+    plan_json="$(mise -E "$env_name" bootstrap plan --unprivileged --json)"
+    printf '%s\n' "$config_json" "$plan_json" | jq -es --arg host "$env_name" --arg os "$os" '
+        def expect($key; $wanted):
+            if (index($key) != null) == $wanted then .
+            elif $wanted then error("\($host): missing \($key)")
+            else error("\($host): unexpected \($key)") end;
+
+        . as [$configs, $plan]
+        | ($host == "hyperion" or $host == "aster") as $mac_desktop
+        | ($host == "amarna") as $amarna
+        # Normalize modules/apps/tern/... and conf.d/apps-tern/... to the same key.
+        | [$configs[].path | split("/") |
+            if .[-4] == "modules" then "\(.[-3])-\(.[-2])/\(.[-1])"
+            else .[-2:] | join("/") end]
+        | reduce ("hyperion", "aster", "sigil", "amarna") as $name
+            (.; expect("\($name)/mise.\($name).toml"; $host == $name))
+        | expect("shell-zsh/mise.macos.toml"; $mac_desktop or $host == "sigil")
+        | expect("shell-zsh/mise.linux.toml"; $amarna)
+        | expect("apps-workstation/mise.workstation.toml"; $mac_desktop or $amarna)
+        | expect("system-macos-desktop/mise.macos-workstation.toml"; $mac_desktop)
+        | expect("system-macos-headless/mise.headless.toml"; $host == "sigil")
+        | expect("system-omarchy/mise.omarchy.toml"; $amarna)
+        | expect("apps-tern/mise.tern.toml"; $mac_desktop)
+        | expect("apps-tern/mise.linux-tern.toml"; $amarna)
+        | expect("apps-rex/mise.rex.toml"; $host == "rex")
+        | expect("ai-hermes-agent/mise.hermes-agent.toml"; $host == "hyperion")
+        | expect("services-tailnet-ssh/mise.tailnet-ssh.toml"; $host == "hyperion")
+        | expect("services-tailnet-ssh/mise.linux-tailnet-ssh.toml"; $amarna)
+        | expect("apps-memory-wiki/mise.agents.toml"; $host != "rex")
+
+        # Plans filter native resources by the OS running this check, not the profile.
+        | [$plan.resources[].id | "\(.kind):\(.name)"]
+        | expect("repo:\($ENV.HOME)/.local/share/nomos/memory-wiki"; $host != "rex")
+        | if $os == "Linux" then
+            expect("package:pacman:btop"; true)
+            | expect("package:pacman:zsh"; $amarna)
+            | expect("file:/etc/ssh/sshd_config.d/05-nomos-tailnet.conf"; $amarna)
+            | expect("service:sshd"; $amarna)
+            | expect("service:tailscaled"; $amarna)
+          elif $os == "Darwin" then
+            expect("package:brew:btop"; true)
+            | expect("package:brew:tailscale"; $host == "sigil")
+            | expect("package:brew-cask:tailscale-app"; $mac_desktop)
+            | expect("package:brew-cask:rex-app"; $host == "rex")
+            | expect("file:/etc/nomos/sshd_config.tailnet"; $host == "hyperion")
+          else . end
+        | length > 0
+    ' >/dev/null
 done
 
 printf 'ok: all fleet checks passed\n'

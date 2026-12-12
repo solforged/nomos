@@ -1,5 +1,32 @@
 # Fleet deploys, signed pull mode, and fnox secrets
 
+## Checks, previews, and drift
+
+Run these from the checkout. Choose the command based on what you want to inspect:
+
+- `mise run check` validates the task definitions and root lock, runs linters and tests, and checks module selection and unprivileged plans for each profile. With the task tools installed, these checks work offline. Plans reflect the local OS, not the state of other machines.
+- `mise doctor project` checks this machine's prerequisites, including checkout adoption, host selection, signing files, and integrations. Add `--json` for a report. Review the suggested fixes; `mise` does not run them.
+- `mise run plan --json` previews planned resources. `mise run switch --dry-run` previews the broader local apply, including dotfiles and tools. `--host aster` changes the configuration, **not** the machine being inspected.
+- `mise run drift` compares the active configuration with live local state. It runs both [`bootstrap status --missing`](https://mise.jdx.dev/cli/bootstrap/status.html) and [`bootstrap settings status --missing`](https://mise.jdx.dev/cli/bootstrap/settings/status.html), since the first omits settings such as Git and macOS power preferences. Both list their results even if the first finds drift. Differences, unavailable settings plugins, or command errors fail the task. `--json` prints two consecutive reports. Trusted dotfile templates can execute commands during inspection.
+
+### Refresh the root task lock
+
+After changing task tools, refresh `mise.lock` from the repository root and review the diff. This is the task toolchain, not a lock for each host's global tools.
+
+```sh
+mise lock --platform linux-x64,macos-arm64
+mise lock --check
+```
+
+[`mise lock`](https://mise.jdx.dev/cli/lock.html) keeps matching versions. Add `--bump` to update floating requests or `--dry-run` to preview. Both may download artifacts. `--check` works offline and writes nothing.
+
+### Opt-in network checks
+
+Neither of these runs during `mise run check`:
+
+- `mise run drift-remote aster` runs [`mise bootstrap remote status --json`](https://mise.jdx.dev/cli/bootstrap/remote/status.html). Use positional host names, `--tag workstation`, or `--all`. **No selector means every inventory host**, including `sigil`. As with a [remote dry run](#remote-deploys-over-ssh), review exclusions first: status uploads the working tree and stages `mise` over SSH. It reports the last apply and pending plan changes, not dotfile or tool drift. Privileged resources can show as unknown without passwordless sudo. Unreachable hosts, failed checks, and pending changes fail the task unless you pass `--no-fail`.
+- `mise run audit` runs [`mise audit`](https://mise.jdx.dev/cli/audit.html) against OSV.dev for configured tool versions. Pass tool names to narrow the query, `--no-global` to exclude global-only tools, or `--json` to list findings and unchecked versions separately. Findings return status 1. The task does not upgrade anything.
+
 ## Remote deploys over SSH
 
 Choose exactly one selector from the [inventory](../mise.toml): `--host` (`hyperion`, `aster`, `sigil`, `amarna`), `--tag` (`macos`, `linux`, `workstation`, `headless`), or `--all`. Prefer signed pull for `sigil`: `--all` includes it and SSH deploys bypass pull verification.

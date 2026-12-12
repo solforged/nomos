@@ -24,5 +24,4 @@ VIMINIT = "set viminfofile={{ env.HOME }}/.local/state/viminfo"
 
 [tools]
 # Installed via packslip (signed release manifests with version-matched completions).
-usage = "latest"
 hk = "latest"

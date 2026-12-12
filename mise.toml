@@ -6,6 +6,120 @@ min_version = "2026.12.0"
 [task_config]
 includes = ["tasks"]
 
+[task_templates.quality.tools]
+hk = "latest"
+gitleaks = "latest"
+oxlint = "latest"
+rumdl = "latest"
+shellcheck = "latest"
+shfmt = "latest"
+stylua = "latest"
+taplo = "latest"
+typos = "latest"
+vale = "latest"
+
+[doctor.checks.adoption]
+description = "The global mise config points to this checkout"
+run = 'test {{ mise_config_dir | quote }} -ef .config/mise'
+hint = "Back up any conflicting config at {{ mise_config_dir }}, then run `./bootstrap` from this checkout."
+
+[doctor.checks.host]
+description = "Exactly one fleet host is selected and matches this machine"
+run = '''
+if [ "$(uname -s)" = Darwin ] && command -v scutil >/dev/null; then
+    host=$(scutil --get LocalHostName)
+else
+    node=$(uname -n)
+    host=${node%%.*}
+fi
+profiles={{ mise_env | default(value=[]) | join(sep=",") | quote }}
+set --
+for dir in hosts/*; do
+    case ",$profiles," in
+        *,"${dir##*/}",*) set -- "$@" "${dir##*/}" ;;
+    esac
+done
+[ "$#" -eq 1 ] && [ "$1" = "$host" ]
+'''
+hint = "Clear conflicting -E or MISE_ENV overrides. Check the local hostname and run `./bootstrap` to save its host set."
+
+[doctor.checks.allowed-signers]
+description = "Git's installed SSH signer list matches this checkout"
+run = 'test -s config/git/allowed_signers && cmp -s config/git/allowed_signers "$HOME/.config/git/allowed_signers"'
+hint = "Run `mise run switch` to restore ~/.config/git/allowed_signers. See docs/fleet.md for sigil's separate pull pin."
+
+[doctor.checks.signing-key]
+description = "The workstation's SSH signing key is authorized for Git"
+depends = "host"
+run = '''
+if {{ "workstation" in mise_env }}; then
+    awk '
+        NR == FNR { algorithm = $1; key = $2; next }
+        $1 !~ /^#/ && $2 == "namespaces=\"git\"" && $3 == algorithm && $4 == key { found = 1 }
+        END { exit !found }
+    ' "$HOME/.ssh/id_ed25519_github.pub" config/git/allowed_signers
+fi
+'''
+hint = "Restore ~/.ssh/id_ed25519_github.pub or review the signer rotation procedure in docs/fleet.md."
+
+[doctor.checks.memory-wiki]
+description = "Agent profiles have the managed memory-wiki checkout and client integrations"
+depends = "host"
+run = 'if {{ "agents" in mise_env }}; then bin/nomos-wiki-link --check; fi'
+hint = "Run `mise run switch` to restore the checkout, then `bin/nomos-wiki-link` to repair the integrations."
+
+[doctor.checks.linux-tern]
+description = "The pinned Linux Tern release is installed or staged with the correct SHA-256"
+os = "linux"
+depends = "host"
+timeout = "30s"
+run = '''
+if {{ "linux-tern" in mise_env }}; then
+    {% set tern = read_toml(path="modules/apps/tern/mise.linux-tern.toml")["tools"]["http:tern"] %}
+    version={{ tern.version | quote }}
+    if prefix=$(MISE_OFFLINE=1 {{ mise_bin | quote }} where "http:tern@$version") && [ -x "$prefix/tern" ]; then
+        exit 0
+    fi
+    cd "$HOME/.local/share/nomos/archives" || exit 1
+    printf '%s  Tern-%s-linux-x86_64.tar.gz\n' {{ tern.checksum | trim_start(pat="sha256:") | quote }} "$version" | sha256sum --check --status
+fi
+'''
+hint = "Before applying, restore the tarball matching modules/apps/tern/mise.linux-tern.toml to ~/.local/share/nomos/archives/."
+
+[doctor.checks.omarchy]
+description = "Omarchy provides the Hyprland defaults, pacman and systemd"
+os = "linux"
+depends = "host"
+run = '''
+if {{ "omarchy" in mise_env }}; then
+    command -v omarchy >/dev/null &&
+    command -v pacman >/dev/null &&
+    command -v systemctl >/dev/null &&
+    test -r "${OMARCHY_PATH:-/usr/share/omarchy}/default/hypr/bootstrap.lua"
+fi
+'''
+hint = "Follow the Omarchy 4.6+ installation and first-boot steps in docs/amarna-omarchy.md."
+
+[doctor.checks.macos-tools]
+description = "macOS workstations have an active developer tools directory"
+os = "macos"
+depends = "host"
+run = 'if {{ "macos-workstation" in mise_env }}; then xcode-select -p >/dev/null; fi'
+hint = "Install the Command Line Tools with `xcode-select --install` or select an existing Xcode installation."
+
+[doctor.checks.macos-tern]
+description = "Macs using Tern have the application bundle"
+os = "macos"
+depends = "host"
+run = 'if {{ "tern" in mise_env }}; then test -d /Applications/Tern.app/Contents/MacOS; fi'
+hint = "Install the invite-only Tern.app in /Applications, or remove `tern` from this host's environment set."
+
+[doctor.checks.hermes-agent]
+description = "Hosts using Hermes Agent have its CLI"
+depends = "host"
+run = 'if {{ "hermes-agent" in mise_env }}; then test -x "$HOME/.local/bin/hermes"; fi'
+hint = "Run `nomos-hermes-install` after bootstrap (`--cli-only` on headless hosts), then `hermes setup`."
+
 [bootstrap.remote]
 source = "."
 install_mise = true

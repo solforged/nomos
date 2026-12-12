@@ -5,8 +5,6 @@
 min_version = "2026.12.0"
 
 [settings]
-lockfile_mode = "generate"
-lockfile_auto_prune = true
 packslip.compinit = true
 
 [settings.status]

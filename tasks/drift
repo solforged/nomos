@@ -1,0 +1,14 @@
+#!/bin/sh
+#MISE description="Check live bootstrap resources and settings on this machine"
+#USAGE flag "-J --json" help="Print two JSON reports: bootstrap, then settings"
+set -eu
+
+set -- --missing
+if [ "${usage_json:-false}" = "true" ]; then
+    set -- "$@" --json
+fi
+
+status=0
+mise bootstrap status "$@" || status=$?
+mise bootstrap settings status "$@" || status=$?
+exit "$status"
