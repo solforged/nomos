@@ -10,6 +10,8 @@ oh-my-pi = "latest"
 "~/.omp/agent/config.yml/presets" = { source = "../../../config/agents/omp/presets.yml", merge = true }
 "~/.omp/agent/mcp.json/fnox" = { source = "../../../config/agents/mcp/fnox.json", merge = true }
 "~/.omp/agent/extensions/ultrafast-sol.ts" = "../../../config/agents/omp/ultrafast-sol.ts"
+"~/.omp/agent/extensions/pty-pager-guard.ts" = "../../../config/agents/omp/pty-pager-guard.ts"
+"~/.omp/agent/rules/python-inline-quote-escape.md" = "../../../config/agents/omp/rules/python-inline-quote-escape.md"
 "~/.omp/agent/skills/land/SKILL.md" = "../../../config/agents/skills/land/SKILL.md"
 "~/.omp/agent/skills/pr/SKILL.md" = "../../../config/agents/skills/pr/SKILL.md"
 "~/.omp/agent/skills/reviewing-change-complexity/SKILL.md" = "../../../config/agents/skills/reviewing-change-complexity/SKILL.md"
