@@ -38,9 +38,14 @@ environment = { PATH = "/opt/homebrew/bin:/usr/bin:/bin", MEMORY_WIKI_DEFAULT_ON
 
 [bootstrap.linux.systemd.units.memory-wiki-sync]
 description = "Sync memory-wiki repository"
+type = "oneshot"
 exec_start = "~/.local/bin/nomos-wiki-job sync"
 nice = 10
+environment = { PATH = "/usr/local/bin:/usr/bin:/bin", MEMORY_WIKI_DEFAULT_ONLY = "1", GIT_TERMINAL_PROMPT = "0" }
+start = false
+wanted_by = []
+
+[bootstrap.linux.systemd.units.memory-wiki-sync-timer]
+unit = "memory-wiki-sync"
 on_boot_sec = "2m"
 on_unit_active_sec = "10m"
-persistent = true
-environment = { PATH = "/usr/local/bin:/usr/bin:/bin", MEMORY_WIKI_DEFAULT_ONLY = "1", GIT_TERMINAL_PROMPT = "0" }
