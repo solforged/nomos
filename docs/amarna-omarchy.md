@@ -8,6 +8,7 @@ Back up host state you want to preserve before wiping `/dev/nvme0n1`:
 
 - `~/.ssh/` (host and GitHub SSH keys, including `~/.ssh/id_ed25519_github`).
 - `~/.config/fnox/age.txt` (YubiKey PIV identity stub) and any local `~/.config/fnox/config.toml`.
+- `~/.local/share/nomos/archives/` (staged invite-only release tarballs such as Tern).
 - Local model weights, game saves, or project worktrees that are not pushed to a remote.
 
 ## Step 1: Firmware settings (Asus ProArt X870E)
@@ -100,7 +101,7 @@ cd ~/src/nomos
 ./bootstrap
 ```
 
-Applying `amarna` installs Zsh, Ghostty, IBM Plex fonts, YubiKey/PC/SC packages, and Tailscale; deploys `nomos` dotfiles and Hyprland overrides; writes kernel sysctls, module blacklists, coredump limits, `sudoers` tightening (`passwd_tries=3`, `timestamp_timeout=0`), and the `polkit` rule requiring admin authentication for `org.omarchy.pkg-add-curated.*`; masks `avahi-daemon`, `cups`, `docker.socket`, and `bolt`; configures Tailnet-only `sshd` (`05-nomos-tailnet.conf`) with UFW allowing port 22 on `tailscale0` only; and enables user `systemd` timers for `memory-wiki`.
+Applying `amarna` installs Zsh, Ghostty, Tern (from the pinned tarball staged in `~/.local/share/nomos/archives/`, set as default in `~/.config/xdg-terminals.list`), IBM Plex fonts, YubiKey/PC/SC packages, and Tailscale; deploys `nomos` dotfiles and Hyprland overrides; writes kernel sysctls, module blacklists, coredump limits, `sudoers` tightening (`passwd_tries=3`, `timestamp_timeout=0`), and the `polkit` rule requiring admin authentication for `org.omarchy.pkg-add-curated.*`; masks `avahi-daemon`, `cups`, `docker.socket`, and `bolt`; configures Tailnet-only `sshd` (`05-nomos-tailnet.conf`) with UFW allowing port 22 on `tailscale0` only; and enables user `systemd` timers for `memory-wiki`.
 
 ## Step 5: Post-bootstrap one-time setup
 

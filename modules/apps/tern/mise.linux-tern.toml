@@ -1,0 +1,22 @@
+# Tern terminal (Linux): mise-managed local tarball until a public release ships,
+# XDG settings merges, and Omarchy/xdg-terminal-exec default terminal preference.
+# Toggle "linux-tern" in .config/mise/miserc.toml.
+# Stage each release tarball in ~/.local/share/nomos/archives/ before bumping version and checksum.
+
+[bootstrap.directories."~/.local/share/nomos/archives"]
+os = "linux"
+
+[tools."http:tern"]
+version = "0.9.53"
+url = "file://{{ env.HOME }}/.local/share/nomos/archives/Tern-{{ version }}-linux-x86_64.tar.gz"
+checksum = "sha256:88b29e5f1b01732d52a2d4e32ab7f8fdf444aa115285ea6ecd758b36d0a8d6f3"
+strip_components = 1
+bin_path = "."
+postinstall = '"$MISE_TOOL_INSTALL_PATH/tern" register'
+os = ["linux"]
+
+[dotfiles]
+"~/.config/tern/settings.json/defaults" = { source = "../../../config/tern/defaults.json", merge = "missing" }
+"~/.config/tern/settings.json/nomos" = { source = "../../../config/tern/settings.json", merge = true }
+"~/.config/tern/settings.json/linux" = { source = "../../../config/tern/linux-settings.json", merge = true }
+"~/.config/xdg-terminals.list" = "../../../config/tern/xdg-terminals.list"

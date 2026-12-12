@@ -5,7 +5,7 @@
 # well within mise's 64-entry project [env_sets] limit. The host name comes last
 # so hosts/<host>/mise.<host>.toml always overrides module defaults.
 #
-# Swappable terminal/workspace capabilities: herdr, rex, tern, ghostty (plus herdr-core, ovnfs).
+# Swappable terminal/workspace capabilities: herdr, rex, tern, linux-tern, ghostty (plus herdr-core, ovnfs).
 
 # Keep environment selection explicit via [env_sets] so cross-host plan checks
 # (for example evaluating `amarna` on macOS) do not mix host OS configs.
@@ -55,6 +55,7 @@ amarna = [
   "workstation",
   "herdr-core",
   "ghostty",
+  "linux-tern",
   "linux-tailnet-ssh",
   "pi",
   "gaming",

@@ -1,4 +1,4 @@
-# Tern terminal settings and CLI PATH.
+# Tern terminal settings and CLI PATH (macOS; Linux uses mise.linux-tern.toml).
 # Swappable terminal capability: toggle "tern" in .config/mise/miserc.toml.
 # Tern.app is invite-only and self-updates in /Applications/Tern.app.
 

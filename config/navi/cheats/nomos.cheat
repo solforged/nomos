@@ -31,7 +31,7 @@ sudo /usr/local/libexec/mise bootstrap pull status
 sudo /usr/local/libexec/mise bootstrap pull run --force
 
 $ host: printf 'hyperion\naster\nsigil\n'
-$ module: printf 'agents\ndock\ngaming\nherdr\nhermes-agent\nmedia\novnfs\npi\nrex\ntailnet-ssh\ntern\nworkstation\n'
+$ module: printf 'agents\ndock\ngaming\nghostty\nherdr\nhermes-agent\nlinux-tern\nmedia\novnfs\npi\nrex\ntailnet-ssh\ntern\nworkstation\n'
 
 % nomos, ovnfs
 

@@ -118,13 +118,14 @@ On `hyperion`, `modules/ai/pi` installs `pi`, `AGENTS.md`, skills, and slash pro
 mise -C ~/src/pi-mono run install -- --with predict --with herdr-title --with antigravity
 ```
 
-## Swapping terminals (`herdr`, `rex`, `tern`)
+## Swapping terminals (`herdr`, `rex`, `tern`, `linux-tern`, `ghostty`)
 
-`herdr`, `rex`, and `tern` are independent capability modules in `modules/apps/`. Toggle them on any host in [.config/mise/miserc.toml](../.config/mise/miserc.toml) and run `mise run switch` (or preview removing one with `mise -E <name> bootstrap unapply --dry-run`).
+`herdr`, `rex`, `tern`, `linux-tern`, and `ghostty` are independent capability modules in `modules/apps/`. Toggle them on any host in [.config/mise/miserc.toml](../.config/mise/miserc.toml) and run `mise run switch` (or preview removing one with `mise -E <name> bootstrap unapply --dry-run`).
 
 - **`herdr`**: installs `Herdr.app`, `hc`, `terminal-browser`, and the `terminal-browser` Herdr socket LaunchAgent.
 - **`rex`**: opt-in (`"rex"`), installs `Rex.app`, exposes the Rex Server CLI on `PATH`, and links `~/.config/rex/init.lua`.
-- **`tern`**: merges font/theme defaults into `~/Library/Application Support/Tern/settings.json` and exposes `/Applications/Tern.app/Contents/MacOS` on `PATH`. Because `Tern.app` is invite-only, install it once into `/Applications/Tern.app` and let it self-update. Pair with `"ovnfs"` to install `ovnfs` and enable Claude/Codex worktree hooks.
+- **`tern`** (macOS): merges font/theme defaults into `~/Library/Application Support/Tern/settings.json` and exposes `/Applications/Tern.app/Contents/MacOS` on `PATH`. Because `Tern.app` is invite-only, install it once into `/Applications/Tern.app` and let it self-update. Pair with `"ovnfs"` to install `ovnfs` and enable Claude/Codex worktree hooks.
+- **`linux-tern`** (Linux): installs the invite-only Linux tarball staged in `~/.local/share/nomos/archives/Tern-<version>-linux-x86_64.tar.gz` through `mise`'s `http:` backend (SHA-256 verified, with `postinstall` running `tern register`), merges shared defaults plus `auto_update: false` and `desktop_integration: false` into `~/.config/tern/settings.json`, and sets `so.stencil.tern.desktop` first in `~/.config/xdg-terminals.list` with Ghostty and Foot as fallbacks. To upgrade before a public release ships, stage the new tarball in `~/.local/share/nomos/archives/`, bump `version` and `checksum` in [modules/apps/tern/mise.linux-tern.toml](../modules/apps/tern/mise.linux-tern.toml), and run `mise run switch`.
 
 ## `memory-wiki`
 

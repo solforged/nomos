@@ -1,3 +1,4 @@
 # nomos Wayland session overrides loaded by UWSM after /usr/share/uwsm/env.d/10-omarchy.
-export TERMINAL=ghostty
+# Keep TERMINAL delegated to xdg-terminal-exec so ~/.config/xdg-terminals.list is the sole owner.
+export TERMINAL=xdg-terminal-exec
 export EDITOR=nvim

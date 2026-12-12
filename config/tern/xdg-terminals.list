@@ -1,0 +1,5 @@
+# Terminal emulator preference order for xdg-terminal-exec.
+# First found and valid terminal wins; Ghostty and Foot remain as fallbacks.
+so.stencil.tern.desktop
+com.mitchellh.ghostty.desktop
+foot.desktop

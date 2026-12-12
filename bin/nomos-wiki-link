@@ -32,7 +32,11 @@ if [ -d "$HOME/.omp/agent" ] && [ -f "$repo/omp/extension.ts" ]; then
     ln -sfn "$repo/omp/extension.ts" "$HOME/.omp/agent/extensions/memory-wiki.ts"
 fi
 
-tern_dir="$HOME/Library/Application Support/Tern"
+if [ "$(uname -s)" = "Darwin" ]; then
+    tern_dir="$HOME/Library/Application Support/Tern"
+else
+    tern_dir="${XDG_CONFIG_HOME:-$HOME/.config}/tern"
+fi
 if [ -d "$tern_dir" ] && [ -d "$repo/tern" ]; then
     mkdir -p "$tern_dir/plugins"
     printf '%s\n' "$repo/tern" >"$tern_dir/plugins/memory-wiki.path"
