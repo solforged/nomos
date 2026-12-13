@@ -1,0 +1,17 @@
+# Managed by nomos via mise.
+# The `data` share on the codex NAS over the tailnet. mnt-codex-data.automount
+# mounts it on first access, so boot never waits on Tailscale. The password
+# lives in /etc/nomos/codex-smb.cred (root, 0600), written once by a bootstrap
+# hook. Option changes apply at the next mount: `sudo umount /mnt/codex/data`.
+
+[Unit]
+Description=codex NAS data share
+Wants=network-online.target
+After=network-online.target tailscaled.service
+
+[Mount]
+What=//codex.ostrich-rigel.ts.net/data
+Where=/mnt/codex/data
+Type=cifs
+Options=username=sol,domain=WORKGROUP,credentials=/etc/nomos/codex-smb.cred,uid=admin,gid=admin,file_mode=0644,dir_mode=0755,iocharset=utf8,nosuid,nodev,noexec
+TimeoutSec=30

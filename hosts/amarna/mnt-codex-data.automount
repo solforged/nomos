@@ -1,0 +1,11 @@
+# Managed by nomos via mise.
+# Mounts the codex NAS data share (mnt-codex-data.mount) on first access.
+
+[Unit]
+Description=Automount the codex NAS data share
+
+[Automount]
+Where=/mnt/codex/data
+
+[Install]
+WantedBy=remote-fs.target

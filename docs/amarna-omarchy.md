@@ -113,6 +113,8 @@ Run the first apply from an interactive terminal. If `amarna` needs a Tailscale 
 
 If sign-in times out or you ran bootstrap unattended, finish enrollment from a local terminal with `sudo tailscale up --ssh=false`.
 
+Bootstrap also mounts the codex NAS's `data` share at `/mnt/codex/data` over the tailnet, on first access, so boot never waits for Tailscale. The first interactive run stores the SMB password in `/etc/nomos/codex-smb.cred` (root, `0600`). It reads the password from GNOME Keyring if GNOME Files saved it there, and asks for it otherwise. To change the password, delete that file and run bootstrap again.
+
 ## Step 5: Post-bootstrap one-time setup
 
 1. Restore `~/.ssh/id_ed25519_github` and `~/.config/fnox/age.txt` with `0600` permissions.

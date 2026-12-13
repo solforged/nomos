@@ -1,5 +1,8 @@
 # amarna — bare-metal x86_64 Omarchy Linux workstation (Ryzen 9 9950X, RTX PRO 6000 Blackwell).
 
+[bootstrap.packages]
+"pacman:cifs-utils" = { os = "linux" }
+
 [bootstrap.files."/etc/nomos/tailnet-ssh-authorized-keys"]
 source = "authorized_keys"
 owner = "root"
@@ -13,6 +16,47 @@ owner = "root"
 group = "root"
 mode = "0644"
 os = "linux"
+
+# The codex NAS `data` share at /mnt/codex/data, mounted on first access.
+[bootstrap.files."/etc/systemd/system/mnt-codex-data.mount"]
+source = "mnt-codex-data.mount"
+owner = "root"
+group = "root"
+mode = "0644"
+os = "linux"
+notify = ["mnt-codex-data.automount"]
+
+[bootstrap.files."/etc/systemd/system/mnt-codex-data.automount"]
+source = "mnt-codex-data.automount"
+owner = "root"
+group = "root"
+mode = "0644"
+os = "linux"
+notify = ["mnt-codex-data.automount"]
+
+# Restarting the automount would not remount the share; unit edits wait for the next mount.
+[bootstrap.services."mnt-codex-data.automount"]
+state = "running"
+enabled = true
+on_change = "none"
+
+[bootstrap.hooks.final]
+description = "Store the codex SMB password if it is missing"
+# Takes the password GNOME Files saved when it mounted the share, else asks for it.
+run = '''
+set -eu
+cred=/etc/nomos/codex-smb.cred
+if [ "$(uname -s)" != Linux ] || [ -s "$cred" ]; then
+    exit 0
+fi
+if [ ! -t 0 ] || [ "{{ bootstrap.host.remote }}" = true ]; then
+    printf '%s\n' "codex: $cred is missing; rerun mise bootstrap from a local terminal to store it" >&2
+    exit 0
+fi
+password="$(secret-tool lookup protocol smb server codex.ostrich-rigel.ts.net user sol 2>/dev/null)" ||
+    password="$(systemd-ask-password 'SMB password for sol@codex:')"
+printf 'password=%s\n' "$password" | sudo sh -c 'umask 077 && cat > "$1"' sh "$cred"
+'''
 
 [dotfiles]
 "~/.config/hypr/monitors.lua" = "monitors.lua"
