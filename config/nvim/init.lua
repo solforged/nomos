@@ -6,5 +6,8 @@ if vim.uv.fs_stat(mise_shims) and not vim.tbl_contains(vim.split(vim.env.PATH or
   vim.env.PATH = mise_shims .. ":" .. (vim.env.PATH or "")
 end
 
+-- Hook into Tern before plugins load, so its colors are in place when the colorscheme loads.
+require("config.tern").setup()
+
 -- Bootstrap lazy.nvim, LazyVim, and user plugins.
 require("config.lazy")
