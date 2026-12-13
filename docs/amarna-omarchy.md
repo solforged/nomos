@@ -94,6 +94,8 @@ Run these steps once on the freshly installed desktop before applying `nomos`:
 
 Before the first apply, restore `~/.local/share/nomos/archives/Tern-<version>-linux-x86_64.tar.gz` from backup on `amarna`. Use the version and SHA-256 in [the Linux Tern module](../modules/apps/tern/mise.linux-tern.toml). Neither Git nor a remote deploy supplies this archive.
 
+Bootstrap also deploys the `github-dark` and `github-light` Omarchy themes (Primer palette, matching Neovim's `github_dark_default` and `github_light_default`) from `config/omarchy/themes/`, and sets `github-dark` unless the host is already on either GitHub theme. Omarchy has no light/dark mode switch, so Light is a manual `omarchy theme set github-light` and Dark is `omarchy theme set github-dark`. The wallpapers are solid GitHub canvas colors. After editing a `colors.toml`, re-run `omarchy theme set <slug>`. The browser policy and boot splash retints need `pkexec`; if `omarchy theme set` reports them as failed (as from an agent shell), re-run it from a desktop terminal.
+
 Bootstrap enables Omarchy's graphical SSH agent (`gcr-ssh-agent.socket`). Log out and back in after applying to pick it up in desktop apps and terminals. The first use of a passphrase-protected key offers to remember its passphrase in GNOME Keyring; bootstrap does not store any passphrases.
 
 Clone `nomos`, preview the plan, and apply from an Omarchy desktop terminal. Bootstrap adds the built-in Tailscale widget next to the network indicator, leaving it in place if it's already on the bar. If you bootstrap outside the desktop, add it later from an Omarchy terminal with `omarchy bar put omarchy.tailscale --after omarchy.network`.

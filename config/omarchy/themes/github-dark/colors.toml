@@ -1,0 +1,33 @@
+# GitHub Dark Default, from the same Primer palette as github-nvim-theme's
+# github_dark_default so the desktop and Neovim match.
+mode = "dark"
+
+accent = "#2f81f7"
+selection = "#1e4273"
+muted = "#6e7681"
+
+background = "#0d1117"
+dark_background = "#010409"
+darker_background = "#010409"
+lighter_background = "#161b22"
+
+foreground = "#e6edf3"
+dark_foreground = "#7d8590"
+light_foreground = "#f0f6fc"
+bright_foreground = "#ffffff"
+
+red = "#ff7b72"
+yellow = "#d29922"
+orange = "#f0883e"
+green = "#3fb950"
+cyan = "#76e3ea"
+blue = "#58a6ff"
+magenta = "#bc8cff"
+brown = "#9e6a03"
+
+bright_red = "#ffa198"
+bright_yellow = "#e3b341"
+bright_green = "#56d364"
+bright_cyan = "#b3f0ff"
+bright_blue = "#79c0ff"
+bright_magenta = "#d2a8ff"

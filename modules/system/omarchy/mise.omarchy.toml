@@ -16,10 +16,15 @@ os = "linux"
 content = "SSH_AUTH_SOCK=$XDG_RUNTIME_DIR/gcr/ssh\n"
 
 [bootstrap.hooks.final]
-description = "Add Tailscale beside the Omarchy network indicator"
+description = "Add Tailscale beside the Omarchy network indicator and default to the GitHub Dark theme"
+# GitHub Light is a manual `omarchy theme set github-light`; a host already on either GitHub theme keeps it.
 run = '''
 if [ "$(uname -s)" = Linux ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
-    exec omarchy bar put omarchy.tailscale --after omarchy.network
+    omarchy bar put omarchy.tailscale --after omarchy.network
+    case "$(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null)" in
+    github-dark | github-light) ;;
+    *) omarchy theme set github-dark ;;
+    esac
 fi
 '''
 
@@ -29,6 +34,10 @@ fi
 "~/.config/hypr/input.lua" = "../../../config/omarchy/hypr/input.lua"
 "~/.config/hypr/looknfeel.lua" = "../../../config/omarchy/hypr/looknfeel.lua"
 "~/.config/hypr/autostart.lua" = "../../../config/omarchy/hypr/autostart.lua"
+"~/.config/omarchy/themes/github-dark/colors.toml" = "../../../config/omarchy/themes/github-dark/colors.toml"
+"~/.config/omarchy/themes/github-dark/backgrounds/1-github-dark.png" = "../../../config/omarchy/themes/github-dark/backgrounds/1-github-dark.png"
+"~/.config/omarchy/themes/github-light/colors.toml" = "../../../config/omarchy/themes/github-light/colors.toml"
+"~/.config/omarchy/themes/github-light/backgrounds/1-github-light.png" = "../../../config/omarchy/themes/github-light/backgrounds/1-github-light.png"
 "~/.config/uwsm/env.d/20-nomos" = "../../../config/omarchy/uwsm-env"
 "~/.config/brave-flags.conf" = "../../../config/linux/brave-flags.conf"
 "~/.config/obsidian/user-flags.conf" = "../../../config/linux/obsidian-user-flags.conf"
