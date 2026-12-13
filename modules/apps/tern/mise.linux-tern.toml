@@ -18,5 +18,7 @@ os = ["linux"]
 [dotfiles]
 "~/.config/tern/settings.json/defaults" = { source = "../../../config/tern/defaults.json", merge = "missing" }
 "~/.config/tern/settings.json/nomos" = { source = "../../../config/tern/settings.json", merge = true }
+"~/.config/tern/themes/github-dark.css" = "../../../config/tern/themes/github-dark.css"
+"~/.config/tern/themes/github-light.css" = "../../../config/tern/themes/github-light.css"
 "~/.config/tern/settings.json/linux" = { source = "../../../config/tern/linux-settings.json", merge = true }
 "~/.config/xdg-terminals.list" = "../../../config/tern/xdg-terminals.list"

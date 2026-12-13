@@ -1,3 +1,5 @@
 {
-  "crash_reports": false
+  "crash_reports": false,
+  "theme_dark": "github-dark",
+  "theme_light": "github-light"
 }
