@@ -81,6 +81,9 @@ pitchfork logs <daemon>
 # Open pitchfork interactive dashboard
 pitchfork tui
 
+# Open the Tessera hub in Tern
+tessera open
+
 # Look up a concept in memory-wiki
 wiki lookup <name>
 

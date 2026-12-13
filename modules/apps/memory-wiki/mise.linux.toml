@@ -1,0 +1,4 @@
+# Linux memory-wiki additions: gocryptfs for encrypted private areas.
+
+[bootstrap.packages]
+"pacman:gocryptfs" = { os = "linux" }

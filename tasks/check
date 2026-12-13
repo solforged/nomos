@@ -95,9 +95,10 @@ for env_name in hyperion aster sigil amarna rex; do
 
         # Plans filter native resources by the OS running this check, not the profile.
         | [$plan.resources[].id | "\(.kind):\(.name)"]
-        | expect("repo:\($ENV.HOME)/.local/share/nomos/memory-wiki"; $host != "rex")
+        | expect("repo:\($ENV.HOME)/.local/share/nomos/tessera"; $host != "rex")
         | if $os == "Linux" then
             expect("package:pacman:btop"; true)
+            | expect("package:pacman:gocryptfs"; $amarna)
             | expect("package:pacman:zsh"; $amarna)
             | expect("file:/etc/ssh/sshd_config.d/05-nomos-tailnet.conf"; $amarna)
             | expect("service:sshd"; $amarna)

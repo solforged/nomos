@@ -1,10 +1,14 @@
-# memory-wiki CLI repo checkout, agent hooks, and periodic background sync.
+# Tessera repo checkout (skills/omp/tern), wiki compat shim, agent hooks, and periodic background sync.
+# Once solforged/tessera v2.0.0 is tagged on GitHub Releases, uncomment [tools] below
+# (major pin "2" ensures mise never pulls archived v0.5.1).
+# [tools]
+# "github:solforged/tessera" = "2"
 
 [bootstrap.repos]
-"~/.local/share/nomos/memory-wiki" = { url = "https://github.com/solforged/memory-wiki.git", ref = "main" }
+"~/.local/share/nomos/tessera" = { url = "https://github.com/solforged/tessera.git", ref = "main" }
 
 [bootstrap.hooks.final]
-description = "Link memory-wiki skills and extensions"
+description = "Link Tessera skills, omp extension, and Tern plugin"
 # A signed pull runs hooks as root, but the helper belongs to the target account.
 run = '''
 if [ "$(id -u)" = 0 ]; then

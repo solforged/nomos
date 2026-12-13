@@ -1,19 +1,17 @@
 #!/bin/sh
-# Wrapper for the memory-wiki CLI checked out by mise [bootstrap.repos].
+# Wrapper exposing Tessera's drop-in `wiki` CLI compatibility mode.
 set -eu
 
 data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
-repo="$data_home/nomos/memory-wiki"
-if [ ! -f "$repo/bin/wiki.js" ] && [ -f "$HOME/src/memory-wiki/bin/wiki.js" ]; then
-    repo="$HOME/src/memory-wiki"
-fi
-if [ ! -f "$repo/bin/wiki.js" ]; then
-    printf 'error: memory-wiki checkout not found at %s\n' "$repo" >&2
+if [ -x "$HOME/.local/bin/tessera" ]; then
+    tessera_bin="$HOME/.local/bin/tessera"
+elif [ -x "$data_home/mise/shims/tessera" ]; then
+    tessera_bin="$data_home/mise/shims/tessera"
+elif command -v tessera >/dev/null 2>&1; then
+    tessera_bin="$(command -v tessera)"
+else
+    printf 'error: tessera binary not found (install via mise or ~/.local/bin/tessera)\n' >&2
     exit 1
 fi
 
-if [ ! -f "$repo/node_modules/yaml/package.json" ]; then
-    npm --prefix "$repo" install --omit=dev --no-package-lock --no-audit --no-fund >/dev/null
-fi
-
-exec node "$repo/bin/wiki.js" "$@"
+TESSERA_COMPAT=wiki exec "$tessera_bin" "$@"
