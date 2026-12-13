@@ -1,0 +1,7 @@
+schema = 1
+id = "nomos-nvim"
+name = "Neovim"
+version = "0.1.0"
+description = "Open files from the Files pane, the palette and file links in the Neovim of the focused tab."
+icon = "app-vim"
+window = "window.luau"

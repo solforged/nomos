@@ -20,5 +20,6 @@ os = ["linux"]
 "~/.config/tern/settings.json/nomos" = { source = "../../../config/tern/settings.json", merge = true }
 "~/.config/tern/themes/github-dark.css" = "../../../config/tern/themes/github-dark.css"
 "~/.config/tern/themes/github-light.css" = "../../../config/tern/themes/github-light.css"
+"~/.config/tern/plugins/nomos-nvim" = { source = "../../../config/tern/plugins/nomos-nvim", mode = "symlink" }
 "~/.config/tern/settings.json/linux" = { source = "../../../config/tern/linux-settings.json", merge = true }
 "~/.config/xdg-terminals.list" = "../../../config/tern/xdg-terminals.list"

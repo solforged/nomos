@@ -10,3 +10,4 @@ _.path = ["/Applications/Tern.app/Contents/MacOS"]
 "~/Library/Application Support/Tern/settings.json/nomos" = { source = "../../../config/tern/settings.json", merge = true }
 "~/Library/Application Support/Tern/themes/github-dark.css" = "../../../config/tern/themes/github-dark.css"
 "~/Library/Application Support/Tern/themes/github-light.css" = "../../../config/tern/themes/github-light.css"
+"~/Library/Application Support/Tern/plugins/nomos-nvim" = { source = "../../../config/tern/plugins/nomos-nvim", mode = "symlink" }
