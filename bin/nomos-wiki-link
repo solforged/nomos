@@ -1,6 +1,6 @@
 #!/bin/sh
-# Idempotently link memory-wiki skills, omp extension, and Tern plugin from
-# the repository managed by [bootstrap.repos].
+# Idempotently link memory-wiki skills, omp extension, Tern plugin, and Hermes
+# Agent memory provider from the repository managed by [bootstrap.repos].
 set -eu
 
 case "$#:${1-}" in
@@ -78,6 +78,11 @@ else
 fi
 if [ -d "$tern_dir" ] && [ -d "$repo/tern" ]; then
     ensure_entry "$repo/tern" "$tern_dir/plugins/memory-wiki.path" marker
+fi
+
+hermes_home="${HERMES_HOME:-$HOME/.hermes}"
+if [ -d "$hermes_home" ] && [ -f "$repo/hermes/__init__.py" ]; then
+    ensure_entry "$repo/hermes" "$hermes_home/plugins/memory-wiki" link
 fi
 
 printf 'ok: memory-wiki skills and extensions point to %s\n' "$repo"

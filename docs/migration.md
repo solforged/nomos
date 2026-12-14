@@ -111,7 +111,7 @@ Open a new terminal window and verify the cutover:
 
 ## Step 5: Post-cutover one-time steps
 
-Bootstrap links the `memory-wiki` skills, `omp` extension, and Tern plugin for existing clients. Run `nomos-wiki-link` if you install a client later.
+Bootstrap links the `memory-wiki` skills, `omp` extension, Tern plugin, and Hermes Agent memory provider for existing clients. Run `nomos-wiki-link` if you install a client later.
 
 1. On `hyperion`, re-link private `pi-mono` extensions:
 

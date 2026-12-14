@@ -169,11 +169,11 @@ mise -C ~/src/pi-mono run install -- --with predict --with herdr-title --with an
 
 `modules/apps/memory-wiki` clones `solforged/memory-wiki` via `[bootstrap.repos]` into `~/.local/share/nomos/memory-wiki`, installs `~/.local/bin/wiki` and agent hooks, registers the Obsidian vault on workstations, and configures `launchd` agents (sync every 10m; hourly leaf `dream` on workstations; overnight `03:15`/`05:00` consolidation on `sigil`).
 
-The final bootstrap hook automatically links the skills, `omp` extension, and Tern plugin for installed clients. Run `nomos-wiki-link --check` to inspect the links without changing anything. Rerun `nomos-wiki-link` after installing a client or moving a conflicting entry aside.
+The final bootstrap hook automatically links the skills, `omp` extension, Tern plugin, and Hermes Agent memory provider for installed clients. Run `nomos-wiki-link --check` to inspect the links without changing anything. Rerun `nomos-wiki-link` after installing a client or moving a conflicting entry aside.
 
 ## Hermes Agent
 
-`modules/ai/hermes-agent` is an opt-in capability (`"hermes-agent"` in `.config/mise/miserc.toml`, enabled on `hyperion`). It merges `fnox` MCP, `auth.adopt_external_logins: false`, and `skills.external_dirs` into `~/.hermes/config.yaml`, links `config/agents/AGENTS.md` to `~/.hermes/SOUL.md`, deploys shared skills to `~/.local/share/nomos/hermes-skills`, and registers a `dev.mise.hermes-gateway` LaunchAgent.
+`modules/ai/hermes-agent` is an opt-in capability (`"hermes-agent"` in `.config/mise/miserc.toml`, enabled on `hyperion`). It merges `fnox` MCP, `auth.adopt_external_logins: false`, `memory.provider: memory-wiki`, and `skills.external_dirs` into `~/.hermes/config.yaml`, links `config/agents/AGENTS.md` to `~/.hermes/SOUL.md`, deploys shared skills to `~/.local/share/nomos/hermes-skills`, and registers a `dev.mise.hermes-gateway` LaunchAgent.
 
 Because Hermes bundles its own pinned Python 3.14 and `uv` runtime, install the app once after bootstrap:
 
