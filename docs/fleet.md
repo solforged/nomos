@@ -174,7 +174,7 @@ The final bootstrap hook links the `tessera`, `park`, and `wiki-sync` skills, th
 
 ## Hermes Agent
 
-`modules/ai/hermes-agent` is an opt-in capability (`"hermes-agent"` in `.config/mise/miserc.toml`, enabled on `hyperion`). It merges `fnox` MCP, `auth.adopt_external_logins: false`, `memory.provider: memory-wiki`, and `skills.external_dirs` into `~/.hermes/config.yaml`, links `config/agents/AGENTS.md` to `~/.hermes/SOUL.md`, deploys shared skills to `~/.local/share/nomos/hermes-skills`, and registers a `dev.mise.hermes-gateway` LaunchAgent.
+`modules/ai/hermes-agent` is an opt-in capability (`"hermes-agent"` in `.config/mise/miserc.toml`, enabled on `hyperion`). It merges `fnox` MCP, `auth.adopt_external_logins: false`, `memory.provider: memory-wiki` (with the built-in `MEMORY.md`/`USER.md` stores off), and `skills.external_dirs` into `~/.hermes/config.yaml`, links `config/agents/AGENTS.md` to `~/.hermes/SOUL.md`, deploys shared skills to `~/.local/share/nomos/hermes-skills`, and registers a `dev.mise.hermes-gateway` LaunchAgent.
 
 Because Hermes bundles its own pinned Python 3.14 and `uv` runtime, install the app once after bootstrap:
 

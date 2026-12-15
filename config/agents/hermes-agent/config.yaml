@@ -11,6 +11,10 @@ memory:
   # memory-wiki's provider, which nomos-wiki-link links into ~/.hermes/plugins
   # on every host with the "agents" environment.
   provider: memory-wiki
+  # The wiki replaces the built-in MEMORY.md and USER.md stores (and the memory
+  # tool); its profile entry stands in for USER.md, read on demand.
+  memory_enabled: false
+  user_profile_enabled: false
 
 mcp_servers:
   fnox:
