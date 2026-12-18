@@ -23,6 +23,17 @@ This repository separates application dotfiles (`config/`), user helpers (`bin/`
 
 For a new project, copy the matching template to its root, then run `mise lock` and commit the lockfile. The Bun and Node (pnpm) templates use `mise run install` with an existing dependency lock. For Python, `mise run sync` lets uv create `.venv` with mise's interpreter. Rust builds share the Mr Boxington cache.
 
+## Fresh machine (one-shot)
+
+On a fresh macOS or Linux host, `bootstrap` can run directly over HTTPS without cloning first:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/solforged/nomos/main/bootstrap | sh
+curl -fsSL https://raw.githubusercontent.com/solforged/nomos/main/bootstrap | sh -s -- --host hyperion
+```
+
+On a bare Mac without Xcode Command Line Tools, `bootstrap` installs `mise` via `https://mise.run`, runs `mise bootstrap macos command-line-tools apply` (using `softwareupdate` without the GUI dialog), clones `nomos` into `~/src/nomos` (override with `--dir` or `NOMOS_DIR`), moves any conflicting `~/.config/mise` or managed symlink targets into sibling `*.pre-nomos.<epoch>.<random>/original` backups, links `~/.config/mise`, and runs `mise -E <host> bootstrap --save-env`. `mise` pours Homebrew bottles and casks directly, so no separate Homebrew installation is needed.
+
 ## Existing checkout
 
 Run these commands on the target machine. On `amarna`, [restore the Tern archive](amarna-omarchy.md#step-4-bootstrap-nomos) before applying, then run the first apply from a terminal to authorize the machine in Tailscale.
@@ -33,15 +44,15 @@ Run these commands on the target machine. On `amarna`, [restore the Tern archive
 ./bootstrap
 ```
 
-The previews require `mise` 2026.12.0 or newer. `--check` verifies the host and runs a resource plan without asking for a sudo password. `--dry-run` previews the broader bootstrap, including dotfiles and tools. Neither links the checkout nor saves a host.
+The previews require `mise` 2026.12.0 or newer. `--check` verifies `mise`, `git` (and Xcode Command Line Tools on macOS), the host entry, and a resource plan without asking for a sudo password. `--dry-run` previews backups and the broader bootstrap, including dotfiles and tools. Neither links the checkout, moves backups, nor saves a host.
 
-On apply, `./bootstrap` installs a missing `mise` into `~/.local/bin/mise` via `https://mise.run`. It uses the Mac's local host name or the short Linux hostname. Pass `--host <name>` to select a different [host set](../.config/mise/miserc.toml).
+On apply, `./bootstrap` installs a missing `mise` into `~/.local/bin/mise` via `https://mise.run`, checks `min_version` (upgrading on macOS if older, or stopping with an `omarchy update` reminder on Linux), and installs Xcode Command Line Tools on macOS if missing. It uses the Mac's local host name or the short Linux hostname. Pass `--host <name>` to select a different [host set](../.config/mise/miserc.toml).
 
-The script links `~/.config/mise` to `<repo>/.config/mise`, trusts the checkout's configs, then runs `mise -E <host> bootstrap --save-env`. Mise saves `env` in the gitignored `.config/mise/miserc.local.toml` and keeps other local settings. Move an existing nonempty config directory aside first, or pass `--no-adopt` to run from the checkout without linking or saving a host.
+The script links `~/.config/mise` to `<repo>/.config/mise`, trusts the checkout's configs, moves any real files or directories blocking managed symlinks into `*.pre-nomos.<epoch>.<random>/original` backups, and runs `mise -E <host> bootstrap --save-env`. Mise saves `env` in the gitignored `.config/mise/miserc.local.toml` and keeps other local settings. Pass `--no-backup` to refuse existing conflicts instead of backing them up, or `--no-adopt` to run from the checkout without linking or saving a host.
 
-## Fresh checkout with mise installed
+## Fresh checkout with mise and git installed
 
-Mise can [clone the repository and link its nested config directory](https://mise.jdx.dev/bootstrap/from-repository.html#global-config-elsewhere) in one step. This command **applies** the configuration:
+When `mise` and `git` are already present and `~/.config/mise` is empty, `mise` can also [clone the repository and link its nested config directory](https://mise.jdx.dev/bootstrap/from-repository.html#global-config-elsewhere) directly:
 
 ```sh
 mise -E amarna bootstrap --from https://github.com/solforged/nomos.git --from-dir ~/src/nomos --config-dir .config/mise --save-env

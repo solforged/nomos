@@ -4,12 +4,19 @@ Declarative macOS and Linux fleet configuration built on [mise](https://mise.jdx
 
 ## Bootstrap and apply
 
-Run these commands from a checkout on the target host. On `amarna`, [restore the local Tern tarball](docs/amarna-omarchy.md#step-4-bootstrap-nomos) before applying.
+On a fresh macOS or Linux host (even before Xcode Command Line Tools, Git, or `mise` are installed):
 
 ```sh
-./bootstrap --check            # Verify mise, host entry, and bootstrap plan
-./bootstrap --dry-run          # Preview changes without modifying the host
-./bootstrap                    # Install mise if needed, adopt .config/mise, and apply
+curl -fsSL https://raw.githubusercontent.com/solforged/nomos/main/bootstrap | sh
+curl -fsSL https://raw.githubusercontent.com/solforged/nomos/main/bootstrap | sh -s -- --host hyperion
+```
+
+Or run from an existing checkout on the target host. On `amarna`, [restore the local Tern tarball](docs/amarna-omarchy.md#step-4-bootstrap-nomos) before applying.
+
+```sh
+./bootstrap --check            # Verify mise, git, host entry, and bootstrap plan
+./bootstrap --dry-run          # Preview backups and changes without modifying the host
+./bootstrap                    # Install mise/CLT if needed, back up conflicts, adopt, and apply
 ./bootstrap --host hyperion    # Override hostname detection
 ```
 

@@ -66,29 +66,7 @@ Run these steps once on the freshly installed desktop before applying `nomos`:
    sudo ufw delete allow 53317/udp
    ```
 
-6. Move aside Omarchy's one-shot `/etc/skel` dotfiles that `nomos` owns directly so `./bootstrap` links them cleanly:
-
-   ```sh
-   mkdir -p ~/.config/omarchy-skel-backup
-   for p in \
-       ~/.config/btop/btop.conf \
-       ~/.config/ghostty/config \
-       ~/.config/git/config \
-       ~/.config/herdr/config.toml \
-       ~/.config/hypr/autostart.lua \
-       ~/.config/hypr/bindings.lua \
-       ~/.config/hypr/hyprland.lua \
-       ~/.config/hypr/input.lua \
-       ~/.config/hypr/looknfeel.lua \
-       ~/.config/hypr/monitors.lua \
-       ~/.config/lazygit/config.yml \
-       ~/.config/nvim \
-       ~/.config/obsidian/user-flags.conf; do
-       [ -e "$p" ] && mv "$p" ~/.config/omarchy-skel-backup/
-   done
-   ```
-
-   If `~/.config/mise` exists and is non-empty, move it aside to `~/.config/mise.bak` as well.
+6. `bootstrap` moves pre-existing `~/.config/mise` and stock Omarchy files that block managed symlinks into sibling `*.pre-nomos.<epoch>.<random>/original` backups automatically. Pass `--no-backup` if you prefer to move them aside by hand first.
 
 ## Step 4: Bootstrap `nomos`
 

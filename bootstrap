@@ -1,35 +1,39 @@
 #!/bin/sh
-# Idempotent bootstrap for this mise fleet repository:
-#   Stage 0: ensure mise is installed (~/.local/bin/mise or on PATH).
-#   Stage 1: link .config/mise and let `mise bootstrap --save-env` save this host.
-# Assumes POSIX sh and curl (with scutil on macOS or uname on Linux).
+# Idempotent bootstrap for this mise fleet repository.
+# Works from a local checkout (`./bootstrap`) or one-shot via curl:
+#   curl -fsSL https://raw.githubusercontent.com/solforged/nomos/main/bootstrap | sh
+#
+# Stage 0: ensure mise (>= min_version) and git (Xcode CLT via mise on macOS).
+# Stage 1: clone or reuse checkout, safely back up conflicts, adopt .config/mise,
+#          and run `mise -E <host> bootstrap --save-env`.
 set -eu
 
-REPO_DIR="$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)"
-REPO_MISE_DIR="$REPO_DIR/.config/mise"
+DEFAULT_REPO_URL="https://github.com/solforged/nomos.git"
+DEFAULT_MIN_MISE_VERSION="2026.12.0"
 INSTALLER_URL="https://mise.run"
 LOCAL_MISE_BIN="${HOME}/.local/bin/mise"
 
 tmp_dir=""
+conflict_preview=0
 
 usage() {
     cat <<'EOF'
-Usage: ./bootstrap [--check] [--dry-run] [--host <name>] [--no-adopt] [-h|--help]
+Usage: bootstrap [OPTIONS]
 
-Idempotently ensures mise is installed, adopts .config/mise as your global
-mise config, selects this host's environment set, and applies the fleet config.
+Works from a local checkout (`./bootstrap`) or one-shot on a fresh machine:
+  curl -fsSL https://raw.githubusercontent.com/solforged/nomos/main/bootstrap | sh
+  curl -fsSL https://raw.githubusercontent.com/solforged/nomos/main/bootstrap | sh -s -- --host hyperion
 
 Options:
-  --check        Verify mise installation, host entry, and bootstrap plan only.
-  --dry-run      Run `mise bootstrap --dry-run` without modifying the host.
+  --check        Verify mise, git, host entry, and bootstrap plan only.
+  --dry-run      Preview backups and `mise bootstrap --dry-run`.
   --host <name>  Target a host from .config/mise/miserc.toml instead of auto-detecting.
-  --no-adopt     Run from this checkout without linking or saving a host.
+  --dir <path>   Checkout directory when run outside a checkout (default: ~/src/nomos).
+  --repo <url>   Repository URL to clone when run outside a checkout.
+  --update       Pass --update to `mise bootstrap` to fast-forward repos and metadata.
+  --no-adopt     Run from the checkout without linking ~/.config/mise or saving a host.
+  --no-backup    Fail instead of moving conflicting ~/.config/mise or dotfiles aside.
   -h, --help     Show this help message.
-
-After bootstrap:
-  mise bootstrap --dry-run    Preview changes on this host
-  mise bootstrap              Re-apply configuration on this host
-  mise run check              Run repo linters, tests, and plan checks
 EOF
 }
 
@@ -38,10 +42,23 @@ die() {
     exit 1
 }
 
+require_value() {
+    [ "$2" -gt 1 ] || {
+        printf 'error: %s requires a value\n\n' "$1" >&2
+        usage >&2
+        exit 2
+    }
+}
+
 cleanup() {
-    if [ -n "$tmp_dir" ] && [ -d "$tmp_dir" ]; then
-        rm -rf "$tmp_dir"
-    fi
+    [ -n "$tmp_dir" ] && [ -d "$tmp_dir" ] && rm -rf "$tmp_dir"
+}
+
+detect_local_repo() {
+    [ -f "$0" ] || return 1
+    dir="$(CDPATH='' cd -- "$(dirname -- "$0")" 2>/dev/null && pwd)" || return 1
+    [ -f "$dir/.config/mise/config.toml" ] && [ -f "$dir/.config/mise/miserc.toml" ] || return 1
+    printf '%s\n' "$dir"
 }
 
 find_mise_bin() {
@@ -58,17 +75,45 @@ find_mise_bin() {
     fi
 }
 
+installed_mise_version() {
+    "$1" --version 2>/dev/null | awk 'NR == 1 { print $1 }'
+}
+
+read_min_mise_version() {
+    cfg="$1/.config/mise/config.toml"
+    if [ -r "$cfg" ]; then
+        parsed="$(sed -n '/^min_version[[:space:]]*=/{s/^min_version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p;q;}' "$cfg")"
+        [ -z "$parsed" ] || {
+            printf '%s\n' "$parsed"; return 0
+        }
+    fi
+    printf '%s\n' "$DEFAULT_MIN_MISE_VERSION"
+}
+
+# Returns 0 if $1 < $2, 1 if $1 >= $2, 2 if either version is not dotted numeric.
+version_lt() {
+    awk -v have="$1" -v want="$2" '
+        BEGIN {
+            if (have !~ /^[0-9]+(\.[0-9]+)*$/ || want !~ /^[0-9]+(\.[0-9]+)*$/) exit 2
+            na = split(have, a, "."); nb = split(want, b, ".")
+            for (i = 1; i <= (na > nb ? na : nb); i++) {
+                x = (i <= na ? a[i] + 0 : 0); y = (i <= nb ? b[i] + 0 : 0)
+                if (x < y) exit 0
+                if (x > y) exit 1
+            }
+            exit 1
+        }
+    '
+}
+
 validate_host_name() {
     case "$1" in
-        '' | *[!A-Za-z0-9._-]*)
-            die "invalid host name: '$1'"
-            ;;
+        '' | *[!A-Za-z0-9._-]*) die "invalid host name: '$1'" ;;
     esac
 }
 
 detect_host() {
-    os="$1"
-    if [ "$os" = "Darwin" ] && command -v scutil >/dev/null 2>&1; then
+    if [ "$1" = "Darwin" ] && command -v scutil >/dev/null 2>&1; then
         scutil --get LocalHostName
     else
         node="$(uname -n)"
@@ -78,7 +123,6 @@ detect_host() {
 
 install_mise() {
     command -v curl >/dev/null 2>&1 || die "curl is required to download mise"
-
     tmp_base="${TMPDIR:-/tmp}"
     tmp_dir="$(mktemp -d "${tmp_base%/}/nomos-bootstrap.XXXXXX")"
     trap cleanup EXIT
@@ -86,11 +130,8 @@ install_mise() {
     trap 'cleanup; exit 143' TERM
 
     installer="$tmp_dir/mise-install.sh"
-
     printf 'Downloading mise installer from %s...\n' "$INSTALLER_URL"
-    curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
-        "$INSTALLER_URL" -o "$installer"
-
+    curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location "$INSTALLER_URL" -o "$installer"
     printf 'Installing mise into %s...\n' "$LOCAL_MISE_BIN"
     sh "$installer"
 
@@ -102,92 +143,285 @@ install_mise() {
     printf 'Installed: %s\n' "$("$mise_bin" --version)"
 }
 
+check_mise_version() {
+    mode="$1"
+    os="$2"
+    mise_bin="$3"
+    want="$4"
+
+    have="$(installed_mise_version "$mise_bin")"
+    rc=0
+    version_lt "$have" "$want" || rc=$?
+    [ "$rc" -ne 1 ] || return 0
+    if [ "$rc" -eq 2 ]; then
+        [ "$mode" = "apply" ] || die "cannot verify mise version '$have'; install mise >= $want and retry"
+        return 0
+    fi
+
+    if [ "$mode" != "apply" ]; then
+        if [ "$os" = "Linux" ]; then
+            die "mise $have is older than $want; run 'omarchy update' (or upgrade mise) and retry"
+        fi
+        die "mise $have is older than $want; run 'mise self-update' (or 'brew upgrade mise') and retry"
+    fi
+
+    case "$os:$mise_bin" in
+        Darwin:/opt/homebrew/* | Darwin:/usr/local/*)
+            if command -v brew >/dev/null 2>&1; then
+                printf 'mise %s is older than %s; running brew upgrade mise...\n' "$have" "$want"
+                brew upgrade mise || true
+            else
+                printf 'mise %s is older than %s; running mise self-update...\n' "$have" "$want"
+                "$mise_bin" self-update --yes || true
+            fi
+            ;;
+        Darwin:* | Linux:"${HOME}/.local/bin/"*)
+            printf 'mise %s is older than %s; running mise self-update...\n' "$have" "$want"
+            "$mise_bin" self-update --yes || true
+            ;;
+        *)
+            die "mise $have is older than $want; run 'omarchy update' (or upgrade system mise) and retry"
+            ;;
+    esac
+
+    have="$(installed_mise_version "$mise_bin")"
+    rc=0
+    version_lt "$have" "$want" || rc=$?
+    [ "$rc" -ne 0 ] || die "mise $have is still older than $want after update; upgrade mise manually and retry"
+}
+
+has_git() {
+    if [ "$1" = "Darwin" ]; then
+        # Check xcode-select first so /usr/bin/git never triggers the GUI CLT dialog.
+        xcode-select -p >/dev/null 2>&1 && git --version >/dev/null 2>&1
+    else
+        command -v git >/dev/null 2>&1
+    fi
+}
+
+ensure_git() {
+    mode="$1"
+    os="$2"
+    mise_bin="$3"
+    need_checkout="$4"
+
+    if has_git "$os"; then
+        printf 'ok: git ready\n'
+        return 0
+    fi
+
+    if [ "$os" = "Darwin" ]; then
+        if [ "$mode" != "apply" ]; then
+            printf 'not installed: Xcode Command Line Tools (git) are missing; apply installs them via mise\n'
+            [ "$need_checkout" -eq 0 ] || exit 1
+            return 0
+        fi
+        printf 'Installing Xcode Command Line Tools via mise (no GUI dialog)...\n'
+        "$mise_bin" bootstrap macos command-line-tools apply
+        has_git "$os" || die "Xcode Command Line Tools installation finished, but git is still unavailable"
+        printf 'ok: Xcode Command Line Tools and git installed\n'
+        return 0
+    fi
+
+    if [ "$mode" != "apply" ]; then
+        printf 'not installed: git is not present on this host\n'
+        [ "$need_checkout" -eq 0 ] || exit 1
+        return 0
+    fi
+    command -v pacman >/dev/null 2>&1 || die "git is required; install git and retry"
+    printf 'Installing git via pacman...\n'
+    # Never -Sy here: partial upgrades are unsupported on Arch/Omarchy.
+    sudo pacman -S --needed --noconfirm git
+    has_git "$os" || die "pacman finished, but git is still unavailable"
+}
+
+ensure_checkout() {
+    mode="$1"
+    repo_url="$2"
+    repo_dir="$3"
+
+    if [ -f "$repo_dir/.config/mise/config.toml" ] && [ -f "$repo_dir/.config/mise/miserc.toml" ]; then
+        return 0
+    fi
+    [ "$mode" = "apply" ] || die "checkout not found at $repo_dir; run without --$mode to clone $repo_url, or clone first to preview"
+
+    if [ -e "$repo_dir" ]; then
+        if [ ! -d "$repo_dir" ] || [ -n "$(ls -A "$repo_dir")" ]; then
+            die "$repo_dir already exists and is not a nomos checkout; pass --dir <path> or move it aside"
+        fi
+        rmdir "$repo_dir"
+    fi
+    mkdir -p "$(dirname -- "$repo_dir")"
+    printf 'Cloning %s into %s...\n' "$repo_url" "$repo_dir"
+    git clone "$repo_url" "$repo_dir"
+}
+
+backup_path() {
+    target="$1"
+    case "$target" in
+        '' | / | */ | *//* | */./* | */../* | */. | */..) die "refusing to back up unsafe path: $target" ;;
+        /*) ;;
+        *) die "refusing to back up relative path: $target" ;;
+    esac
+    container="$(mktemp -d "${target}.pre-nomos.$(date +%s).XXXXXX")" ||
+        die "cannot reserve backup directory for $target"
+    dest="$container/original"
+    if ! mv -- "$target" "$dest"; then
+        rmdir "$container" 2>/dev/null || true
+        die "cannot move $target to $dest"
+    fi
+    printf 'backed up: %s -> %s\n' "$target" "$dest"
+}
+
 adopt_global_config() {
+    mode="$1"
+    repo_mise_dir="$2"
+    allow_backup="$3"
     target_dir="${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}"
 
-    if [ -L "$target_dir" ]; then
-        current_target="$(readlink "$target_dir")"
-        [ "$current_target" = "$REPO_MISE_DIR" ] ||
-            die "$target_dir is a symlink to $current_target (expected $REPO_MISE_DIR); move it aside first"
-        printf 'ok: %s already links to %s\n' "$target_dir" "$REPO_MISE_DIR"
-        return
-    fi
-    if [ -e "$target_dir" ] && { [ ! -d "$target_dir" ] || [ -n "$(ls -A "$target_dir")" ]; }; then
-        die "$target_dir already exists and is not empty; back it up or move it aside before adopting"
-    fi
-    if [ "$1" != "apply" ]; then
-        printf 'would link: %s -> %s\n' "$target_dir" "$REPO_MISE_DIR"
-        return
+    if [ -L "$target_dir" ] && [ "$(readlink "$target_dir")" = "$repo_mise_dir" ]; then
+        printf 'ok: %s already links to %s\n' "$target_dir" "$repo_mise_dir"
+        return 0
     fi
 
-    if [ -d "$target_dir" ]; then
+    needs_backup=0
+    if [ -L "$target_dir" ] || { [ -e "$target_dir" ] && { [ ! -d "$target_dir" ] || [ -n "$(ls -A "$target_dir")" ]; }; }; then
+        needs_backup=1
+        [ "$allow_backup" -eq 1 ] || die "$target_dir already exists and is not empty; back it up or move it aside before adopting"
+    fi
+
+    if [ "$mode" != "apply" ]; then
+        if [ "$needs_backup" -eq 1 ]; then
+            printf 'would back up and link: %s -> %s\n' "$target_dir" "$repo_mise_dir"
+        else
+            printf 'would link: %s -> %s\n' "$target_dir" "$repo_mise_dir"
+        fi
+        return 0
+    fi
+
+    if [ "$needs_backup" -eq 1 ]; then
+        backup_path "$target_dir"
+    elif [ -d "$target_dir" ]; then
         rmdir "$target_dir"
     else
-        mkdir -p "$(dirname "$target_dir")"
+        mkdir -p "$(dirname -- "$target_dir")"
     fi
-    ln -s "$REPO_MISE_DIR" "$target_dir"
-    printf 'linked: %s -> %s\n' "$target_dir" "$REPO_MISE_DIR"
+    ln -s "$repo_mise_dir" "$target_dir"
+    printf 'linked: %s -> %s\n' "$target_dir" "$repo_mise_dir"
 }
 
 trust_repo_configs() {
     mise_bin="$1"
+    repo_dir="$2"
+    repo_mise_dir="$repo_dir/.config/mise"
     for cfg in \
-        "$REPO_DIR/mise.toml" \
-        "$REPO_MISE_DIR"/config*.toml \
-        "$REPO_MISE_DIR"/conf.d/*/*.toml \
-        "$REPO_DIR"/modules/*/*.toml \
-        "$REPO_DIR"/modules/*/*/*.toml \
-        "$REPO_DIR"/hosts/*/*.toml; do
+        "$repo_dir/mise.toml" \
+        "$repo_mise_dir"/config*.toml \
+        "$repo_mise_dir"/conf.d/*/*.toml \
+        "$repo_dir"/modules/*/*.toml \
+        "$repo_dir"/modules/*/*/*.toml \
+        "$repo_dir"/hosts/*/*.toml; do
         [ -f "$cfg" ] || continue
         "$mise_bin" trust --yes "$cfg" >/dev/null
     done
 }
 
-print_path_hint_if_needed() {
-    if ! command -v mise >/dev/null 2>&1; then
-        printf 'note: mise is not on PATH in this shell yet.\n'
-        printf '      open a new shell, or run:\n'
-        # shellcheck disable=SC2016
-        printf '        export PATH="$HOME/.local/bin:$PATH"\n'
+extract_symlink_differs() {
+    if command -v jq >/dev/null 2>&1; then
+        jq -r '.files[]? | select(.mode == "symlink" and .state == "differs") | .target'
+    elif command -v python3 >/dev/null 2>&1; then
+        python3 -c 'import json,sys; [print(f["target"]) for f in json.load(sys.stdin).get("files",[]) if f.get("mode")=="symlink" and f.get("state")=="differs" and isinstance(f.get("target"),str)]'
+    else
+        return 2
     fi
+}
+
+handle_dotfile_conflicts() {
+    mode="$1"
+    mise_bin="$2"
+    host="$3"
+    allow_backup="$4"
+    conflict_preview=0
+
+    [ "$mode" != "check" ] || return 0
+    status_json="$("$mise_bin" -E "$host" dot status --json)" ||
+        die "failed to inspect dotfile state before $mode"
+
+    rc=0
+    targets="$(printf '%s\n' "$status_json" | extract_symlink_differs)" || rc=$?
+    if [ "$rc" -eq 2 ]; then
+        printf 'note: neither jq nor python3 found; skipping automatic dotfile conflict backup\n' >&2
+        return 0
+    elif [ "$rc" -ne 0 ]; then
+        die "failed to parse dotfile status output"
+    fi
+    [ -n "$targets" ] || return 0
+
+    old_ifs="$IFS"
+    IFS='
+'
+    set -f
+    for raw_target in $targets; do
+        case "$raw_target" in
+            [~]/*) resolved="${HOME}/${raw_target#\~/}" ;;
+            /*) resolved="$raw_target" ;;
+            *) continue ;;
+        esac
+        if [ -e "$resolved" ] && [ ! -L "$resolved" ]; then
+            if [ "$allow_backup" -eq 0 ]; then
+                set +f
+                IFS="$old_ifs"
+                die "conflicting path blocks symlink: $resolved (move it aside or omit --no-backup)"
+            fi
+            if [ "$mode" = "dry-run" ]; then
+                printf 'would back up: %s\n' "$resolved"
+                conflict_preview=1
+            else
+                backup_path "$resolved"
+            fi
+        fi
+    done
+    set +f
+    IFS="$old_ifs"
 }
 
 main() {
     mode="apply"
     adopt=1
+    allow_backup=1
+    do_update=0
+    repo_url="$DEFAULT_REPO_URL"
+    explicit_dir=""
     unset host
 
     while [ "$#" -gt 0 ]; do
         case "$1" in
-            --check)
-                mode="check"
-                ;;
-            --dry-run)
-                mode="dry-run"
-                ;;
-            --no-adopt)
-                adopt=0
-                ;;
+            --check) mode="check" ;;
+            --dry-run) mode="dry-run" ;;
+            --no-adopt) adopt=0 ;;
+            --no-backup) allow_backup=0 ;;
+            --update) do_update=1 ;;
             --host)
-                shift
-                [ "$#" -gt 0 ] || {
-                    printf 'error: --host requires a value\n\n' >&2
-                    usage >&2
-                    exit 2
-                }
+                require_value "$1" "$#"; shift
                 host="$1"
                 ;;
-            --host=*)
-                host="${1#--host=}"
+            --host=*) host="${1#--host=}" ;;
+            --dir)
+                require_value "$1" "$#"; shift
+                explicit_dir="$1"
                 ;;
+            --dir=*) explicit_dir="${1#--dir=}" ;;
+            --repo)
+                require_value "$1" "$#"; shift
+                repo_url="$1"
+                ;;
+            --repo=*) repo_url="${1#--repo=}" ;;
             -h | --help)
-                usage
-                exit 0
+                usage; exit 0
                 ;;
             *)
                 printf 'error: unknown argument: %s\n\n' "$1" >&2
-                usage >&2
-                exit 2
+                usage >&2; exit 2
                 ;;
         esac
         shift
@@ -195,15 +429,28 @@ main() {
 
     os="$(uname -s)"
     case "$os" in
-        Darwin | Linux)
-            ;;
-        *)
-            die "unsupported OS: $os (this fleet targets macOS and Linux hosts)"
-            ;;
+        Darwin | Linux) ;;
+        *) die "unsupported OS: $os (this fleet targets macOS and Linux hosts)" ;;
     esac
 
     host="${host-$(detect_host "$os")}"
     validate_host_name "$host"
+
+    if [ -n "$explicit_dir" ]; then
+        repo_dir="$explicit_dir"
+    elif local_repo="$(detect_local_repo)"; then
+        repo_dir="$local_repo"
+    else
+        repo_dir="${NOMOS_DIR:-$HOME/src/nomos}"
+    fi
+
+    need_checkout=1
+    if [ -f "$repo_dir/.config/mise/config.toml" ] && [ -f "$repo_dir/.config/mise/miserc.toml" ]; then
+        need_checkout=0
+    fi
+
+    mise_was_on_path=0
+    command -v mise >/dev/null 2>&1 && mise_was_on_path=1
 
     if mise_bin="$(find_mise_bin)"; then
         printf 'ok: mise installed (%s)\n' "$("$mise_bin" --version)"
@@ -214,19 +461,44 @@ main() {
         printf 'not installed: mise is not present on this host\n'
         exit 1
     fi
-
-    [ -f "$REPO_MISE_DIR/config.toml" ] || exit 0
-
-    cd "$REPO_DIR"
-    if [ "$mode" != "apply" ]; then
-        export MISE_TRUSTED_CONFIG_PATHS="${MISE_TRUSTED_CONFIG_PATHS:+${MISE_TRUSTED_CONFIG_PATHS}:}${REPO_DIR}"
+    if [ "$mise_was_on_path" -eq 0 ]; then
+        mise_dir="$(dirname -- "$mise_bin")"
+        PATH="${mise_dir}:$PATH"
+        export PATH
     fi
+
+    want_mise="$(read_min_mise_version "$repo_dir")"
+    check_mise_version "$mode" "$os" "$mise_bin" "$want_mise"
+
+    ensure_git "$mode" "$os" "$mise_bin" "$need_checkout"
+    ensure_checkout "$mode" "$repo_url" "$repo_dir"
+
+    repo_mise_dir="$repo_dir/.config/mise"
+    [ -f "$repo_mise_dir/config.toml" ] || exit 0
+
+    checkout_min="$(read_min_mise_version "$repo_dir")"
+    [ "$checkout_min" = "$want_mise" ] || check_mise_version "$mode" "$os" "$mise_bin" "$checkout_min"
+
+    cd "$repo_dir"
+    if [ "$mode" != "apply" ]; then
+        export MISE_TRUSTED_CONFIG_PATHS="${MISE_TRUSTED_CONFIG_PATHS:+${MISE_TRUSTED_CONFIG_PATHS}:}${repo_dir}:${repo_mise_dir}"
+    fi
+
     "$mise_bin" config get --file .miserc.toml "env_sets.'$host'" >/dev/null
-    printf 'ok: host %s found in %s\n' "$host" "$REPO_MISE_DIR/miserc.toml"
+    printf 'ok: host %s found in %s\n' "$host" "$repo_mise_dir/miserc.toml"
 
     if [ "$adopt" -eq 1 ]; then
-        adopt_global_config "$mode"
+        adopt_global_config "$mode" "$repo_mise_dir" "$allow_backup"
+        if [ "$mode" != "apply" ]; then
+            target_dir="${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}"
+            if [ ! -L "$target_dir" ] || [ "$(readlink "$target_dir")" != "$repo_mise_dir" ]; then
+                export MISE_CONFIG_DIR="$repo_mise_dir"
+            fi
+        fi
     fi
+
+    [ "$mode" != "apply" ] || trust_repo_configs "$mise_bin" "$repo_dir"
+    handle_dotfile_conflicts "$mode" "$mise_bin" "$host" "$allow_backup"
 
     set -- -E "$host" bootstrap
     case "$mode" in
@@ -236,17 +508,21 @@ main() {
             ;;
         dry-run)
             set -- "$@" --dry-run
+            [ "$conflict_preview" -eq 0 ] || set -- "$@" --force-dotfiles
             ;;
         apply)
-            trust_repo_configs "$mise_bin"
-            if [ "$adopt" -eq 1 ]; then
-                set -- "$@" --save-env
-            fi
+            [ "$adopt" -eq 0 ] || set -- "$@" --save-env
+            [ "$do_update" -eq 0 ] || set -- "$@" --update
             ;;
     esac
     "$mise_bin" "$@"
 
-    print_path_hint_if_needed
+    if [ "$mise_was_on_path" -eq 0 ]; then
+        printf 'note: mise is not on PATH in this shell yet.\n'
+        printf '      open a new shell, or run:\n'
+        # shellcheck disable=SC2016
+        printf '        export PATH="$HOME/.local/bin:$PATH"\n'
+    fi
 }
 
 main "$@"
