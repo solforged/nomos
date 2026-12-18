@@ -1,7 +1,7 @@
 #!/bin/sh
 #MISE description="Validate mise tasks and lock, run linters and tests, and check fleet profiles and plans"
 #MISE extends="quality"
-#MISE tools={jq="latest", node="lts"}
+#MISE tools={jq="latest", node="lts", python="3.15"}
 set -eu
 export MISE_OFFLINE=1
 
@@ -55,6 +55,149 @@ done | sort >"$vale_tmp/expected"
 jq -r '[.[][] | .Check] | unique[]' "$vale_tmp/alerts.json" | sort >"$vale_tmp/fired"
 diff -u "$vale_tmp/expected" "$vale_tmp/fired"
 printf '    all %s LLMTics rules fired cleanly\n' "$(wc -l <"$vale_tmp/expected" | tr -d ' ')"
+
+printf '==> Checking sudoers drop-in syntax\n'
+visudo_bin="$(command -v visudo || true)"
+if [ -z "$visudo_bin" ] && [ -x /usr/sbin/visudo ]; then
+    visudo_bin=/usr/sbin/visudo
+fi
+if [ -n "$visudo_bin" ]; then
+    "$visudo_bin" -cf config/linux/sudoers-hardening
+else
+    printf '    (visudo not installed; skipped)\n'
+fi
+
+printf '==> Checking manifests, conf.d wiring, packages, and min_version\n'
+python - <<'PY'
+import glob
+import pathlib
+import re
+import sys
+import tomllib
+
+root = pathlib.Path.cwd().resolve()
+errors = []
+
+sourceless_modes = {"absent", "track", "track-local", "fnox"}
+perms_only_keys = {"permissions", "variants", "depends", "enabled"}
+pkg_os = {"brew:": "macos", "brew-cask:": "macos", "pacman:": "linux"}
+
+def check_rel_source(manifest, section, key, source, must_be_file=False):
+    if not isinstance(source, str) or not source.strip() or source.startswith(("/", "~")):
+        errors.append(f"{manifest.relative_to(root)}: {section}.{key}: expected nonempty relative source")
+        return
+    pattern = str(manifest.parent / source)
+    if any(ch in source for ch in "*?["):
+        matches = [pathlib.Path(p).resolve() for p in glob.glob(pattern)]
+        if not matches:
+            errors.append(f"{manifest.relative_to(root)}: {section}.{key}: glob matches nothing: {source}")
+            return
+    else:
+        resolved = pathlib.Path(pattern).resolve()
+        if not resolved.exists():
+            errors.append(f"{manifest.relative_to(root)}: {section}.{key}: source does not exist: {source}")
+            return
+        matches = [resolved]
+    for path in matches:
+        if must_be_file and not path.is_file():
+            errors.append(f"{manifest.relative_to(root)}: {section}.{key}: source is not a file: {source}")
+        if not path.is_relative_to(root):
+            errors.append(f"{manifest.relative_to(root)}: {section}.{key}: source escapes repo: {source}")
+
+manifest_dirs = set()
+for base in ("modules", "hosts"):
+    for manifest in sorted((root / base).rglob("mise*.toml")):
+        manifest_dirs.add(manifest.parent.resolve())
+        data = tomllib.loads(manifest.read_text(encoding="utf-8"))
+
+        dotfiles = data.get("dotfiles", {})
+        if isinstance(dotfiles, dict):
+            for target, entry in dotfiles.items():
+                if isinstance(entry, dict):
+                    if entry.get("mode") in sourceless_modes:
+                        continue
+                    if any(k in entry for k in ("block", "line", "content")):
+                        continue
+                    if "permissions" in entry and set(entry.keys()).issubset(perms_only_keys):
+                        continue
+                    source = entry.get("source")
+                else:
+                    source = entry
+                check_rel_source(manifest, "dotfiles", target, source)
+
+        bootstrap = data.get("bootstrap", {})
+        if isinstance(bootstrap, dict):
+            files = bootstrap.get("files", {})
+            if isinstance(files, dict):
+                for target, entry in files.items():
+                    if isinstance(entry, dict) and "source" in entry:
+                        check_rel_source(manifest, "bootstrap.files", target, entry["source"], must_be_file=True)
+
+            packages = bootstrap.get("packages", {})
+            if isinstance(packages, dict):
+                for pkg, opts in packages.items():
+                    for prefix, expected_os in pkg_os.items():
+                        if pkg.startswith(prefix):
+                            actual_os = opts.get("os") if isinstance(opts, dict) else None
+                            if actual_os != expected_os:
+                                errors.append(
+                                    f"{manifest.relative_to(root)}: bootstrap.packages.{pkg}: expected os = {expected_os!r}, got {actual_os!r}"
+                                )
+
+conf_d = root / ".config/mise/conf.d"
+wired_dirs = set()
+for entry in sorted(conf_d.iterdir()):
+    if not entry.is_symlink():
+        errors.append(f"{entry.relative_to(root)}: expected symlink in conf.d")
+        continue
+    target = entry.resolve()
+    if not target.is_dir() or not target.is_relative_to(root):
+        errors.append(f"{entry.relative_to(root)}: broken or out-of-repo symlink target")
+        continue
+    wired_dirs.add(target)
+
+for d in sorted(manifest_dirs - wired_dirs):
+    errors.append(f"{d.relative_to(root)}: manifest directory is not linked in .config/mise/conf.d")
+for d in sorted(wired_dirs - manifest_dirs):
+    errors.append(f"{d.relative_to(root)}: conf.d symlink target has no mise*.toml manifests")
+
+root_min = tomllib.loads((root / "mise.toml").read_text(encoding="utf-8")).get("min_version")
+cfg_min = tomllib.loads((root / ".config/mise/config.toml").read_text(encoding="utf-8")).get("min_version")
+m = re.search(r'^DEFAULT_MIN_MISE_VERSION="([^"]+)"', (root / "bootstrap").read_text(encoding="utf-8"), re.M)
+boot_min = m.group(1) if m else None
+if not (root_min and root_min == cfg_min == boot_min):
+    errors.append(
+        f"min_version mismatch: mise.toml={root_min!r}, .config/mise/config.toml={cfg_min!r}, bootstrap={boot_min!r}"
+    )
+
+if errors:
+    for err in errors:
+        print(f"error: {err}", file=sys.stderr)
+    sys.exit(1)
+print(f"    verified {len(manifest_dirs)} manifest directories, conf.d wiring, and min_version ({root_min})")
+PY
+
+printf '==> Checking isolated-HOME dotfile convergence\n'
+dot_tmp="$(mktemp -d)"
+trap 'rm -rf "$vale_tmp" "$dot_tmp"' EXIT
+for conv_host in amarna hyperion sigil; do
+    printf '    %s\n' "$conv_host"
+    conv_home="$dot_tmp/$conv_host"
+    mkdir -p "$conv_home/.config"
+    ln -s "$PWD/.config/mise" "$conv_home/.config/mise"
+    HOME="$conv_home" \
+        MISE_CONFIG_DIR="$conv_home/.config/mise" \
+        MISE_TRUSTED_CONFIG_PATHS="$PWD:$conv_home/.config/mise" \
+        mise -E "$conv_host" dot apply --yes >/dev/null 2>&1
+    HOME="$conv_home" \
+        MISE_CONFIG_DIR="$conv_home/.config/mise" \
+        MISE_TRUSTED_CONFIG_PATHS="$PWD:$conv_home/.config/mise" \
+        mise -E "$conv_host" dot apply --yes >/dev/null 2>&1
+    HOME="$conv_home" \
+        MISE_CONFIG_DIR="$conv_home/.config/mise" \
+        MISE_TRUSTED_CONFIG_PATHS="$PWD:$conv_home/.config/mise" \
+        mise -E "$conv_host" dot status --missing >/dev/null
+done
 
 printf '==> Checking fleet profiles and bootstrap plans\n'
 # Keep Git subprocesses offline too, including ref lookups for the wiki.
