@@ -61,3 +61,10 @@ printf 'password=%s\n' "$password" | sudo sh -c 'umask 077 && cat > "$1"' sh "$c
 [dotfiles]
 "~/.config/hypr/monitors.lua" = "monitors.lua"
 "~/.config/wireplumber/wireplumber.conf.d/51-razer-leviathan-v2-x-soft-mixer.conf" = "razer-leviathan-v2-x-soft-mixer.conf"
+
+[bootstrap.ssh.config."forgejo.ostrich-rigel.ts.net"]
+hostname = "forgejo.ostrich-rigel.ts.net"
+user = "git"
+port = 22
+identity_file = "~/.ssh/id_ed25519_forgejo_wiki"
+identities_only = true
