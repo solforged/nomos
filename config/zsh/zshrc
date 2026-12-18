@@ -82,7 +82,7 @@ abbr tl='tldr --no-auto-update' em='tldr --no-auto-update emergency'
 abbr mk='mkdir -p' sz='du -sh'
 abbr e='nvim'
 abbr cdd='cd ~/src/nomos'
-abbr cdw='cd ~/.local/share/memory-wiki'
+abbr cdw='cd ~/.local/share/tessera'
 abbr --set-cursor gm='git commit -m "%"'
 abbr --set-cursor jd='jj describe -m "%"'
 

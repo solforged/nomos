@@ -62,11 +62,11 @@ fi
 '''
 hint = "Restore ~/.ssh/id_ed25519_github.pub or review the signer rotation procedure in docs/fleet.md."
 
-[doctor.checks.memory-wiki]
+[doctor.checks.tessera]
 description = "Agent profiles have the managed Tessera checkout and client integrations"
 depends = "host"
-run = 'if {{ "agents" in mise_env }}; then bin/nomos-wiki-link --check; fi'
-hint = "Run `mise run switch` to restore the checkout, then `bin/nomos-wiki-link` to repair the integrations."
+run = 'if {{ "agents" in mise_env }}; then bin/nomos-tessera-link --check; fi'
+hint = "Run `mise run switch` to restore the checkout, then `bin/nomos-tessera-link` to repair the integrations."
 
 [doctor.checks.linux-tern]
 description = "The pinned Linux Tern release is installed or staged with the correct SHA-256"

@@ -1,14 +1,14 @@
 #!/bin/sh
 # Idempotently link Tessera skills, omp extension, Tern plugin, and Hermes
 # Agent memory provider from the repository managed by [bootstrap.repos],
-# upgrading retired memory-wiki links.
+# retiring legacy memory-wiki links and migrating the legacy checkout directory.
 set -eu
 
 case "$#:${1-}" in
     0:) check=false ;;
     1:--check) check=true ;;
     *)
-        printf 'usage: nomos-wiki-link [--check]\n' >&2
+        printf 'usage: nomos-tessera-link [--check]\n' >&2
         exit 2
         ;;
 esac
@@ -69,7 +69,7 @@ ensure_entry() {
     if [ -e "$target" ] || [ -L "$target" ]; then
         if managed_target_matches "$target" "$kind" is_managed_path; then
             if "$check"; then
-                printf 'error: stale %s; rerun nomos-wiki-link\n' "$target" >&2
+                printf 'error: stale %s; rerun nomos-tessera-link\n' "$target" >&2
                 exit 1
             fi
             rm -f "$target"
@@ -96,14 +96,27 @@ ensure_entry() {
 retire_legacy_entry() {
     target=$1
     kind=$2
-    if managed_target_matches "$target" "$kind" is_legacy_wiki_path; then
+    predicate=${3:-is_legacy_wiki_path}
+    if managed_target_matches "$target" "$kind" "$predicate"; then
         if "$check"; then
-            printf 'error: retired memory-wiki link %s still present; rerun nomos-wiki-link\n' "$target" >&2
+            printf 'error: retired memory-wiki link %s still present; rerun nomos-tessera-link\n' "$target" >&2
             exit 1
         fi
         rm -f "$target"
     fi
 }
+
+legacy_wiki="$data_home/memory-wiki"
+tessera_wiki="$data_home/tessera"
+if [ -d "$legacy_wiki/.git" ] && [ ! -e "$tessera_wiki" ]; then
+    if "$check"; then
+        printf 'error: legacy wiki directory %s still present; rerun nomos-tessera-link\n' "$legacy_wiki" >&2
+        exit 1
+    fi
+    mv "$legacy_wiki" "$tessera_wiki"
+elif [ -d "$legacy_wiki/.git" ] && [ -e "$tessera_wiki" ]; then
+    printf 'warning: both %s and %s exist; merge or remove the old directory manually\n' "$legacy_wiki" "$tessera_wiki" >&2
+fi
 
 for target_root in \
     "$HOME/.claude/skills" \
@@ -136,10 +149,9 @@ fi
 
 hermes_home="${HERMES_HOME:-$HOME/.hermes}"
 if [ -d "$hermes_home" ]; then
+    retire_legacy_entry "$hermes_home/plugins/memory-wiki" link is_managed_path
     if [ -f "$repo/hermes/__init__.py" ]; then
-        ensure_entry "$repo/hermes" "$hermes_home/plugins/memory-wiki" link
-    else
-        retire_legacy_entry "$hermes_home/plugins/memory-wiki" link
+        ensure_entry "$repo/hermes" "$hermes_home/plugins/tessera" link
     fi
 fi
 

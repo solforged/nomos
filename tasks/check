@@ -90,7 +90,7 @@ for env_name in hyperion aster sigil amarna rex; do
         | expect("ai-hermes-agent/mise.hermes-agent.toml"; $host == "hyperion")
         | expect("services-tailnet-ssh/mise.tailnet-ssh.toml"; $host == "hyperion")
         | expect("services-tailnet-ssh/mise.linux-tailnet-ssh.toml"; $amarna)
-        | expect("apps-memory-wiki/mise.agents.toml"; $host != "rex")
+        | expect("apps-tessera/mise.agents.toml"; $host != "rex")
 
         # Plans filter native resources by the OS running this check, not the profile.
         | [$plan.resources[].id | "\(.kind):\(.name)"]

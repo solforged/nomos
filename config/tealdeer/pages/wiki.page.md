@@ -1,6 +1,6 @@
 # wiki
 
-> Personal memory-wiki CLI for lookup, capture, review, and background sync.
+> Personal Tessera wiki CLI for lookup, capture, review, and background sync.
 
 - Look up concepts by title, alias, or near name:
 

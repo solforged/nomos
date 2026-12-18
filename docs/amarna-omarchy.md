@@ -107,7 +107,7 @@ cd ~/src/nomos
 ./bootstrap
 ```
 
-Applying `amarna` installs Zsh, Ghostty, 1Password (desktop app and `op` CLI), Tern (from the pinned tarball staged in `~/.local/share/nomos/archives/`, set as default in `~/.config/xdg-terminals.list`), IBM Plex fonts, YubiKey/PC/SC packages, and Tailscale; deploys `nomos` dotfiles and Hyprland overrides; writes kernel sysctls, module blacklists, coredump limits, `sudoers` tightening (`passwd_tries=3`, `timestamp_timeout=0`), and the `polkit` rule requiring admin authentication for `org.omarchy.pkg-add-curated.*`; masks `avahi-daemon`, `cups`, `docker.socket`, and `bolt`; configures Tailnet-only `sshd` (`05-nomos-tailnet.conf`) with UFW allowing port 22 on `tailscale0` only; and enables user `systemd` timers for `memory-wiki`.
+Applying `amarna` installs Zsh, Ghostty, 1Password (desktop app and `op` CLI), Tern (from the pinned tarball staged in `~/.local/share/nomos/archives/`, set as default in `~/.config/xdg-terminals.list`), IBM Plex fonts, YubiKey/PC/SC packages, and Tailscale; deploys `nomos` dotfiles and Hyprland overrides; writes kernel sysctls, module blacklists, coredump limits, `sudoers` tightening (`passwd_tries=3`, `timestamp_timeout=0`), and the `polkit` rule requiring admin authentication for `org.omarchy.pkg-add-curated.*`; masks `avahi-daemon`, `cups`, `docker.socket`, and `bolt`; configures Tailnet-only `sshd` (`05-nomos-tailnet.conf`) with UFW allowing port 22 on `tailscale0` only; and enables the user `systemd` timer for Tessera sync.
 
 Run the first apply from an interactive terminal. If `amarna` needs a Tailscale login, bootstrap prints a sign-in URL after configuring `tailscaled`, OpenSSH, and UFW. Open the URL and authorize the device in your tailnet. Tailscale SSH stays off; OpenSSH handles key authentication. Reruns leave an already signed-in device alone. Dry runs, noninteractive runs, and remote deploys do not enroll the device.
 
@@ -129,7 +129,7 @@ Bootstrap also mounts the codex NAS's `data` share at `/mnt/codex/data` over the
 
 4. When ready for gaming, install Steam through Omarchy's gaming menu (`omarchy-install-gaming-gpu-lib32`) so `multilib` and 32-bit NVIDIA libraries (`lib32-nvidia-utils`) are configured cleanly.
 
-Bootstrap links `memory-wiki` skills and extensions automatically. Run `nomos-wiki-link` if you install another client later.
+Bootstrap links Tessera skills and extensions automatically. Run `nomos-tessera-link` if you install another client later.
 
 ## Step 6: Verify security posture
 

@@ -111,7 +111,7 @@ Open a new terminal window and verify the cutover:
 
 ## Step 5: Post-cutover one-time steps
 
-Bootstrap links the `memory-wiki` skills, `omp` extension, Tern plugin, and Hermes Agent memory provider for existing clients. Run `nomos-wiki-link` if you install a client later.
+Bootstrap links the Tessera skills, `omp` extension, Tern plugin, and Hermes Agent memory provider for existing clients. Run `nomos-tessera-link` if you install a client later.
 
 1. On `hyperion`, re-link private `pi-mono` extensions:
 
@@ -127,7 +127,7 @@ Bootstrap links the `memory-wiki` skills, `omp` extension, Tern plugin, and Herm
 
 ## Step 6: Optionally remove Determinate Nix and old state
 
-After rebooting and confirming that login shells, Touch ID `sudo`, `tailnet-sshd`, YubiKey signing, coding agents, and `memory-wiki` jobs all work cleanly without `/nix` on `PATH`, you can remove Nix and leftover Nix/Home Manager state directories:
+After rebooting and confirming that login shells, Touch ID `sudo`, `tailnet-sshd`, YubiKey signing, coding agents, and Tessera sync jobs all work cleanly without `/nix` on `PATH`, you can remove Nix and leftover Nix/Home Manager state directories:
 
 ```sh
 /nix/nix-installer uninstall

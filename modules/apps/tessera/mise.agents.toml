@@ -1,55 +1,53 @@
-# Tessera repo checkout (skills/omp/tern/hermes), wiki compat shim, agent hooks, and periodic background sync.
-# Major pin "2" ensures mise never pulls archived v0.5.1; minimum_release_age = "0"
-# lets first-party releases roll out without waiting on mise's 24h cooldown.
+# Tessera binary, repo checkout (skills/omp/tern/hermes), wiki compat shim, agent hooks, and periodic sync.
+# Major pin "3" coordinates the unified ~/.local/share/tessera paths across hosts;
+# minimum_release_age = "0" lets first-party releases roll out without waiting on mise's 24h cooldown.
 [tools]
-"github:solforged/tessera" = { version = "2", minimum_release_age = "0" }
+"github:solforged/tessera" = { version = "3", minimum_release_age = "0" }
 
 [bootstrap.repos]
 "~/.local/share/nomos/tessera" = { url = "https://github.com/solforged/tessera.git", ref = "main" }
 
 [bootstrap.hooks.final]
-description = "Link Tessera skills, omp extension, and Tern plugin"
+description = "Link Tessera skills, omp extension, Tern plugin, and Hermes provider"
 # A signed pull runs hooks as root, but the helper belongs to the target account.
 run = '''
 if [ "$(id -u)" = 0 ]; then
-    exec sudo -H -u "${MISE_BOOTSTRAP_USER:?set --user for signed pull}" -- /bin/sh -c 'exec "$HOME/.local/bin/nomos-wiki-link"'
+    exec sudo -H -u "${MISE_BOOTSTRAP_USER:?set --user for signed pull}" -- /bin/sh -c 'exec "$HOME/.local/bin/nomos-tessera-link"'
 fi
-exec "$HOME/.local/bin/nomos-wiki-link"
+exec "$HOME/.local/bin/nomos-tessera-link"
 '''
 
-[bootstrap.directories."~/.cache/memory-wiki/sync"]
-
-[bootstrap.directories."~/.cache/memory-wiki/dream"]
+[bootstrap.directories."~/.cache/tessera/sync"]
 
 [dotfiles]
 "~/.local/bin/wiki" = { source = "../../../bin/nomos-wiki", mode = "copy", permissions = "0755" }
-"~/.local/bin/nomos-wiki-job" = { source = "../../../bin/nomos-wiki-job", mode = "copy", permissions = "0755" }
-"~/.local/bin/nomos-wiki-link" = { source = "../../../bin/nomos-wiki-link", mode = "copy", permissions = "0755" }
-"~/.gemini/config/hooks.json/memory-wiki" = { source = "../../../config/memory-wiki/agy-hooks.json", merge = true }
-"~/.claude/settings.json/memory-wiki" = { source = "../../../config/memory-wiki/claude-hooks.json", merge = true }
+"~/.local/bin/nomos-tessera-job" = { source = "../../../bin/nomos-tessera-job", mode = "copy", permissions = "0755" }
+"~/.local/bin/nomos-tessera-link" = { source = "../../../bin/nomos-tessera-link", mode = "copy", permissions = "0755" }
+"~/.gemini/config/hooks.json/tessera" = { source = "../../../config/tessera/agy-hooks.json", merge = true }
+"~/.claude/settings.json/tessera" = { source = "../../../config/tessera/claude-hooks.json", merge = true }
 
-[bootstrap.macos.launchd.agents.memory-wiki-sync]
-program = "~/.local/bin/nomos-wiki-job"
+[bootstrap.macos.launchd.agents.tessera-sync]
+program = "~/.local/bin/nomos-tessera-job"
 args = ["sync"]
 start_interval = 600
 throttle_interval = 15
 process_type = "Background"
 low_priority_io = true
 nice = 10
-stdout_path = "~/.cache/memory-wiki/sync/launchd.log"
-stderr_path = "~/.cache/memory-wiki/sync/launchd.log"
-environment = { PATH = "/opt/homebrew/bin:/usr/bin:/bin", MEMORY_WIKI_DEFAULT_ONLY = "1", GIT_TERMINAL_PROMPT = "0" }
+environment = { PATH = "/opt/homebrew/bin:/usr/bin:/bin", TESSERA_DEFAULT_ONLY = "1", GIT_TERMINAL_PROMPT = "0" }
+stdout_path = "~/.cache/tessera/sync/launchd.log"
+stderr_path = "~/.cache/tessera/sync/launchd.log"
 
-[bootstrap.linux.systemd.units.memory-wiki-sync]
-description = "Sync memory-wiki repository"
+[bootstrap.linux.systemd.units.tessera-sync]
+description = "Sync Tessera wiki repository"
 type = "oneshot"
-exec_start = "~/.local/bin/nomos-wiki-job sync"
+exec_start = "~/.local/bin/nomos-tessera-job sync"
 nice = 10
-environment = { PATH = "/usr/local/bin:/usr/bin:/bin", MEMORY_WIKI_DEFAULT_ONLY = "1", GIT_TERMINAL_PROMPT = "0" }
+environment = { PATH = "/usr/local/bin:/usr/bin:/bin", TESSERA_DEFAULT_ONLY = "1", GIT_TERMINAL_PROMPT = "0" }
 start = false
 wanted_by = []
 
-[bootstrap.linux.systemd.units.memory-wiki-sync-timer]
-unit = "memory-wiki-sync"
+[bootstrap.linux.systemd.units.tessera-sync-timer]
+unit = "tessera-sync"
 on_boot_sec = "2m"
 on_unit_active_sec = "10m"

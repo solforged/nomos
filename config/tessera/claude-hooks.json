@@ -1,6 +1,6 @@
 {
   "env": {
-    "MEMORY_WIKI_DEFAULT_ONLY": "1"
+    "TESSERA_DEFAULT_ONLY": "1"
   },
   "hooks": {
     "PreToolUse": [

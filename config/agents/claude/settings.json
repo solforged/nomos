@@ -35,14 +35,14 @@
       "Read(~/.local/share/keyrings/**)",
       "Read(~/.config/Proton Pass/**)",
       "Read(~/.config/1Password/**)",
-      "Read(~/.local/share/memory-wiki/.vaults/**)",
-      "Read(~/.local/share/memory-wiki/personal/**)",
-      "Read(~/.local/share/memory-wiki/work/**)",
-      "Read(~/.local/share/memory-wiki/.memory-wiki.local.yml)",
-      "Edit(~/.local/share/memory-wiki/.vaults/**)",
-      "Edit(~/.local/share/memory-wiki/personal/**)",
-      "Edit(~/.local/share/memory-wiki/work/**)",
-      "Edit(~/.local/share/memory-wiki/.memory-wiki.local.yml)"
+      "Read(~/.local/share/tessera/.vaults/**)",
+      "Read(~/.local/share/tessera/personal/**)",
+      "Read(~/.local/share/tessera/work/**)",
+      "Read(~/.local/share/tessera/.tessera.local.yml)",
+      "Edit(~/.local/share/tessera/.vaults/**)",
+      "Edit(~/.local/share/tessera/personal/**)",
+      "Edit(~/.local/share/tessera/work/**)",
+      "Edit(~/.local/share/tessera/.tessera.local.yml)"
     ]
   },
   "sandbox": {
@@ -57,7 +57,7 @@
         "~/checkouts",
         "~/.local/state/ovnfs/git",
         "~/.local/state/ovnfs/bases",
-        "~/.local/share/memory-wiki"
+        "~/.local/share/tessera"
       ],
       "denyRead": [
         "~/.config/git/github-readonly-token",
@@ -75,16 +75,16 @@
         "~/.local/share/keyrings",
         "~/.config/Proton Pass",
         "~/.config/1Password",
-        "~/.local/share/memory-wiki/.vaults",
-        "~/.local/share/memory-wiki/personal",
-        "~/.local/share/memory-wiki/work",
-        "~/.local/share/memory-wiki/.memory-wiki.local.yml"
+        "~/.local/share/tessera/.vaults",
+        "~/.local/share/tessera/personal",
+        "~/.local/share/tessera/work",
+        "~/.local/share/tessera/.tessera.local.yml"
       ],
       "denyWrite": [
-        "~/.local/share/memory-wiki/.vaults",
-        "~/.local/share/memory-wiki/personal",
-        "~/.local/share/memory-wiki/work",
-        "~/.local/share/memory-wiki/.memory-wiki.local.yml"
+        "~/.local/share/tessera/.vaults",
+        "~/.local/share/tessera/personal",
+        "~/.local/share/tessera/work",
+        "~/.local/share/tessera/.tessera.local.yml"
       ]
     }
   },

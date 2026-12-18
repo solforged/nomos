@@ -1,28 +1,14 @@
 #!/bin/sh
-# Runner for scheduled memory-wiki sync and dream jobs (launchd / systemd).
+# Runner for scheduled Tessera sync jobs (launchd / systemd).
 set -eu
 
 data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
 cache_home="${XDG_CACHE_HOME:-$HOME/.cache}"
 
 export PATH="$HOME/.local/bin:$data_home/mise/shims:/opt/homebrew/bin:/usr/bin:/bin"
-export MEMORY_WIKI_DEFAULT_ONLY=1
+export TESSERA_DEFAULT_ONLY=1
 export GIT_TERMINAL_PROMPT=0
 
-mkdir -p "$cache_home/memory-wiki/sync" "$cache_home/memory-wiki/dream"
+mkdir -p "$cache_home/tessera/sync"
 
-case "${1:-}" in
-    dream)
-        if [ -x /usr/bin/caffeinate ]; then
-            exec /usr/bin/caffeinate -i "$HOME/.local/bin/wiki" "$@"
-        elif command -v systemd-inhibit >/dev/null 2>&1; then
-            exec systemd-inhibit --what=idle --who=memory-wiki --why="memory-wiki dream" \
-                "$HOME/.local/bin/wiki" "$@"
-        else
-            exec "$HOME/.local/bin/wiki" "$@"
-        fi
-        ;;
-    *)
-        exec "$HOME/.local/bin/wiki" "$@"
-        ;;
-esac
+exec tessera "$@"

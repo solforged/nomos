@@ -1,4 +1,4 @@
-# Linux memory-wiki additions: gocryptfs for encrypted private areas.
+# Linux Tessera additions: gocryptfs for encrypted private areas.
 
 [bootstrap.packages]
 "pacman:gocryptfs" = { os = "linux" }
