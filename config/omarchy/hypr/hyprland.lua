@@ -15,6 +15,11 @@ require("hypr.monitors")
 require("hypr.input")
 require("hypr.bindings")
 require("hypr.looknfeel")
+local games_cfg = io.open((os.getenv("HOME") or "") .. "/.config/hypr/games.lua", "r")
+if games_cfg then
+  games_cfg:close()
+  require("hypr.games")
+end
 require("hypr.autostart")
 
 -- Keep Omarchy dynamic toggles wired.

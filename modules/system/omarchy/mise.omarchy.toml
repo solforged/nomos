@@ -16,15 +16,42 @@ os = "linux"
 content = "SSH_AUTH_SOCK=$XDG_RUNTIME_DIR/gcr/ssh\n"
 
 [bootstrap.hooks.final]
-description = "Add Tailscale beside the Omarchy network indicator and default to Orrery Dark"
+description = "Reload and validate Hyprland, place Tailscale in the bar, and default to Orrery Dark"
 # A host already on Orrery or Solforge (dark or light) keeps its choice.
 run = '''
+set -eu
 if [ "$(uname -s)" = Linux ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    if command -v hyprctl >/dev/null 2>&1; then
+        sig="${HYPRLAND_INSTANCE_SIGNATURE:-}"
+        if [ -z "$sig" ]; then
+            hypr_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hypr"
+            for entry in "$hypr_dir"/*; do
+                [ -S "$entry/.socket.sock" ] || continue
+                sig="${entry##*/}"
+                break
+            done
+        fi
+        if [ -n "$sig" ]; then
+            HYPRLAND_INSTANCE_SIGNATURE="$sig" hyprctl reload >/dev/null
+            errors="$(HYPRLAND_INSTANCE_SIGNATURE="$sig" hyprctl configerrors -j)"
+            if command -v jq >/dev/null 2>&1; then
+                if ! printf '%s\n' "$errors" | jq -e 'map(select(. != "")) | length == 0' >/dev/null; then
+                    printf 'omarchy: hyprctl configerrors reported errors:\n%s\n' "$errors" >&2
+                    exit 1
+                fi
+            elif command -v python3 >/dev/null 2>&1; then
+                if ! printf '%s\n' "$errors" | python3 -c 'import json, sys; sys.exit(0 if not [e for e in json.load(sys.stdin) if e] else 1)'; then
+                    printf 'omarchy: hyprctl configerrors reported errors:\n%s\n' "$errors" >&2
+                    exit 1
+                fi
+            fi
+        fi
+    fi
     omarchy bar put omarchy.tailscale --after omarchy.network
     if [ ! -e "$HOME/.config/omarchy/themes/orrery-dark" ] && [ -x "$HOME/.local/bin/nomos-theme-link" ]; then
         "$HOME/.local/bin/nomos-theme-link"
     fi
-    case "$(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null)" in
+    case "$(cat "$HOME/.local/state/omarchy/current/theme.name" 2>/dev/null || true)" in
     orrery-dark | orrery-light | solforge-dark | solforge-light) ;;
     *) omarchy theme set orrery-dark ;;
     esac
@@ -36,7 +63,9 @@ fi
 "~/.config/hypr/bindings.lua" = "../../../config/omarchy/hypr/bindings.lua"
 "~/.config/hypr/input.lua" = "../../../config/omarchy/hypr/input.lua"
 "~/.config/hypr/looknfeel.lua" = "../../../config/omarchy/hypr/looknfeel.lua"
+"~/.config/hypr/games.lua" = "../../../config/omarchy/hypr/games.lua"
 "~/.config/hypr/autostart.lua" = "../../../config/omarchy/hypr/autostart.lua"
+"~/.config/omarchy/hooks/post-update.d/nomos-plugin-update.hook" = "../../../config/omarchy/plugin-update.hook"
 "~/.config/uwsm/env.d/20-nomos" = "../../../config/omarchy/uwsm-env"
 "~/.config/brave-flags.conf" = "../../../config/linux/brave-flags.conf"
 "~/.config/obsidian/user-flags.conf" = "../../../config/linux/obsidian-user-flags.conf"

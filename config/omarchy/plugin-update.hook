@@ -1,0 +1,4 @@
+#!/bin/sh
+# Omarchy post-update hook: fast-forward git-managed third-party shell plugins.
+# Each plugin update is validated and rolled back on failure.
+exec omarchy-plugin-update --yes
