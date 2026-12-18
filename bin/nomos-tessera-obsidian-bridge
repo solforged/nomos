@@ -1,0 +1,103 @@
+#!/bin/sh
+# Serialized one-shot bridge between a dedicated default-space clone of the
+# Tessera wiki (Forgejo) and Obsidian Sync via `obsidian-headless` (`ob`).
+# Keeps Git as the single source of truth without running `ob --continuous`
+# concurrently against a Git working tree.
+set -eu
+
+data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+cache_home="${XDG_CACHE_HOME:-$HOME/.cache}"
+
+bridge_dir="${TESSERA_OBSIDIAN_BRIDGE_DIR:-$data_home/tessera-obsidian-bridge}"
+bridge_cache="${TESSERA_OBSIDIAN_BRIDGE_CACHE:-$cache_home/tessera-obsidian-bridge}"
+
+usage() {
+    cat <<EOF
+Usage: nomos-tessera-obsidian-bridge [--help]
+
+Runs one serialized pull -> ob sync -> autocommit/push cycle against
+${bridge_dir} (exits cleanly when that clone does not exist yet).
+
+One-time setup (after subscribing to Obsidian Sync and granting Forgejo SSH):
+  git clone git@forgejo.ostrich-rigel.ts.net:sol/wiki.git "${bridge_dir}"
+  ob login
+  ob sync-setup --vault "<Vault Name>" --path "${bridge_dir}"
+  ob sync-config --path "${bridge_dir}" \\
+      --mode bidirectional \\
+      --conflict-strategy conflict \\
+      --excluded-folders ".tessera,personal,work,.vaults" \\
+      --file-types "image,pdf" \\
+      --configs ""
+  nomos-tessera-obsidian-bridge
+EOF
+}
+
+case "${1:-}" in
+    -h | --help)
+        usage
+        exit 0
+        ;;
+    "") ;;
+    *)
+        printf 'error: unknown argument: %s\n' "$1" >&2
+        exit 2
+        ;;
+esac
+
+export PATH="$HOME/.local/bin:$data_home/mise/shims:/opt/homebrew/bin:/usr/bin:/bin"
+export TESSERA_DEFAULT_ONLY=1
+export TESSERA_NO_AUTO_SYNC=1
+export GIT_TERMINAL_PROMPT=0
+
+if [ ! -e "$bridge_dir/.git" ]; then
+    exit 0
+fi
+
+for cmd in git tessera ob; do
+    command -v "$cmd" >/dev/null 2>&1 || {
+        printf 'error: missing required command: %s\n' "$cmd" >&2
+        exit 1
+    }
+done
+
+mkdir -p "$bridge_cache"
+lock_dir="$bridge_cache/bridge.lock"
+pid_file="$lock_dir/pid"
+
+acquire_lock() {
+    if mkdir "$lock_dir" 2>/dev/null; then
+        printf '%s\n' "$$" >"$pid_file"
+        return 0
+    fi
+    if [ -r "$pid_file" ]; then
+        holder="$(cat "$pid_file" 2>/dev/null || true)"
+        if [ -n "$holder" ] && kill -0 "$holder" 2>/dev/null; then
+            return 1
+        fi
+    fi
+    rm -rf "$lock_dir"
+    if mkdir "$lock_dir" 2>/dev/null; then
+        printf '%s\n' "$$" >"$pid_file"
+        return 0
+    fi
+    return 1
+}
+
+if ! acquire_lock; then
+    exit 0
+fi
+trap 'rm -rf "$lock_dir"' EXIT INT TERM
+
+tessera --direct --root "$bridge_dir" --cache-dir "$bridge_cache" sync run --pull >/dev/null
+
+ob sync --path "$bridge_dir"
+
+dirty="$(git -C "$bridge_dir" status --porcelain -uall | grep -v '^[?][?] \.wiki-write\.lock' || true)"
+if [ -n "$dirty" ]; then
+    out="$(tessera --direct --root "$bridge_dir" --cache-dir "$bridge_cache" \
+        sync run --autocommit --source mobile --json)"
+    printf '%s\n' "$out"
+    if printf '%s\n' "$out" | grep -Eq '"(reindexed|pulled)"[[:space:]]*:[[:space:]]*true'; then
+        ob sync --path "$bridge_dir"
+    fi
+fi

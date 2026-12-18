@@ -3,3 +3,24 @@
 # Uses the headless module set (copy-mode dotfiles, never-sleep pmset defaults,
 # Tailscale daemon) and supports unattended signed updates via
 # `mise run pull-setup`.
+
+[tools]
+# Official Obsidian Sync CLI for bridging default-space `sol/wiki` to mobile.
+"npm:obsidian-headless" = "latest"
+
+[bootstrap.directories."~/.cache/tessera-obsidian-bridge"]
+os = "macos"
+
+[dotfiles]
+"~/.local/bin/nomos-tessera-obsidian-bridge" = { source = "../../bin/nomos-tessera-obsidian-bridge", mode = "copy", permissions = "0755" }
+
+[bootstrap.macos.launchd.agents.tessera-obsidian-bridge]
+program = "~/.local/bin/nomos-tessera-obsidian-bridge"
+start_interval = 60
+throttle_interval = 15
+process_type = "Background"
+low_priority_io = true
+nice = 10
+environment = { PATH = "/opt/homebrew/bin:/usr/bin:/bin", TESSERA_DEFAULT_ONLY = "1", TESSERA_NO_AUTO_SYNC = "1", GIT_TERMINAL_PROMPT = "0" }
+stdout_path = "~/.cache/tessera-obsidian-bridge/launchd.log"
+stderr_path = "~/.cache/tessera-obsidian-bridge/launchd.log"
