@@ -1,8 +1,25 @@
-# Interactive macOS desktop preferences (Dock, Finder, keyboard, trackpad, screenshots).
+# Interactive macOS desktop preferences (Dock, Finder, keyboard, trackpad, screenshots,
+# and CapsLock -> F13 app-summon leader via hidutil + Hammerspoon).
+
+[bootstrap.packages]
+"brew-cask:hammerspoon" = { os = "macos" }
 
 [bootstrap.directories."~/Pictures/screenshots"]
 mode = "0755"
 os = "macos"
+
+# Map Caps Lock (0x700000039) to F13 (0x700000068) at login without Karabiner.
+[bootstrap.macos.launchd.agents.capslock-f13]
+program = "/usr/bin/hidutil"
+args = [
+  "property",
+  "--set",
+  '{"UserKeyMapping":[{"HIDKeyboardModifierMappingSrc":0x700000039,"HIDKeyboardModifierMappingDst":0x700000068}]}',
+]
+run_at_load = true
+
+[dotfiles]
+"~/.hammerspoon/init.lua" = "../../../config/macos/hammerspoon/init.lua"
 
 [bootstrap.settings.macos.dock]
 autohide = true

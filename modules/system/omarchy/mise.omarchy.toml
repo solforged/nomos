@@ -64,6 +64,7 @@ fi
 "~/.config/hypr/input.lua" = "../../../config/omarchy/hypr/input.lua"
 "~/.config/hypr/looknfeel.lua" = "../../../config/omarchy/hypr/looknfeel.lua"
 "~/.config/hypr/games.lua" = "../../../config/omarchy/hypr/games.lua"
+"~/.config/hypr/summon.lua" = "../../../config/omarchy/hypr/summon.lua"
 "~/.config/hypr/autostart.lua" = "../../../config/omarchy/hypr/autostart.lua"
 "~/.config/omarchy/hooks/post-update.d/nomos-plugin-update.hook" = "../../../config/omarchy/plugin-update.hook"
 "~/.config/uwsm/env.d/20-nomos" = "../../../config/omarchy/uwsm-env"
