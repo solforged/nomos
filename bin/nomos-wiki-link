@@ -135,8 +135,12 @@ if [ -d "$tern_dir" ] && [ -d "$repo/tern" ]; then
 fi
 
 hermes_home="${HERMES_HOME:-$HOME/.hermes}"
-if [ -d "$hermes_home" ] && [ -f "$repo/hermes/__init__.py" ]; then
-    ensure_entry "$repo/hermes" "$hermes_home/plugins/memory-wiki" link
+if [ -d "$hermes_home" ]; then
+    if [ -f "$repo/hermes/__init__.py" ]; then
+        ensure_entry "$repo/hermes" "$hermes_home/plugins/memory-wiki" link
+    else
+        retire_legacy_entry "$hermes_home/plugins/memory-wiki" link
+    fi
 fi
 
 printf 'ok: tessera skills and extensions point to %s\n' "$repo"
