@@ -50,3 +50,9 @@
 	--tk-inserted: #1a7f37;
 	--tk-deleted: #d1242f;
 }
+
+/* Screen surfaces (Tessera, Clio, plugin blocks) span the pane edge to edge
+   with only 6px of vertical padding; give their content room to breathe. */
+.tv-cover .sf-main {
+	padding: 16px 28px 24px;
+}
