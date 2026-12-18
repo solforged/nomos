@@ -1,5 +1,0 @@
-# Linux workstation additions: signed Bramble Desktop AppImage installer.
-# Run `nomos-bramble-install` once after bootstrap; upgrades then happen in-app.
-
-[dotfiles]
-"~/.local/bin/nomos-bramble-install" = { source = "../../../bin/nomos-bramble-install", mode = "copy", permissions = "0755" }

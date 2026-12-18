@@ -21,6 +21,6 @@ apps = [
   "/System/Applications/Music.app",
   "/Applications/Tern.app",
   "/Applications/Obsidian.app",
-  "/Applications/Bramble.app",
+  "/Applications/1Password.app",
   "/System/Applications/System Settings.app",
 ]

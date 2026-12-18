@@ -107,7 +107,7 @@ cd ~/src/nomos
 ./bootstrap
 ```
 
-Applying `amarna` installs Zsh, Ghostty, Tern (from the pinned tarball staged in `~/.local/share/nomos/archives/`, set as default in `~/.config/xdg-terminals.list`), IBM Plex fonts, YubiKey/PC/SC packages, and Tailscale; deploys `nomos` dotfiles and Hyprland overrides; writes kernel sysctls, module blacklists, coredump limits, `sudoers` tightening (`passwd_tries=3`, `timestamp_timeout=0`), and the `polkit` rule requiring admin authentication for `org.omarchy.pkg-add-curated.*`; masks `avahi-daemon`, `cups`, `docker.socket`, and `bolt`; configures Tailnet-only `sshd` (`05-nomos-tailnet.conf`) with UFW allowing port 22 on `tailscale0` only; and enables user `systemd` timers for `memory-wiki`.
+Applying `amarna` installs Zsh, Ghostty, 1Password (desktop app and `op` CLI), Tern (from the pinned tarball staged in `~/.local/share/nomos/archives/`, set as default in `~/.config/xdg-terminals.list`), IBM Plex fonts, YubiKey/PC/SC packages, and Tailscale; deploys `nomos` dotfiles and Hyprland overrides; writes kernel sysctls, module blacklists, coredump limits, `sudoers` tightening (`passwd_tries=3`, `timestamp_timeout=0`), and the `polkit` rule requiring admin authentication for `org.omarchy.pkg-add-curated.*`; masks `avahi-daemon`, `cups`, `docker.socket`, and `bolt`; configures Tailnet-only `sshd` (`05-nomos-tailnet.conf`) with UFW allowing port 22 on `tailscale0` only; and enables user `systemd` timers for `memory-wiki`.
 
 Run the first apply from an interactive terminal. If `amarna` needs a Tailscale login, bootstrap prints a sign-in URL after configuring `tailscaled`, OpenSSH, and UFW. Open the URL and authorize the device in your tailnet. Tailscale SSH stays off; OpenSSH handles key authentication. Reruns leave an already signed-in device alone. Dry runs, noninteractive runs, and remote deploys do not enroll the device.
 
@@ -125,11 +125,7 @@ Bootstrap also mounts the codex NAS's `data` share at `/mnt/codex/data` over the
    xdg-settings set default-web-browser brave-browser.desktop
    ```
 
-3. Install the signed Bramble desktop AppImage and register its launcher entry (upgrades then happen in-app):
-
-   ```sh
-   nomos-bramble-install
-   ```
+3. Sign in to 1Password, then add the 1Password extension to Brave from the Chrome Web Store.
 
 4. When ready for gaming, install Steam through Omarchy's gaming menu (`omarchy-install-gaming-gpu-lib32`) so `multilib` and 32-bit NVIDIA libraries (`lib32-nvidia-utils`) are configured cleanly.
 
