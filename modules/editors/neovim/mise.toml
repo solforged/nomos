@@ -1,4 +1,4 @@
-# Neovim editor with LazyVim starter, GitHub Default themes, and mise integration.
+# Neovim editor with LazyVim starter, Orrery/Solforge themes, and mise integration.
 
 [env]
 EDITOR = "nvim"

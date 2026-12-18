@@ -29,7 +29,7 @@ require("lazy").setup({
     lazy = false,
     version = false,
   },
-  install = { colorscheme = { "github_dark_default", "github_light_default", "habamax" } },
+  install = { colorscheme = { "orrery", "solforge", "habamax" } },
   checker = {
     enabled = true,
     notify = false,

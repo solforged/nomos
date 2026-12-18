@@ -1,0 +1,126 @@
+#!/bin/sh
+# Idempotently link Solforge and Orrery themes into Neovim, Tern, Omarchy,
+# and omp from the repository managed by [bootstrap.repos], retiring legacy
+# nomos-managed GitHub Dark/Light theme links.
+set -eu
+
+case "$#:${1-}" in
+    0:) check=false ;;
+    1:--check) check=true ;;
+    *)
+        printf 'usage: nomos-theme-link [--check]\n' >&2
+        exit 2
+        ;;
+esac
+
+data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+repo="$data_home/nomos/solforge-theme"
+if ! "$check" && [ ! -d "$repo/nvim/colors" ] && [ -d "$HOME/src/solforge-theme/nvim/colors" ]; then
+    repo="$HOME/src/solforge-theme"
+fi
+[ -d "$repo/nvim/colors" ] || {
+    printf 'error: solforge-theme checkout not found at %s\n' "$repo" >&2
+    exit 1
+}
+
+is_managed_path() {
+    case "$1" in
+        "$data_home/nomos/solforge-theme"/* | "$HOME/src/solforge-theme"/*)
+            return 0
+            ;;
+        *) return 1 ;;
+    esac
+}
+
+is_legacy_github_path() {
+    case "$1" in
+        */config/omarchy/themes/github-* | */config/tern/themes/github-*.css)
+            return 0
+            ;;
+        *) return 1 ;;
+    esac
+}
+
+ensure_link() {
+    source_path=$1
+    target=$2
+    if [ -L "$target" ] && [ "$(readlink "$target")" = "$source_path" ]; then
+        return
+    fi
+
+    if [ -e "$target" ] || [ -L "$target" ]; then
+        if [ -L "$target" ] && is_managed_path "$(readlink "$target")"; then
+            if "$check"; then
+                printf 'error: stale %s; rerun nomos-theme-link\n' "$target" >&2
+                exit 1
+            fi
+            rm -f "$target"
+        else
+            printf 'error: refusing to replace %s; move it aside before retrying\n' "$target" >&2
+            exit 1
+        fi
+    elif "$check"; then
+        printf 'error: missing %s\n' "$target" >&2
+        exit 1
+    fi
+
+    mkdir -p "${target%/*}"
+    ln -s "$source_path" "$target"
+}
+
+retire_legacy_link() {
+    target=$1
+    if [ -L "$target" ] && is_legacy_github_path "$(readlink "$target")"; then
+        if "$check"; then
+            printf 'error: retired theme link %s still present; rerun nomos-theme-link\n' "$target" >&2
+            exit 1
+        fi
+        rm -f "$target"
+    fi
+}
+
+for color_file in "$repo"/nvim/colors/*.lua; do
+    [ -f "$color_file" ] || continue
+    ensure_link "$color_file" "$data_home/nvim/site/colors/${color_file##*/}"
+done
+
+if [ "$(uname -s)" = "Darwin" ]; then
+    tern_dir="$HOME/Library/Application Support/Tern"
+else
+    tern_dir="$config_home/tern"
+fi
+if [ -d "$tern_dir" ] && [ -d "$repo/tern" ]; then
+    retire_legacy_link "$tern_dir/themes/github-dark.css"
+    retire_legacy_link "$tern_dir/themes/github-light.css"
+    for theme_css in "$repo"/tern/*.css; do
+        [ -f "$theme_css" ] || continue
+        ensure_link "$theme_css" "$tern_dir/themes/${theme_css##*/}"
+    done
+fi
+
+omarchy_dir="$config_home/omarchy"
+if [ "$(uname -s)" = "Linux" ] && [ -d "$omarchy_dir" ] && [ -d "$repo/omarchy" ]; then
+    for legacy in github-dark github-light; do
+        legacy_dir="$omarchy_dir/themes/$legacy"
+        retire_legacy_link "$legacy_dir/colors.toml"
+        retire_legacy_link "$legacy_dir/backgrounds/1-$legacy.png"
+        if ! "$check" && [ -d "$legacy_dir" ]; then
+            rmdir "$legacy_dir/backgrounds" 2>/dev/null || true
+            rmdir "$legacy_dir" 2>/dev/null || true
+        fi
+    done
+    for theme_dir in "$repo"/omarchy/*; do
+        [ -d "$theme_dir" ] || continue
+        ensure_link "$theme_dir" "$omarchy_dir/themes/${theme_dir##*/}"
+    done
+fi
+
+if [ -d "$HOME/.omp/agent" ] && [ -d "$repo/omp" ]; then
+    for omp_file in "$repo"/omp/*.json; do
+        [ -f "$omp_file" ] || continue
+        ensure_link "$omp_file" "$HOME/.omp/agent/themes/${omp_file##*/}"
+    done
+fi
+
+printf 'ok: themes point to %s\n' "$repo"

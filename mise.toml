@@ -68,6 +68,12 @@ depends = "host"
 run = 'if {{ "agents" in mise_env }}; then bin/nomos-tessera-link --check; fi'
 hint = "Run `mise run switch` to restore the checkout, then `bin/nomos-tessera-link` to repair the integrations."
 
+[doctor.checks.solforge-theme]
+description = "Managed Solforge and Orrery theme links are in place"
+depends = "host"
+run = 'bin/nomos-theme-link --check'
+hint = "Run `mise run switch` to restore the checkout, then `bin/nomos-theme-link` to repair the links."
+
 [doctor.checks.linux-tern]
 description = "The pinned Linux Tern release is installed or staged with the correct SHA-256"
 os = "linux"

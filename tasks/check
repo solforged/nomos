@@ -91,10 +91,12 @@ for env_name in hyperion aster sigil amarna rex; do
         | expect("services-tailnet-ssh/mise.tailnet-ssh.toml"; $host == "hyperion")
         | expect("services-tailnet-ssh/mise.linux-tailnet-ssh.toml"; $amarna)
         | expect("apps-tessera/mise.agents.toml"; $host != "rex")
+        | expect("apps-solforge-theme/mise.toml"; true)
 
         # Plans filter native resources by the OS running this check, not the profile.
         | [$plan.resources[].id | "\(.kind):\(.name)"]
         | expect("repo:\($ENV.HOME)/.local/share/nomos/tessera"; $host != "rex")
+        | expect("repo:\($ENV.HOME)/.local/share/nomos/solforge-theme"; true)
         | if $os == "Linux" then
             expect("package:pacman:btop"; true)
             | expect("package:pacman:gocryptfs"; $amarna)

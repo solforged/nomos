@@ -2,8 +2,8 @@
 --
 -- Neovim takes its interface colors from Tern's theme and hands Tern what Tern already draws:
 -- the tab title, the Files pane's folder, notifications, LSP progress, and whether closing the
--- pane would lose work. The GitHub colorscheme keeps syntax; Tern's GitHub themes
--- (config/tern/themes) give its own code views the same colors. Tern's `nomos-nvim` plugin
+-- pane would lose work. The Orrery/Solforge colorscheme keeps syntax; Tern's matching CSS themes
+-- (linked by `modules/apps/solforge-theme`) give its own code views the same colors. Tern's `nomos-nvim` plugin
 -- (config/tern/plugins/nomos-nvim) types `:TernOpen` here to open files the user opens in Tern,
 -- and shows Neovim's notifications as toasts.
 local M = {}
@@ -96,7 +96,7 @@ local function complete(p)
 end
 
 -- Store a full answer and let every ColorScheme listener (the overlay below, lualine, plugins)
--- redraw with it. The GitHub colorscheme stays loaded underneath.
+-- redraw with it. The Orrery/Solforge colorscheme stays loaded underneath.
 local function commit(p)
   if vim.deep_equal(palette, p) then
     return
@@ -512,7 +512,7 @@ function M.setup()
   on("ColorScheme", overlay)
   on("TermResponse", on_term_response)
   -- Registered before colorscheme.lua's handler, so the cached palette for the new appearance is in
-  -- place when it switches the GitHub variant.
+  -- place when it reloads the colorscheme for the new background.
   on("OptionSet", function()
     palette = cache[vim.o.background] or palette
     query()

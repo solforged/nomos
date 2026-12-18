@@ -1,0 +1,17 @@
+# Solforge and Orrery themes (Omarchy, Tern, Neovim, omp) from solforged/solforge-theme.
+
+[bootstrap.repos]
+"~/.local/share/nomos/solforge-theme" = { url = "https://github.com/solforged/solforge-theme.git", ref = "main" }
+
+[bootstrap.hooks.final]
+description = "Link Solforge and Orrery themes into Neovim, Tern, Omarchy, and omp"
+# A signed pull runs hooks as root, but the helper belongs to the target account.
+run = '''
+if [ "$(id -u)" = 0 ]; then
+    exec sudo -H -u "${MISE_BOOTSTRAP_USER:?set --user for signed pull}" -- /bin/sh -c 'exec "$HOME/.local/bin/nomos-theme-link"'
+fi
+exec "$HOME/.local/bin/nomos-theme-link"
+'''
+
+[dotfiles]
+"~/.local/bin/nomos-theme-link" = { source = "../../../bin/nomos-theme-link", mode = "copy", permissions = "0755" }
