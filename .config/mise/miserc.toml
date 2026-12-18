@@ -53,6 +53,7 @@ sigil = [
   "headless",
   "herdr-core",
   "personal",
+  "tailnet-ssh",
   "sigil",
 ]
 amarna = [

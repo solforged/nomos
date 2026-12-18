@@ -68,3 +68,10 @@ user = "git"
 port = 22
 identity_file = "~/.ssh/id_ed25519_forgejo_wiki"
 identities_only = true
+
+[bootstrap.ssh.config."sigil"]
+hostname = "sigil.ostrich-rigel.ts.net"
+user = "admin"
+port = 22
+identity_file = "~/.ssh/id_ed25519_github"
+identities_only = true

@@ -11,6 +11,54 @@
 [bootstrap.directories."~/.cache/tessera-obsidian-bridge"]
 os = "macos"
 
+[bootstrap.files."/etc/nomos/tailnet-ssh-authorized-keys"]
+source = "authorized_keys"
+owner = "root"
+group = "wheel"
+mode = "0644"
+os = "macos"
+
+[bootstrap.hooks.final]
+description = "Publish sigil tailnet-sshd over Tailscale port 22"
+# Signed pull runs as root; skip cleanly if Tailscale is absent or not running.
+run = '''
+set -eu
+if [ "$(uname -s)" != Darwin ]; then
+    exit 0
+fi
+if [ "$(id -u)" -eq 0 ] && [ ! -f /etc/ssh/ssh_host_ed25519_key ]; then
+    /usr/bin/ssh-keygen -A >/dev/null
+fi
+ts=""
+for candidate in /opt/homebrew/bin/tailscale /Applications/Tailscale.app/Contents/MacOS/Tailscale; do
+    if [ -x "$candidate" ]; then
+        ts="$candidate"
+        break
+    fi
+done
+if [ -z "$ts" ]; then
+    ts="$(command -v tailscale 2>/dev/null || true)"
+fi
+if [ -z "$ts" ]; then
+    printf '%s\n' "tailnet-ssh: tailscale CLI not found; skipping serve setup" >&2
+    exit 0
+fi
+if ! "$ts" status --json --peers=false 2>/dev/null | grep -q '"BackendState":[[:space:]]*"Running"'; then
+    printf '%s\n' "tailnet-ssh: tailscaled is not running; skipping serve setup" >&2
+    exit 0
+fi
+if "$ts" serve status --json 2>/dev/null | grep -q '"TCPForward":[[:space:]]*"127\.0\.0\.1:22022"'; then
+    exit 0
+fi
+if [ "$(id -u)" -eq 0 ]; then
+    exec "$ts" serve --bg --yes --tcp=22 tcp://127.0.0.1:22022
+elif sudo -n true 2>/dev/null; then
+    exec sudo -n "$ts" serve --bg --yes --tcp=22 tcp://127.0.0.1:22022
+else
+    printf '%s\n' "tailnet-ssh: run 'sudo $ts serve --bg --yes --tcp=22 tcp://127.0.0.1:22022' once to publish port 22" >&2
+fi
+'''
+
 [dotfiles]
 "~/.local/bin/nomos-tessera-obsidian-bridge" = { source = "../../bin/nomos-tessera-obsidian-bridge", mode = "copy", permissions = "0755" }
 

@@ -88,7 +88,7 @@ for env_name in hyperion aster sigil amarna rex; do
         | expect("apps-tern/mise.linux-tern.toml"; $amarna)
         | expect("apps-rex/mise.rex.toml"; $host == "rex")
         | expect("ai-hermes-agent/mise.hermes-agent.toml"; $host == "hyperion")
-        | expect("services-tailnet-ssh/mise.tailnet-ssh.toml"; $host == "hyperion")
+        | expect("services-tailnet-ssh/mise.tailnet-ssh.toml"; $host == "hyperion" or $host == "sigil")
         | expect("services-tailnet-ssh/mise.linux-tailnet-ssh.toml"; $amarna)
         | expect("apps-tessera/mise.agents.toml"; $host != "rex")
         | expect("apps-solforge-theme/mise.toml"; true)
@@ -113,7 +113,7 @@ for env_name in hyperion aster sigil amarna rex; do
             | expect("package:brew-cask:tailscale-app"; $mac_desktop)
             | expect("package:brew-cask:1password"; $mac_desktop or $amarna)
             | expect("package:brew-cask:rex-app"; $host == "rex")
-            | expect("file:/etc/nomos/sshd_config.tailnet"; $host == "hyperion")
+            | expect("file:/etc/nomos/sshd_config.tailnet"; $host == "hyperion" or $host == "sigil")
           else . end
         | length > 0
     ' >/dev/null
