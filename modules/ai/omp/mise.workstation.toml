@@ -11,6 +11,7 @@ oh-my-pi = { version = "latest", minimum_release_age = "24h" }
 "~/.omp/agent/mcp.json/fnox" = { source = "../../../config/agents/mcp/fnox.json", merge = true }
 "~/.omp/agent/extensions/ultrafast-sol.ts" = "../../../config/agents/omp/ultrafast-sol.ts"
 "~/.omp/agent/extensions/pty-pager-guard.ts" = "../../../config/agents/omp/pty-pager-guard.ts"
+"~/.omp/agent/extensions/muse-glimmer.ts" = "../../../config/agents/omp/muse-glimmer.ts"
 "~/.omp/agent/rules/python-inline-quote-escape.md" = "../../../config/agents/omp/rules/python-inline-quote-escape.md"
 "~/.omp/agent/commands/grill-me.md" = "../../../config/agents/omp/commands/grill-me.md"
 "~/.omp/agent/skills/land/SKILL.md" = "../../../config/agents/skills/land/SKILL.md"
