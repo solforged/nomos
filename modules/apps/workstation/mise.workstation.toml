@@ -13,3 +13,6 @@
 "pacman:1password-cli" = { os = "linux" }
 "pacman:ttf-ibm-plex" = { os = "linux" }
 "pacman:ttf-nerd-fonts-symbols" = { os = "linux" }
+
+[dotfiles]
+"~/.config/zsh/zshrc.d/20-1password-plugins.zsh" = "../../../config/zsh/1password-plugins.zsh"
