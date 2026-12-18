@@ -20,15 +20,27 @@ exec "$HOME/.local/bin/nomos-tessera-link"
 [bootstrap.directories."~/.cache/tessera/sync"]
 
 [dotfiles]
+"~/.local/bin/nomos-tessera-daemon" = { source = "../../../bin/nomos-tessera-daemon", mode = "copy", permissions = "0755" }
 "~/.local/bin/nomos-tessera-job" = { source = "../../../bin/nomos-tessera-job", mode = "copy", permissions = "0755" }
 "~/.local/bin/nomos-tessera-link" = { source = "../../../bin/nomos-tessera-link", mode = "copy", permissions = "0755" }
 "~/.gemini/config/hooks.json/tessera" = { source = "../../../config/tessera/agy-hooks.json", merge = true }
 "~/.claude/settings.json/tessera" = { source = "../../../config/tessera/claude-hooks.json", merge = true }
 
+[bootstrap.macos.launchd.agents.tessera-daemon]
+program = "~/.local/bin/nomos-tessera-daemon"
+run_at_load = true
+keep_alive_on_failure = true
+throttle_interval = 15
+process_type = "Background"
+low_priority_io = true
+stdout_path = "~/.cache/tessera/daemon.log"
+stderr_path = "~/.cache/tessera/daemon.log"
+environment = { PATH = "/opt/homebrew/bin:/usr/bin:/bin", GIT_TERMINAL_PROMPT = "0" }
+
 [bootstrap.macos.launchd.agents.tessera-sync]
 program = "~/.local/bin/nomos-tessera-job"
 args = ["sync"]
-start_interval = 600
+start_interval = 120
 throttle_interval = 15
 process_type = "Background"
 low_priority_io = true
@@ -36,6 +48,15 @@ nice = 10
 environment = { PATH = "/opt/homebrew/bin:/usr/bin:/bin", TESSERA_DEFAULT_ONLY = "1", GIT_TERMINAL_PROMPT = "0" }
 stdout_path = "~/.cache/tessera/sync/launchd.log"
 stderr_path = "~/.cache/tessera/sync/launchd.log"
+
+[bootstrap.linux.systemd.units.tessera-daemon]
+description = "Tessera local daemon and wiki watcher"
+type = "simple"
+exec_start = "~/.local/bin/nomos-tessera-daemon"
+restart = "on-failure"
+restart_sec = "5s"
+environment = { PATH = "/usr/local/bin:/usr/bin:/bin", GIT_TERMINAL_PROMPT = "0" }
+wanted_by = ["default.target"]
 
 [bootstrap.linux.systemd.units.tessera-sync]
 description = "Sync Tessera wiki repository"
@@ -49,4 +70,4 @@ wanted_by = []
 [bootstrap.linux.systemd.units.tessera-sync-timer]
 unit = "tessera-sync"
 on_boot_sec = "2m"
-on_unit_active_sec = "10m"
+on_unit_active_sec = "2m"

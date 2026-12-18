@@ -1,0 +1,18 @@
+#!/bin/sh
+# Supervised runner for the local Tessera Unix-socket daemon (launchd / systemd).
+set -eu
+
+data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
+cache_home="${XDG_CACHE_HOME:-$HOME/.cache}"
+
+export PATH="$HOME/.local/bin:$data_home/mise/shims:/opt/homebrew/bin:/usr/bin:/bin"
+export GIT_TERMINAL_PROMPT=0
+
+mkdir -p "$cache_home/tessera/sync"
+
+# Hand off from any unmanaged auto-started daemon (for example spawned by Tern)
+# so the service manager stays the single supervisor.
+tessera daemon --stop >/dev/null 2>&1 || true
+sleep 1
+
+exec tessera daemon
