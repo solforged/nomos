@@ -7,7 +7,7 @@ import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 const provider = "muse-inference";
 const modelId = "glimmer_1_5";
 const host = "127.0.0.1";
-const contextWindow = 131_072;
+const contextWindow = 500_000;
 
 interface MuseServer {
   child: ChildProcess;
@@ -21,11 +21,11 @@ function startServer(executable: string): MuseServer {
   listener.stop(true);
 
   const baseUrl = `http://${host}:${port}/v1`;
-  const child = spawn(executable, ["serve", "--host", host, "--port", port, "--context", String(contextWindow)], {
-    cwd: homedir(),
-    detached: true,
-    stdio: ["ignore", "ignore", "pipe"],
-  });
+  const child = spawn(
+    executable,
+    ["serve", "--host", host, "--port", port, "--context", String(contextWindow), "--kv-storage", "q4_gs32_zpf16"],
+    { cwd: homedir(), detached: true, stdio: ["ignore", "ignore", "pipe"] },
+  );
   let stderr = "";
   const { promise, resolve, reject } = Promise.withResolvers<void>();
   const timer = setTimeout(() => reject(new Error("Muse Inference did not finish loading within 45 seconds.")), 45_000);
