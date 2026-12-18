@@ -2,7 +2,7 @@
   "tessera": {
     "PreInvocation": [
       {
-        "command": "~/.local/bin/wiki hook agy",
+        "command": "~/.local/share/mise/shims/tessera hook agy",
         "timeout": 5,
         "type": "command"
       }
@@ -11,7 +11,7 @@
       {
         "hooks": [
           {
-            "command": "~/.local/bin/wiki hook agy",
+            "command": "~/.local/share/mise/shims/tessera hook agy",
             "timeout": 5,
             "type": "command"
           }
@@ -21,7 +21,7 @@
     ],
     "SessionStart": [
       {
-        "command": "~/.local/bin/wiki hook agy",
+        "command": "~/.local/share/mise/shims/tessera hook agy",
         "timeout": 5,
         "type": "command"
       }

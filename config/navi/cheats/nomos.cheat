@@ -67,7 +67,7 @@ ovnfs run --rev <rev> -- <command>
 
 $ checkout: ovnfs ls 2>/dev/null | awk '{print $1}'
 
-% nomos, pitchfork, wiki, hk
+% nomos, pitchfork, tessera, hk
 
 # List pitchfork daemons
 pitchfork list
@@ -85,13 +85,13 @@ pitchfork tui
 tessera open
 
 # Look up a concept in the Tessera wiki
-wiki lookup <name>
+tessera wiki lookup <name>
 
 # Full-text search the Tessera wiki
-wiki search <words>
+tessera wiki search <words>
 
-# Review pending Tessera wiki drafts
-wiki review
+# List pending Tessera drafts and triage items
+tessera triage ls
 
 # Run hk checks across every file
 hk check --all

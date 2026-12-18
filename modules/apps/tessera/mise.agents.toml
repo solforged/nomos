@@ -1,8 +1,8 @@
-# Tessera binary, repo checkout (skills/omp/tern/hermes), wiki compat shim, agent hooks, and periodic sync.
-# Major pin "3" coordinates the unified ~/.local/share/tessera paths across hosts;
+# Tessera binary, repo checkout (skills/omp/tern/hermes), agent hooks, and periodic sync.
+# Major pin "4" coordinates the unified ~/.local/share/tessera paths and removal of the wiki shim;
 # minimum_release_age = "0" lets first-party releases roll out without waiting on mise's 24h cooldown.
 [tools]
-"github:solforged/tessera" = { version = "3", minimum_release_age = "0" }
+"github:solforged/tessera" = { version = "4", minimum_release_age = "0" }
 
 [bootstrap.repos]
 "~/.local/share/nomos/tessera" = { url = "https://github.com/solforged/tessera.git", ref = "main" }
@@ -20,7 +20,6 @@ exec "$HOME/.local/bin/nomos-tessera-link"
 [bootstrap.directories."~/.cache/tessera/sync"]
 
 [dotfiles]
-"~/.local/bin/wiki" = { source = "../../../bin/nomos-wiki", mode = "copy", permissions = "0755" }
 "~/.local/bin/nomos-tessera-job" = { source = "../../../bin/nomos-tessera-job", mode = "copy", permissions = "0755" }
 "~/.local/bin/nomos-tessera-link" = { source = "../../../bin/nomos-tessera-link", mode = "copy", permissions = "0755" }
 "~/.gemini/config/hooks.json/tessera" = { source = "../../../config/tessera/agy-hooks.json", merge = true }
