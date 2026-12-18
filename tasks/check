@@ -170,6 +170,12 @@ if not (root_min and root_min == cfg_min == boot_min):
         f"min_version mismatch: mise.toml={root_min!r}, .config/mise/config.toml={cfg_min!r}, bootstrap={boot_min!r}"
     )
 
+omp_watermark = root / ".omp/skills/auditing-omp-releases/reviewed-through"
+if omp_watermark.exists():
+    wm = omp_watermark.read_text(encoding="utf-8").strip()
+    if not re.fullmatch(r"\d+\.\d+\.\d+", wm):
+        errors.append(f"{omp_watermark.relative_to(root)}: expected semver version, got {wm!r}")
+
 if errors:
     for err in errors:
         print(f"error: {err}", file=sys.stderr)
