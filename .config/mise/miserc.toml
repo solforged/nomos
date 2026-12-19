@@ -44,6 +44,7 @@ aster = [
   "herdr",
   "terminal-browser",
   "tern",
+  "tailnet-ssh",
   "media",
   "aster",
 ]

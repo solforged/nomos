@@ -42,6 +42,14 @@ Even a [remote dry run](https://mise.jdx.dev/bootstrap/remote.html#first-run) co
 
 `workstation` includes `amarna` alongside `hyperion` and `aster`. `deploy --update` skips the Linux package phase even for mixed selections such as `--tag workstation` and `--all`. On `amarna`, use `omarchy update` for the OS and system `mise`, then plain `mise run switch` for missing packages. [Restore Tern](amarna-omarchy.md#step-4-bootstrap-nomos) before the first apply.
 
+### SSH and Tern access boundary
+
+Tailscale SSH stays disabled (`--ssh=false`). OpenSSH reads only the root-owned `/etc/nomos/tailnet-ssh-authorized-keys` deployed from `hosts/<host>/authorized_keys`, with forwarding disabled on both macOS and Linux.
+
+- Workstations (`hyperion`, `aster`, `amarna`) share fleet SSH host aliases in `modules/shell/ssh/mise.workstation.toml` and authorize each other plus both `yubikey-*-signing` keys as break-glass recovery.
+- `sigil` authorizes all three workstations plus both YubiKeys and stays leaf-only with no outbound fleet SSH aliases or keys.
+- Tern remote sessions (`UDP 8376`, plus the configured relay) read `~/.ssh/authorized_keys` directly, separate from OpenSSH. Keep phone pairing (such as `neos`) on Tern rather than opening TCP 22 to phones; on a new host run `tern remote setup <host>` (or `tern remote install --user --at-boot` on headless Macs) followed by `tern remote pair`.
+
 ## Signed pull mode on `sigil`
 
 On `sigil`, a root `LaunchDaemon` (`/Library/LaunchDaemons/dev.mise.bootstrap-pull.plist`) fetches the pinned Git ref on a schedule and runs `mise bootstrap` acting for `admin`. [Pull mode](https://mise.jdx.dev/bootstrap/pull.html) requires a fast-forward and verifies the SSH signature of only the commit it applies, not every intervening commit. The signer vouches for the whole tree.

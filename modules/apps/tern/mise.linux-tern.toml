@@ -6,6 +6,13 @@
 [bootstrap.directories."~/.local/share/nomos/archives"]
 os = "linux"
 
+[[bootstrap.linux.firewall.rules]]
+name = "tailnet-tern"
+port = 8376
+protocol = "udp"
+interface = "tailscale0"
+action = "allow"
+
 [tools."http:tern"]
 version = "0.9.53"
 url = "file://{{ env.HOME }}/.local/share/nomos/archives/Tern-{{ version }}-linux-x86_64.tar.gz"

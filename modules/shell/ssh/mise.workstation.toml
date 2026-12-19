@@ -1,0 +1,34 @@
+# Workstation OpenSSH host aliases and uncached signing-key directory.
+# Kept in the workstation profile so headless sigil stays leaf-only with no
+# outbound fleet SSH aliases.
+
+[bootstrap.directories."~/.ssh/signing"]
+mode = "0700"
+
+[bootstrap.ssh.config."amarna"]
+hostname = "amarna.ostrich-rigel.ts.net"
+user = "admin"
+port = 22
+identity_file = "~/.ssh/id_ed25519_github"
+identities_only = true
+
+[bootstrap.ssh.config."aster"]
+hostname = "aster.ostrich-rigel.ts.net"
+user = "admin"
+port = 22
+identity_file = "~/.ssh/id_ed25519_github"
+identities_only = true
+
+[bootstrap.ssh.config."hyperion"]
+hostname = "hyperion.ostrich-rigel.ts.net"
+user = "admin"
+port = 22
+identity_file = "~/.ssh/id_ed25519_github"
+identities_only = true
+
+[bootstrap.ssh.config."sigil"]
+hostname = "sigil.ostrich-rigel.ts.net"
+user = "admin"
+port = 22
+identity_file = "~/.ssh/id_ed25519_github"
+identities_only = true

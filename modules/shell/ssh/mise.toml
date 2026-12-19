@@ -1,6 +1,7 @@
 # Shared OpenSSH directory permissions.
 # macOS Login Keychain askpass wiring lives in mise.macos.toml.
 # Personal host entries and Host * defaults live in mise.personal.toml.
+# Workstation fleet aliases and ~/.ssh/signing live in mise.workstation.toml.
 
 [bootstrap.directories."~/.ssh"]
 mode = "0700"

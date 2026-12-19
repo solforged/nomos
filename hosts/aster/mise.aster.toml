@@ -1,2 +1,8 @@
 # aster — secondary Apple Silicon workstation.
-# Uses the workstation module set from .config/mise/miserc.toml without host overrides.
+
+[bootstrap.files."/etc/nomos/tailnet-ssh-authorized-keys"]
+source = "authorized_keys"
+owner = "root"
+group = "wheel"
+mode = "0644"
+os = "macos"

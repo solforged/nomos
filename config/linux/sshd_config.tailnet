@@ -6,7 +6,9 @@ KbdInteractiveAuthentication no
 PermitRootLogin no
 AllowUsers admin
 AllowAgentForwarding no
+AllowTcpForwarding no
 X11Forwarding no
 GatewayPorts no
 PermitTunnel no
 AuthorizedKeysFile /etc/nomos/tailnet-ssh-authorized-keys
+AuthorizedKeysCommand none
