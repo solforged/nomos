@@ -127,7 +127,7 @@ Bootstrap links the Tessera skills, `omp` extension, Tern plugin, and Hermes Age
 
 ## Step 6: Optionally remove Determinate Nix and old state
 
-After rebooting and confirming that login shells, Touch ID `sudo`, `tailnet-sshd`, YubiKey signing, coding agents, and Tessera sync jobs all work cleanly without `/nix` on `PATH`, you can remove Nix and leftover Nix/Home Manager state directories:
+After rebooting and confirming that login shells, Touch ID `sudo`, `tailnet-sshd`, commit signing, coding agents, and Tessera sync jobs all work cleanly without `/nix` on `PATH`, you can remove Nix and leftover Nix/Home Manager state directories:
 
 ```sh
 /nix/nix-installer uninstall

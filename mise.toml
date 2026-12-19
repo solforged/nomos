@@ -53,14 +53,24 @@ description = "The workstation's SSH signing key is authorized for Git"
 depends = "host"
 run = '''
 if {{ "workstation" in mise_env }}; then
+    key_path="$(git config --path --get user.signingkey 2>/dev/null || true)"
+    test -r "$key_path" || exit 1
     awk '
         NR == FNR { algorithm = $1; key = $2; next }
         $1 !~ /^#/ && $2 == "namespaces=\"git\"" && $3 == algorithm && $4 == key { found = 1 }
         END { exit !found }
-    ' "$HOME/.ssh/id_ed25519_github.pub" config/git/allowed_signers
+    ' "$key_path" config/git/allowed_signers || exit 1
+    case "$key_path" in
+        */.ssh/signing/*.pub)
+            priv_path="${key_path%.pub}"
+            ! ssh-keygen -y -P '' -f "$priv_path" >/dev/null 2>&1 || exit 1
+            blob="$(awk '{print $1 " " $2}' "$key_path")"
+            ! ssh-add -L 2>/dev/null | awk '{print $1 " " $2}' | grep -Fqx -- "$blob" || exit 1
+            ;;
+    esac
 fi
 '''
-hint = "Restore ~/.ssh/id_ed25519_github.pub or review the signer rotation procedure in docs/fleet.md."
+hint = "Check user.signingkey against config/git/allowed_signers; keep ~/.ssh/signing keys passphrase-protected and out of the persistent ssh-agent."
 
 [doctor.checks.tessera]
 description = "Agent profiles have the managed Tessera checkout and client integrations"

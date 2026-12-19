@@ -55,7 +55,8 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
         for commit in $range; do
             status="$(git log -1 --format='%G?' "$commit")"
             case "$status" in
-                N | B | R)
+                G) ;;
+                *)
                     line="$(git log -1 --format='  %h %s (sig=%G?)' "$commit")"
                     unsigned="${unsigned}${line}
 "
