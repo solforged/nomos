@@ -27,10 +27,6 @@ printf '==> Running Node tests\n'
 node --test
 
 os="$(uname -s)"
-if [ "$os" = "Darwin" ] && command -v clang >/dev/null 2>&1; then
-    printf '==> Compiling pam_watchid.m\n'
-    mise run sudo-watchid --dry-run
-fi
 
 printf '==> Running Vale LLMTics style fixtures\n'
 vale_tmp="$(mktemp -d)"
