@@ -27,16 +27,7 @@ if [[ -z "${SSH_CONNECTION:-}" ]] && command -v op >/dev/null 2>&1; then
         wrangler \
         vercel \
         aws \
-        fly \
-        flyctl \
-        stripe \
-        netlify \
-        hcloud \
-        doctl \
-        sentry-cli \
-        pulumi \
-        tofu \
-        upstash; do
+        fly; do
         if ! alias "$_nomos_op_cmd" >/dev/null 2>&1; then
             alias "$_nomos_op_cmd"="op plugin run -- $_nomos_op_cmd"
         fi

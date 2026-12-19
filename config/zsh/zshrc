@@ -68,6 +68,8 @@ abbr g=git gg=lazygit gs='git status -sb' gd='git diff' gl='git log --oneline --
 abbr gb='git branch' gw='git switch' ga='git add' gf='git fetch' gsp='git sp'
 abbr jl='jj log' js='jj status' jsq='jj squash' jp='jj git push'
 abbr mr='mise run' mx='mise exec --' fx='fnox exec --'
+abbr md='mise dot apply' mb='mise bootstrap' ms='mise -C ~/src/nomos run switch'
+abbr mu='mise up' mp='mise bootstrap packages'
 abbr tl='tldr --no-auto-update' em='tldr --no-auto-update emergency'
 abbr mk='mkdir -p' sz='du -sh'
 abbr e='nvim'
