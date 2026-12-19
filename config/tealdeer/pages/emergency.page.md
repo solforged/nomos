@@ -21,7 +21,7 @@
 
 - Check Tailscale status and published TCP/HTTPS services:
 
-`/Applications/Tailscale.app/Contents/MacOS/Tailscale status && /Applications/Tailscale.app/Contents/MacOS/Tailscale serve status`
+`tailscale status && tailscale serve status`
 
 - Diagnose a failing SSH connection with verbose auth/key trace:
 

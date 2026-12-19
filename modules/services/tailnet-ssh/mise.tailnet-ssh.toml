@@ -4,7 +4,7 @@
 # launchd socket binds every interface regardless of ListenAddress. Each host
 # enabling this module provides /etc/nomos/tailnet-ssh-authorized-keys. Publish
 # over Tailscale once with:
-#   /Applications/Tailscale.app/Contents/MacOS/Tailscale serve --bg --tcp=22 tcp://127.0.0.1:22022
+#   tailscale serve --bg --tcp=22 tcp://127.0.0.1:22022
 
 [bootstrap.directories."/etc/nomos"]
 owner = "root"

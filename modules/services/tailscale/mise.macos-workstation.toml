@@ -1,4 +1,10 @@
-# Tailscale standalone macOS application (workstations).
+# Tailscale standalone macOS application and lowercase CLI shim (workstations).
 
 [bootstrap.packages]
 "brew-cask:tailscale-app" = { os = "macos" }
+
+[dotfiles]
+"~/.local/bin/tailscale" = { content = """
+#!/bin/sh
+exec /Applications/Tailscale.app/Contents/MacOS/Tailscale "$@"
+""", permissions = "0755" }
