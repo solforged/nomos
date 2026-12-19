@@ -6,7 +6,9 @@
 
 [tools]
 # Official Obsidian Sync CLI for bridging default-space `sol/wiki` to mobile.
-"npm:obsidian-headless" = "latest"
+# mise's npm backend skips lifecycle scripts by default, so fetch (or build)
+# better-sqlite3's native binding during install.
+"npm:obsidian-headless" = { version = "latest", postinstall = 'for bs in "$MISE_TOOL_INSTALL_PATH"/node_modules/.mise/better-sqlite3@*/node_modules/better-sqlite3; do [ -d "$bs" ] || continue; (cd "$bs" && (node ../prebuild-install/bin.js || npm run build-release)); done' }
 
 [bootstrap.directories."~/.cache/tessera-obsidian-bridge"]
 os = "macos"
