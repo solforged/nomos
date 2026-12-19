@@ -31,7 +31,7 @@
 
 `mise run deploy --tag workstation --update --dry-run`
 
-- Preview removing an opt-in capability module (e.g., `rex`, `media`, `gaming`):
+- Preview removing an opt-in capability module (e.g., `media`, `gaming`, `ovnfs`):
 
 `mise -E {{module}} bootstrap unapply --dry-run`
 

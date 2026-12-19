@@ -204,7 +204,7 @@ done
 printf '==> Checking fleet profiles and bootstrap plans\n'
 # Keep Git subprocesses offline too, including ref lookups for the wiki.
 export MISE_SYSTEM_PACKAGES_SUDO=0 GIT_ALLOW_PROTOCOL=file
-for env_name in hyperion aster sigil amarna rex; do
+for env_name in hyperion aster sigil amarna; do
     printf '    %s\n' "$env_name"
     config_json="$(mise -E "$env_name" config ls --json)"
     plan_json="$(mise -E "$env_name" bootstrap plan --unprivileged --json)"
@@ -231,17 +231,16 @@ for env_name in hyperion aster sigil amarna rex; do
         | expect("system-omarchy/mise.omarchy.toml"; $amarna)
         | expect("apps-tern/mise.tern.toml"; $mac_desktop)
         | expect("apps-tern/mise.linux-tern.toml"; $amarna)
-        | expect("apps-rex/mise.rex.toml"; $host == "rex")
         | expect("ai-hermes-agent/mise.hermes-agent.toml"; $host == "hyperion")
         | expect("services-tailnet-ssh/mise.tailnet-ssh.toml"; $mac_desktop or $host == "sigil")
         | expect("services-tailnet-ssh/mise.linux-tailnet-ssh.toml"; $amarna)
         | expect("shell-ssh/mise.workstation.toml"; $mac_desktop or $amarna)
-        | expect("apps-tessera/mise.agents.toml"; $host != "rex")
+        | expect("apps-tessera/mise.agents.toml"; true)
         | expect("apps-solforge-theme/mise.toml"; true)
 
         # Plans filter native resources by the OS running this check, not the profile.
         | [$plan.resources[].id | "\(.kind):\(.name)"]
-        | expect("repo:\($ENV.HOME)/.local/share/nomos/tessera"; $host != "rex")
+        | expect("repo:\($ENV.HOME)/.local/share/nomos/tessera"; true)
         | expect("repo:\($ENV.HOME)/.local/share/nomos/solforge-theme"; true)
         | if $os == "Linux" then
             expect("package:pacman:btop"; true)
@@ -259,7 +258,6 @@ for env_name in hyperion aster sigil amarna rex; do
             | expect("directory:/var/db/tailscale"; $host == "sigil")
             | expect("package:brew-cask:tailscale-app"; $mac_desktop)
             | expect("package:brew-cask:1password"; $mac_desktop or $amarna)
-            | expect("package:brew-cask:rex-app"; $host == "rex")
             | expect("file:/etc/nomos/sshd_config.tailnet"; $mac_desktop or $host == "sigil")
           else . end
         | length > 0

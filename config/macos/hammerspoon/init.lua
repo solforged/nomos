@@ -3,7 +3,7 @@
 
 local APPS = {
   { name = "tern", key = "t", apps = { "Tern" } },
-  { name = "terminal", key = "T", apps = { "Herdr", "Ghostty", "Terminal" } },
+  { name = "terminal", key = "T", apps = { "Ghostty", "Terminal" } },
   { name = "browser", key = "b", apps = { "Brave Browser" } },
   { name = "obsidian", key = "n", apps = { "Obsidian" } },
   { name = "onepassword", key = "o", apps = { "1Password" } },

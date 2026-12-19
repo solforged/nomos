@@ -1,4 +1,4 @@
-# Ghostty terminal emulator (Linux/Wayland; swappable alongside herdr, rex, tern).
+# Ghostty terminal emulator (Linux/Wayland; swappable alongside tern).
 # Toggle "ghostty" in .config/mise/miserc.toml.
 
 [bootstrap.packages]
