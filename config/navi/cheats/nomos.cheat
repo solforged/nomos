@@ -1,7 +1,7 @@
 % nomos, mise, fleet
 
 # Preview bootstrap plan for this host
-mise run plan
+mise bootstrap plan
 
 # Apply locally and install missing packages
 mise run switch

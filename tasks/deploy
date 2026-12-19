@@ -5,6 +5,7 @@
 #USAGE flag "--tag <tag>" help="Inventory tag (macos, linux, workstation, headless); workstation spans both platforms"
 #USAGE flag "--all" help="Deploy to every inventory host"
 #USAGE flag "-n --dry-run" help="Connect, upload and inspect without applying changes"
+#USAGE flag "-f --force --force-dotfiles" help="Overwrite existing files that conflict with whole-file dotfile entries"
 #USAGE flag "--update" help="Update repositories and refresh package metadata on macOS; skip packages on Linux"
 set -eu
 
@@ -29,6 +30,9 @@ esac
 
 if [ "${usage_dry_run:-false}" = "true" ]; then
     set -- "$@" --dry-run
+fi
+if [ "${usage_force:-false}" = "true" ] || [ "${usage_force_dotfiles:-false}" = "true" ]; then
+    set -- "$@" --force-dotfiles
 fi
 if [ "${usage_update:-false}" != "true" ]; then
     exec mise bootstrap remote "$@"
@@ -59,6 +63,8 @@ if not macos and not linux:
 command = ["mise", "bootstrap", "remote", "--update"]
 if "--dry-run" in sys.argv:
     command.append("--dry-run")
+if "--force-dotfiles" in sys.argv:
+    command.append("--force-dotfiles")
 status = 0
 for names, options in ((macos, []), (linux, ["--skip", "packages"])):
     if names:

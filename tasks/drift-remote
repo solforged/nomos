@@ -1,5 +1,0 @@
-#!/bin/sh
-#MISE description="Upload the checkout over SSH and report drift as JSON (default: all inventory hosts)"
-set -eu
-
-exec mise bootstrap remote status --json "$@"

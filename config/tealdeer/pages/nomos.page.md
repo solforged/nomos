@@ -5,7 +5,7 @@
 
 - Preview the bootstrap plan for this host without applying changes:
 
-`mise run plan`
+`mise bootstrap plan`
 
 - Apply locally and install missing packages:
 

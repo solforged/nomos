@@ -2,6 +2,7 @@
 #MISE description="Apply this fleet configuration on the current host"
 #USAGE flag "--host <host>" help="Override the active mise environments with a fleet host"
 #USAGE flag "-n --dry-run" help="Preview changes without applying"
+#USAGE flag "-f --force --force-dotfiles" help="Overwrite existing files that conflict with whole-file dotfile entries"
 #USAGE flag "--self-update" help="Update mise itself before applying (macOS only)"
 #USAGE flag "--upgrade" help="Upgrade tools and, on macOS, packages"
 #USAGE flag "--update" help="Fast-forward [bootstrap.repos] and, on macOS, refresh package metadata"
@@ -26,6 +27,9 @@ mise config get --file .miserc.toml "env_sets.'$host'" >/dev/null
 os="$(uname -s)"
 if [ "${usage_dry_run:-false}" = "true" ]; then
     set -- "$@" --dry-run
+fi
+if [ "${usage_force:-false}" = "true" ] || [ "${usage_force_dotfiles:-false}" = "true" ]; then
+    set -- "$@" --force-dotfiles
 fi
 if [ "${usage_self_update:-false}" = "true" ]; then
     if [ "$os" = "Linux" ]; then

@@ -27,7 +27,7 @@ After bootstrap, run `mise bootstrap --dry-run` or `mise bootstrap` from any dir
 ```sh
 mise run check                        # Run hk linters, Zsh/Node/Vale tests, and fleet plans
 mise run fmt                          # Format TOML, Markdown, and shell scripts via hk
-mise run plan                         # Show the bootstrap plan for this host
+mise bootstrap plan                   # Show the bootstrap plan for this host
 mise run switch                       # Apply locally, installing missing packages
 mise run upgrade                      # Upgrade tools, update repos, and apply
 mise run deploy --host aster -n       # Upload the working tree and preview over SSH

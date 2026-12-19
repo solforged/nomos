@@ -1,5 +1,0 @@
-#!/bin/sh
-#MISE description="Check configured tool versions against OSV.dev"
-set -eu
-
-exec mise audit "$@"

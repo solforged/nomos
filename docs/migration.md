@@ -119,11 +119,7 @@ Bootstrap links the Tessera skills, `omp` extension, Tern plugin, and Hermes Age
    mise -C ~/src/pi-mono run install -- --with predict --with herdr-title --with antigravity
    ```
 
-2. On `sigil`, once this repository is pushed with signed commits, install the root-owned signed pull daemon:
-
-   ```sh
-   mise run pull-setup --env sigil --repo https://github.com/solforged/nomos.git --apply
-   ```
+2. On `sigil`, once this repository is pushed with signed commits, install the root-owned signed pull daemon using the commands in [docs/fleet.md](fleet.md#signed-pull-mode-on-sigil).
 
 ## Step 6: Optionally remove Determinate Nix and old state
 

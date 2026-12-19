@@ -62,11 +62,11 @@ Run the apply from a terminal for Tailscale sign-in on `amarna`. For a full prev
 
 ## Local changes
 
-After adoption, run `mise bootstrap --dry-run` or `mise bootstrap` from any directory. From the checkout, `plan`, `switch`, and `upgrade` use the saved host unless you select another environment with `-E` or `MISE_ENV`. A task's `--host` takes precedence for that run. Before adoption, select a host explicitly.
+After adoption, run `mise bootstrap --dry-run` or `mise bootstrap` from any directory. From the checkout, `switch` and `upgrade` use the saved host unless you select another environment with `-E` or `MISE_ENV`. A task's `--host` takes precedence for that run. Before adoption, select a host explicitly.
 
 ```sh
-mise run plan
-mise -E aster run plan --json
+mise bootstrap plan
+mise -E aster bootstrap plan --json
 mise run switch --host amarna --dry-run
 mise run switch
 mise run upgrade --dry-run
