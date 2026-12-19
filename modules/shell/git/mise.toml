@@ -16,7 +16,7 @@ merge.conflictStyle = "zdiff3"
 [bootstrap.settings.git.user]
 name = "solforged"
 email = "sol@sowilo.io"
-signingkey = "~/.ssh/id_ed25519_github.pub"
+signingkey = "~/.ssh/signing/id_ed25519.pub"
 
 [bootstrap.settings.git.core]
 excludesFile = "~/.config/git/ignore"

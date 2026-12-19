@@ -6,7 +6,7 @@ Step-by-step runbook for installing Omarchy 4.6+ on `amarna` (Ryzen 9 9950X, Asu
 
 Back up host state you want to preserve before wiping `/dev/nvme0n1`:
 
-- `~/.ssh/` (host and GitHub SSH keys, including `~/.ssh/id_ed25519_github`).
+- `~/.ssh/` (host and GitHub SSH keys, including `~/.ssh/id_ed25519_github` and `~/.ssh/signing/id_ed25519`).
 - `~/.config/fnox/age.txt` (YubiKey PIV identity stub) and any local `~/.config/fnox/config.toml`.
 - `~/.local/share/nomos/archives/` (staged invite-only release tarballs such as Tern).
 - Local model weights, game saves, or project worktrees that are not pushed to a remote.
@@ -95,7 +95,7 @@ Bootstrap also mounts the codex NAS's `data` share at `/mnt/codex/data` over the
 
 ## Step 5: Post-bootstrap one-time setup
 
-1. Restore `~/.ssh/id_ed25519_github` and `~/.config/fnox/age.txt` with `0600` permissions.
+1. Restore `~/.ssh/id_ed25519_github`, `~/.ssh/signing/id_ed25519`, and `~/.config/fnox/age.txt` with `0600` permissions (keep the signing key passphrase in 1Password rather than GNOME Keyring).
 
 2. Install Brave from the AUR (`yay -S brave-bin` or via Omarchy's browser menu) and set it as default (`~/.config/brave-flags.conf` is already deployed by `nomos`):
 

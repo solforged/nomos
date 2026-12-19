@@ -82,7 +82,7 @@ git sign
 git push
 ```
 
-`git sign` signs outgoing commits with `user.signingkey` (currently `~/.ssh/id_ed25519_github.pub`, migrating per workstation to an uncached `~/.ssh/signing/id_ed25519.pub` whose passphrase lives in 1Password rather than the OS keyring). When the key is not loaded in `SSH_AUTH_SOCK`, `nomos-git-sign` unlocks it once in a short-lived `ssh-agent` and exits it when done; keeping it in `~/.ssh/signing/` also keeps it out of `gcr-ssh-agent` preloading on Linux. The global `pre-push` hook runs `gitleaks` across every repository and requires a trusted (`G`) signature on `nomos` (or any repository with `git config nomos.requireSignedPush true`).
+`git sign` signs outgoing commits with `user.signingkey` (`~/.ssh/signing/id_ed25519.pub`, whose passphrase lives in 1Password rather than the OS keyring). When the key is not loaded in `SSH_AUTH_SOCK`, `nomos-git-sign` unlocks it once in a short-lived `ssh-agent` and exits it when done; keeping it in `~/.ssh/signing/` also keeps it out of `gcr-ssh-agent` preloading on Linux. The global `pre-push` hook runs `gitleaks` across every repository and requires a trusted (`G`) signature on `nomos` (or any repository with `git config nomos.requireSignedPush true`).
 
 Git and Jujutsu use [config/git/allowed_signers](../config/git/allowed_signers). Pull pins a root-owned copy by SHA-256 at installation. Pushing edits cannot rotate that pin. Before switching keys, verify the new signer file independently on `sigil` and reinstall the pin from the reviewed checkout:
 

@@ -105,7 +105,7 @@ From this repository checkout, preview the run and then apply:
 Open a new terminal window and verify the cutover:
 
 - `mise --version` and `mise bootstrap status`
-- `ssh -T git@github.com` and a test `git sign` with your host's `~/.ssh/id_ed25519_github.pub` key
+- `ssh -T git@github.com` and a test `git sign` with your host's `~/.ssh/signing/id_ed25519.pub` key
 - `nvim` opens LazyVim and bootstraps plugins cleanly
 - `fnox list` reads `fnox.toml`
 

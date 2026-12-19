@@ -1,3 +1,4 @@
+sol@sowilo.io namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPBWwcfdat6bRn7j5/HDs6cO2nQHaSXEtGyVgIyRazL2 amarna-signing
 # Transition: drop these host keys once every workstation uses ~/.ssh/signing/id_ed25519 and sigil's pin is refreshed.
 sol@sowilo.io namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKlHaIwAodY3FJKTWHNHRHdoCom2R/j+CAPhHZBwL/rx hyperion
 sol@sowilo.io namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAgK9c/Ja4H0KFE6zmgT5TS2xcCgueIYlEvIYw/5vl1N aster
