@@ -45,8 +45,21 @@ if [ -z "$ts" ]; then
     printf '%s\n' "tailnet-ssh: tailscale CLI not found; skipping serve setup" >&2
     exit 0
 fi
-if ! "$ts" status --json --peers=false 2>/dev/null | grep -q '"BackendState":[[:space:]]*"Running"'; then
-    printf '%s\n' "tailnet-ssh: tailscaled is not running; skipping serve setup" >&2
+state=""
+i=0
+while [ "$i" -lt 10 ]; do
+    state="$("$ts" status --json --peers=false 2>/dev/null | sed -n 's/.*"BackendState":[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
+    case "$state" in
+        Running) break ;;
+        Starting | NoState | "")
+            i=$((i + 1))
+            sleep 1
+            ;;
+        *) break ;;
+    esac
+done
+if [ "$state" != Running ]; then
+    printf '%s\n' "tailnet-ssh: tailscaled state is ${state:-unavailable}; skipping serve setup" >&2
     exit 0
 fi
 if "$ts" serve status --json 2>/dev/null | grep -q '"TCPForward":[[:space:]]*"127\.0\.0\.1:22022"'; then

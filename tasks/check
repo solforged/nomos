@@ -260,6 +260,7 @@ for env_name in hyperion aster sigil amarna rex; do
           elif $os == "Darwin" then
             expect("package:brew:btop"; true)
             | expect("package:brew:tailscale"; $host == "sigil")
+            | expect("directory:/var/db/tailscale"; $host == "sigil")
             | expect("package:brew-cask:tailscale-app"; $mac_desktop)
             | expect("package:brew-cask:1password"; $mac_desktop or $amarna)
             | expect("package:brew-cask:rex-app"; $host == "rex")

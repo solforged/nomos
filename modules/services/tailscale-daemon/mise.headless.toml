@@ -1,4 +1,26 @@
-# Tailscale CLI and daemon formula (headless hosts).
+# Tailscale CLI and LaunchDaemon (headless macOS hosts).
+#
+# Stores state in /var/db/tailscale so bootstrap does not rely on
+# `sudo brew services` (which defaults to /Library/Tailscale and chowns files
+# inside Homebrew's Cellar to root).
 
 [bootstrap.packages]
 "brew:tailscale" = { os = "macos" }
+
+[bootstrap.directories."/var/db/tailscale"]
+owner = "root"
+group = "wheel"
+mode = "0700"
+os = "macos"
+
+[bootstrap.macos.launchd.daemons.tailscaled]
+program = "/opt/homebrew/opt/tailscale/bin/tailscaled"
+args = ["--tun=utun", "--statedir=/var/db/tailscale"]
+keep_alive = true
+run_at_load = true
+requires_paths = [
+  "/opt/homebrew/opt/tailscale/bin/tailscaled",
+  "/var/db/tailscale",
+]
+stdout_path = "/var/log/tailscaled.log"
+stderr_path = "/var/log/tailscaled.log"
